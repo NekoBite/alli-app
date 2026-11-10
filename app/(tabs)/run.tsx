@@ -6,13 +6,13 @@ import {
   Button,
   Card,
   EmptyState,
-  IconTile,
   InviteBanner,
   Pill,
   ProgressBar,
   Screen,
   ScreenHeader,
   SectionHeader,
+  ShoeMedal,
   StatTile,
   Text,
   toast,
@@ -197,7 +197,7 @@ function ShoeTile({ tier, owned, current }: { tier: ShoeTier; owned: boolean; cu
       onPress={detail}
       style={[styles.shoe, current && styles.shoeCurrent, !owned && styles.shoeLocked]}
     >
-      <IconTile glyph={shoe.name[0] ?? '?'} size={34} />
+      <ShoeMedal tier={tier} size={52} />
       <Text variant="bodyStrong" style={styles.shoeName}>
         {shoe.name}
       </Text>

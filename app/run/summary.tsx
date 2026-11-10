@@ -4,11 +4,13 @@ import { StyleSheet, View } from 'react-native';
 import {
   Button,
   Card,
+  Confetti,
   EmptyState,
   KeyValueCard,
   Pill,
   Screen,
   ScreenHeader,
+  ShoeMedal,
   StatTile,
   Text,
 } from '@/components';
@@ -23,6 +25,7 @@ export default function RunSummaryScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const run = useRunStore((state) => state.history.find((item) => item.id === id));
+  const shoeTier = useRunStore((state) => state.profile.shoeTier);
   const toToday = () => router.replace('/(tabs)');
 
   if (!run) {
@@ -60,6 +63,8 @@ export default function RunSummaryScreen() {
       <ScreenHeader eyebrow={`Today · ${time}`} title="Run complete" back={() => router.replace('/(tabs)/run')} />
 
       <Card tone="hero" style={styles.hero}>
+        {reward.questPaid ? <Confetti /> : null}
+        {reward.questPaid ? <ShoeMedal tier={shoeTier} size={72} /> : null}
         <Text variant="label" color={colors.redHot} center>
           {reward.questPaid ? 'Stars awarded' : 'Steps counted'}
         </Text>
@@ -112,7 +117,7 @@ export default function RunSummaryScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  hero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl, marginBottom: 14 },
+  hero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl, marginBottom: 14, overflow: 'hidden' },
   big: { fontFamily: fonts.display, fontSize: 60, lineHeight: 72, color: colors.ink, letterSpacing: -1.2 },
   badge: { alignSelf: 'center' },
   stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: 14 },

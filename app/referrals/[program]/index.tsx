@@ -9,6 +9,7 @@ import {
   EmptyState,
   Pill,
   ProgressBar,
+  RankBadge,
   Screen,
   ScreenHeader,
   SectionHeader,
@@ -16,6 +17,7 @@ import {
   Text,
   toast,
 } from '@/components';
+import { MAX_RANK, rankForTeamSize } from '@/features/referrals/rank';
 import { REFERRAL_RULES } from '@/features/referrals/rules';
 import { useReferralStore } from '@/features/referrals/store';
 import type { ProgramDetail, ReferralProgramId } from '@/features/referrals/types';
@@ -79,6 +81,7 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
     toast('Invite link copied', 'ok');
   };
   const rolledUp = detail.rolledUp.usdt || detail.rolledUp.alli;
+  const rank = rankForTeamSize(detail.teamSize);
 
   return (
     <Screen footer={<Button label="Share invite" onPress={onShare} />}>
@@ -99,6 +102,26 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
         <StatTile label="Team size" value={String(detail.teamSize)} sub={`Gen 1–${gens}`} />
         <StatTile label="Commission" value={ratesLabel(rates, detail.program)} color={colors.redHot} sub={deeper ? `Gen 1 / ${deeper}` : 'Gen 1'} />
       </View>
+
+      <Card style={[styles.rank, styles.block]}>
+        <RankBadge level={rank.level} size={72} />
+        <View style={[styles.flex, styles.gap]}>
+          <View style={styles.rowBetween}>
+            <Text variant="label" color={colors.inkFaint}>
+              Your rank
+            </Text>
+            <Text variant="mono" color={colors.redHot}>
+              Level {rank.level} / {MAX_RANK}
+            </Text>
+          </View>
+          <ProgressBar progress={rank.progress} />
+          <Text variant="caption" color={colors.inkDim}>
+            {rank.nextAt === null
+              ? 'Top rank. Your team is 500 or more.'
+              : `${rank.toNext} more in your team for Level ${rank.level + 1} (team of ${rank.nextAt}).`}
+          </Text>
+        </View>
+      </Card>
 
       <Card style={[styles.gap, styles.block]}>
         <Text variant="caption" color={colors.inkDim}>
@@ -243,6 +266,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   gap: { gap: spacing.md },
   block: { marginTop: 14 },
+  rank: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   big: { fontFamily: fonts.display, fontSize: 34, lineHeight: 42, color: colors.ink, letterSpacing: -0.6 },
   code: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, color: colors.ink },
   stats: { flexDirection: 'row', gap: spacing.sm, marginTop: 14 },
