@@ -2,7 +2,8 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Card, EmptyState, IconTile, Pill, Screen, ScreenHeader, StatTile, Text } from '@/components';
+import { Card, EmptyState, IconTile, Pill, RankBadge, Screen, ScreenHeader, StatTile, Text } from '@/components';
+import { rankForTeamSize } from '@/features/referrals/rank';
 import { PROGRAM_ORDER } from '@/features/referrals/rules';
 import { useReferralStore } from '@/features/referrals/store';
 import type { ProgramSummary } from '@/features/referrals/types';
@@ -70,6 +71,7 @@ function ProgramCard({ p, onPress }: { p: ProgramSummary; onPress: () => void })
   const copy = PROGRAM_COPY[p.program];
   const rates = useRates();
   const status = STATUS_PILL[p.status];
+  const rank = rankForTeamSize(p.teamSize);
   const earned =
     p.earned.usdt || !p.earned.alli ? formatMoney(p.earned.usdt) : `${formatToken(p.earned.alli)} ALLI`;
   return (
@@ -84,6 +86,7 @@ function ProgramCard({ p, onPress }: { p: ProgramSummary; onPress: () => void })
             {copy.tagline}
           </Text>
         </View>
+        {p.status === 'comingSoon' ? null : <RankBadge level={rank.level} size={44} />}
         <Text variant="bodyStrong" color={colors.inkDim}>
           →
         </Text>
@@ -95,7 +98,14 @@ function ProgramCard({ p, onPress }: { p: ProgramSummary; onPress: () => void })
           <StatTile kind="bare" label="Rate" value={ratesLabel(rates, p.program).replace(/ \/ /g, '/')} color={colors.redHot} />
         </View>
       )}
-      <Pill label={status.label} color={status.color} />
+      <View style={styles.foot}>
+        <Pill label={status.label} color={status.color} />
+        {p.status === 'comingSoon' ? null : (
+          <Text variant="mono" color={colors.inkFaint}>
+            Rank · Level {rank.level}
+          </Text>
+        )}
+      </View>
     </Card>
   );
 }
@@ -110,4 +120,5 @@ const styles = StyleSheet.create({
   program: { gap: 14 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   name: { fontSize: 16 },
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
 });

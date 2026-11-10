@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
+  BrandMark,
   Button,
   Card,
   ListRow,
@@ -111,7 +112,7 @@ export default function CardScreen() {
           <Text variant="caption" color={colors.ink}>
             {holder}
           </Text>
-          <Text style={styles.visa}>VISA</Text>
+          <BrandMark brand="visa" size={26} />
         </View>
       </LinearGradient>
 
@@ -192,7 +193,6 @@ const styles = StyleSheet.create({
   chip: { width: 40, height: 30, borderRadius: 6, backgroundColor: colors.warn, opacity: 0.85 },
   pan: { fontFamily: fonts.monoMedium, fontSize: 18, color: colors.ink, letterSpacing: 1 },
   foot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  visa: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, fontStyle: 'italic' },
   stats: { flexDirection: 'row', gap: spacing.sm, marginVertical: 14 },
   block: { gap: spacing.md, marginBottom: 14 },
   freeze: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },

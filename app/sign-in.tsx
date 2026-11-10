@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import {
   Animated,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +13,7 @@ import {
 
 import {
   BackButton,
+  BrandMark,
   Button,
   Divider,
   Eyebrow,
@@ -22,6 +24,7 @@ import {
   Text,
   toast,
 } from '@/components';
+import { signInFigures } from '@/assets/images';
 import { isMock } from '@/config/env';
 import { useOAuth } from '@/features/auth/oauth';
 import { useAuthStore } from '@/features/auth/store';
@@ -67,6 +70,10 @@ function EnterEmail() {
       <Screen>
         <View style={styles.logo}>
           <Logo size={56} />
+        </View>
+        <View style={styles.figures} aria-hidden>
+          <Image source={signInFigures.a} style={styles.figure} resizeMode="contain" />
+          <Image source={signInFigures.b} style={styles.figure} resizeMode="contain" />
         </View>
         <View style={styles.hero}>
           <Eyebrow label="Welcome to ALLI" />
@@ -114,14 +121,10 @@ function EnterEmail() {
             size="lg"
             disabled={busy || !google.available}
             onPress={() => void google.prompt()}
-            icon={
-              <Text style={styles.g} color={colors.redHot}>
-                G
-              </Text>
-            }
+            icon={<BrandMark brand="google" />}
           />
           <View style={styles.pair}>
-            {[facebook, x].map((provider) => (
+            {([[facebook, 'facebook'], [x, 'x']] as const).map(([provider, brand]) => (
               <Button
                 key={provider.label}
                 label={provider.label}
@@ -129,6 +132,7 @@ function EnterEmail() {
                 size="lg"
                 disabled={busy || !provider.available}
                 onPress={() => void provider.prompt()}
+                icon={<BrandMark brand={brand} size={18} />}
                 style={styles.flex}
               />
             ))}
@@ -283,13 +287,14 @@ function VerifyCode({ email }: { email: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  logo: { marginTop: spacing.xl, marginBottom: spacing.xl },
+  logo: { marginTop: spacing.xl, marginBottom: spacing.md },
+  figures: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xl, marginBottom: spacing.lg },
+  figure: { width: 120, height: 180 },
   hero: { gap: spacing.md, marginBottom: spacing.xl },
   headline: { fontSize: 40, lineHeight: 48, letterSpacing: -0.6 },
   form: { gap: spacing.md },
   providers: { gap: spacing.md, marginTop: spacing.xl },
   pair: { flexDirection: 'row', gap: 10 },
-  g: { fontFamily: fonts.display, fontSize: 16 },
   small: { fontSize: 12, marginTop: spacing.xs },
   back: { marginTop: spacing.xl, marginBottom: spacing.xxl },
   boxes: { flexDirection: 'row', gap: 10, marginBottom: spacing.sm },
