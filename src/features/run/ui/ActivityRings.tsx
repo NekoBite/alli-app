@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 
 import { Text } from '@/components';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, palette, themed } from '@/theme';
 import { formatPoints } from '@/utils/format';
 
 type Props = {
@@ -14,9 +14,9 @@ type Props = {
 };
 
 /**
- * The live-run rings (2.3): outer = steps toward the daily quest (red → red-hot), inner = active
- * minutes toward the day's target (amber). A dot marks each ring's start; the head sits at the
- * live position. Past 100% a ring stays full.
+ * The live-run rings (2.3): outer = steps toward the daily quest (brand green), inner = active
+ * minutes toward the day's target (the kit's orange). A dot marks each ring's start; the head sits
+ * at the live position. Past 100% a ring stays full.
  */
 export function ActivityRings({ steps, stepGoal, activeMinutes, minuteGoal, size = 260 }: Props) {
   const outerW = 18;
@@ -46,14 +46,14 @@ export function ActivityRings({ steps, stepGoal, activeMinutes, minuteGoal, size
             transform={`rotate(-90 ${c} ${c})`}
           />
         ) : null}
-        <Circle cx={c} cy={c - r} r={width / 4} fill={colors.bg} opacity={0.7} />
+        <Circle cx={c} cy={c - r} r={width / 4} fill={colors.surface} opacity={0.7} />
         {frac > 0 ? (
           <Circle
             cx={c + r * Math.cos(angle)}
             cy={c + r * Math.sin(angle)}
             r={width / 2 - 1}
             fill={head}
-            stroke={colors.bg}
+            stroke={colors.surface}
             strokeWidth={2}
           />
         ) : null}
@@ -67,24 +67,18 @@ export function ActivityRings({ steps, stepGoal, activeMinutes, minuteGoal, size
       accessibilityLabel={`${formatPoints(steps)} of ${formatPoints(stepGoal)} steps, ${Math.round(activeMinutes)} of ${minuteGoal} active minutes`}
     >
       <Svg width={size} height={size}>
-        <Defs>
-          <LinearGradient id="stepRing" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={colors.red} />
-            <Stop offset="1" stopColor={colors.redHot} />
-          </LinearGradient>
-        </Defs>
-        {ring(rOuter, outerW, outer, 'url(#stepRing)', 'rgba(226, 69, 34, 0.14)', colors.redHot)}
-        {ring(rInner, innerW, inner, colors.warn, 'rgba(232, 184, 75, 0.12)', colors.warn)}
+        {ring(rOuter, outerW, outer, colors.primary, colors.track, colors.primary)}
+        {ring(rInner, innerW, inner, palette.orange, colors.track, palette.orange)}
       </Svg>
       <View style={[StyleSheet.absoluteFill, styles.center]}>
         <Text style={styles.steps}>{formatPoints(steps)}</Text>
-        <Text variant="mono" color={colors.inkDim}>
-          <Text variant="mono" color={colors.redHot}>●</Text> Steps{' '}
-          <Text variant="mono" color={colors.inkFaint}>
+        <Text variant="data" color={colors.textDim}>
+          <Text variant="data" color={colors.accent}>●</Text> Steps{' '}
+          <Text variant="data" color={colors.textFaint}>
             / {formatPoints(stepGoal)}
           </Text>
         </Text>
-        <Text variant="mono" color={colors.warn} style={styles.minutes}>
+        <Text variant="data" color={palette.orange} style={styles.minutes}>
           ● {Math.round(activeMinutes)} / {minuteGoal} min
         </Text>
       </View>
@@ -92,8 +86,8 @@ export function ActivityRings({ steps, stepGoal, activeMinutes, minuteGoal, size
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   center: { alignItems: 'center', justifyContent: 'center', gap: 4 },
-  steps: { fontFamily: fonts.display, fontSize: 52, lineHeight: 58, color: colors.redHot, letterSpacing: -1 },
+  steps: { fontFamily: fonts.bold, fontSize: 48, lineHeight: 58, color: colors.text },
   minutes: { marginTop: 2 },
-});
+}));

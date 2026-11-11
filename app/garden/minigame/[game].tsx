@@ -3,8 +3,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { EmptyState, Screen } from '@/components';
 import { GAMES, isMinigameId, MinigameShell } from '@/features/garden/minigames';
 import { useGardenStore } from '@/features/garden/store';
+import { useTheme } from '@/theme';
 
 export default function MinigameScreen() {
+  useTheme();
   const router = useRouter();
   const { game, plotId } = useLocalSearchParams<{ game: string; plotId: string }>();
   const completeMinigame = useGardenStore((state) => state.completeMinigame);

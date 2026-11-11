@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, themed } from '@/theme';
+import { Icon } from './Icon';
 import { Text } from './Text';
 
 type ToastState = {
@@ -36,11 +37,12 @@ export function ToastHost() {
   }, [message, clear]);
 
   if (!message) return null;
-  const border = tone === 'ok' ? colors.ok : tone === 'error' ? colors.danger : colors.redHot;
+  const tint = tone === 'error' ? colors.danger : tone === 'ok' ? colors.ok : colors.accent;
   return (
     <View pointerEvents="none" style={[styles.wrap, { top: insets.top + spacing.sm }]}>
-      <View accessibilityLiveRegion="polite" style={[styles.toast, { borderColor: border }]}>
-        <Text variant="bodyStrong" style={styles.text}>
+      <View accessibilityLiveRegion="polite" style={styles.toast}>
+        <Icon name={tone === 'error' ? 'dangerCircle' : 'checkCircle'} size={20} color={tint} />
+        <Text variant="captionStrong" style={styles.text}>
           {message}
         </Text>
       </View>
@@ -48,18 +50,23 @@ export function ToastHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { position: 'absolute', left: spacing.gutter, right: spacing.gutter, alignItems: 'center' },
   toast: {
-    backgroundColor: colors.raised2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.modal,
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     shadowColor: '#000',
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  text: { fontSize: 14 },
-});
+  text: { flexShrink: 1 },
+}));

@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import {
   Card,
@@ -17,7 +17,7 @@ import { useReferralStore } from '@/features/referrals/store';
 import type { DownlineMember, ReferralProgramId } from '@/features/referrals/types';
 import { TIER_COLOR, TierBadge } from '@/features/referrals/ui';
 import { SHOES, type ShoeTier } from '@/features/run/shoes';
-import { colors, fonts, radius } from '@/theme';
+import { colors, fonts, radius, themed, useTheme } from '@/theme';
 
 type TreeProgram = Exclude<ReferralProgramId, 'card'>;
 const PROGRAMS: { value: TreeProgram; label: string }[] = [
@@ -30,6 +30,7 @@ const FOLD = 2;
 
 /** 6.6 Downline (list) and 6.6b (org chart) — one tree per program. */
 export default function DownlineScreen() {
+  useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ program: string }>();
   const initial = (PROGRAMS.find((p) => p.value === params.program)?.value ?? 'run') as TreeProgram;
@@ -90,7 +91,7 @@ export default function DownlineScreen() {
                 <MemberRow key={m.id} m={m} indent={gen === 'all' ? m.generation - 1 : 0} first={i === 0} onPress={() => detail(m)} />
               ))}
           </Card>
-          <Text variant="caption" color={colors.inkFaint} style={styles.note}>
+          <Text variant="caption" color={colors.textFaint} style={styles.note}>
             Emails are masked. You can’t message downline members or see their balances.
           </Text>
         </>
@@ -120,7 +121,7 @@ function MemberRow({ m, indent, first, onPress }: { m: DownlineMember; indent: n
       style={[styles.member, { paddingLeft: indent * 22 }, !first && indent === 0 && styles.divider]}
     >
       {indent > 0 ? (
-        <Text variant="mono" color={colors.inkFaint}>
+        <Text variant="data" color={colors.textFaint}>
           └
         </Text>
       ) : null}
@@ -129,7 +130,7 @@ function MemberRow({ m, indent, first, onPress }: { m: DownlineMember; indent: n
         <Text style={styles.handle} numberOfLines={1}>
           {m.handle}
         </Text>
-        <Text variant="caption" color={m.qualified ? colors.inkDim : colors.warn} style={styles.sub}>
+        <Text variant="caption" color={m.qualified ? colors.textDim : colors.warn} style={styles.sub}>
           Gen {m.generation} · {m.note}
         </Text>
       </View>
@@ -163,14 +164,14 @@ function OrgChart({ members, onNode }: { members: DownlineMember[]; onNode: (m: 
         {legend.map((t) => (
           <View key={t} style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: TIER_COLOR[t] }]} />
-            <Text variant="mono" color={colors.inkFaint}>
+            <Text variant="data" color={colors.textFaint}>
               {SHOES[t].name}
             </Text>
           </View>
         ))}
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, styles.dashed]} />
-          <Text variant="mono" color={colors.inkFaint}>
+          <Text variant="data" color={colors.textFaint}>
             rolls up
           </Text>
         </View>
@@ -184,7 +185,7 @@ function OrgChart({ members, onNode }: { members: DownlineMember[]; onNode: (m: 
             { g: 'Fit', f: () => setScale(1) },
           ].map((b) => (
             <Pressable key={b.g} accessibilityRole="button" accessibilityLabel={b.g === 'Fit' ? 'Fit' : b.g === '+' ? 'Zoom in' : 'Zoom out'} onPress={b.f} style={styles.zoomBtn}>
-              <Text variant="mono">{b.g}</Text>
+              <Text variant="data">{b.g}</Text>
             </Pressable>
           ))}
         </View>
@@ -193,7 +194,7 @@ function OrgChart({ members, onNode }: { members: DownlineMember[]; onNode: (m: 
             <View style={styles.col}>
               <Gradient style={[styles.node, styles.you]}>
                 <Text variant="bodyStrong">You</Text>
-                <Text variant="mono" color={colors.ink} style={styles.small}>
+                <Text variant="data" color={colors.text} style={styles.small}>
                   {user?.displayName ?? 'sponsor'}
                 </Text>
               </Gradient>
@@ -202,7 +203,7 @@ function OrgChart({ members, onNode }: { members: DownlineMember[]; onNode: (m: 
           </View>
         </ScrollView>
       </View>
-      <Text variant="caption" color={colors.inkFaint} center style={styles.note}>
+      <Text variant="caption" color={colors.textFaint} center style={styles.note}>
         Drag to pan · + / − to zoom · tap a node for its details or “+N more” to open a branch.
       </Text>
     </View>
@@ -238,7 +239,7 @@ function Branch({ nodes, onNode }: { nodes: Node[]; onNode: (m: DownlineMember) 
                   {n.handle.replace(/\*+/, '**').slice(0, 9)}
                 </Text>
               </View>
-              <Text variant="mono" color={n.qualified ? TIER_COLOR[n.tier] : colors.warn} style={styles.small}>
+              <Text variant="data" color={n.qualified ? TIER_COLOR[n.tier] : colors.warn} style={styles.small}>
                 {n.qualified ? SHOES[n.tier].name : `${SHOES[n.tier].name} · rolls up`}
               </Text>
             </Pressable>
@@ -253,10 +254,10 @@ function Branch({ nodes, onNode }: { nodes: Node[]; onNode: (m: DownlineMember) 
             </View>
             <View style={styles.stem} />
             <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={[styles.node, styles.more]}>
-              <Text variant="figure" color={colors.redHot}>
+              <Text variant="figure" color={colors.accent}>
                 +{hidden}
               </Text>
-              <Text variant="mono" color={colors.inkFaint} style={styles.small}>
+              <Text variant="data" color={colors.textFaint} style={styles.small}>
                 more
               </Text>
             </Pressable>
@@ -267,17 +268,15 @@ function Branch({ nodes, onNode }: { nodes: Node[]; onNode: (m: DownlineMember) 
   );
 }
 
-const LINE = colors.lineStrong;
-
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   viewToggle: { width: 130 },
   chips: { marginVertical: 14 },
   list: { gap: 4, paddingVertical: 8 },
   member: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: 4, paddingTop: 12 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: 4, paddingTop: 12 },
   initial: { alignItems: 'center', justifyContent: 'center' },
-  handle: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.ink },
+  handle: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.text },
   sub: { fontSize: 11 },
   note: { marginTop: 14 },
   chartWrap: { marginTop: 14 },
@@ -288,8 +287,8 @@ const styles = StyleSheet.create({
   canvas: {
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     minHeight: 420,
     overflow: 'hidden',
   },
@@ -299,7 +298,7 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.lineStrong,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
@@ -308,9 +307,9 @@ const styles = StyleSheet.create({
   pan: { padding: 20, paddingRight: 56, minWidth: '100%', justifyContent: 'center' },
   col: { alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'flex-start' },
-  stem: { width: 1.5, height: 16, backgroundColor: LINE },
+  stem: { width: 1.5, height: 16, backgroundColor: colors.borderStrong },
   bar: { flexDirection: 'row', alignSelf: 'stretch', height: 1.5 },
-  barHalf: { flex: 1, backgroundColor: LINE },
+  barHalf: { flex: 1, backgroundColor: colors.borderStrong },
   clear: { backgroundColor: 'transparent' },
   node: {
     minWidth: 108,
@@ -319,12 +318,12 @@ const styles = StyleSheet.create({
     gap: 4,
     borderRadius: 10,
     borderWidth: 1,
-    backgroundColor: colors.raised2,
+    backgroundColor: colors.surface2,
   },
   you: { alignItems: 'center', borderWidth: 0, minWidth: 120 },
   unq: { borderStyle: 'dashed', backgroundColor: colors.warnFill },
-  more: { borderStyle: 'dashed', borderColor: colors.lineStrong, alignItems: 'center' },
+  more: { borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center' },
   nodeHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  nodeHandle: { fontFamily: fonts.monoMedium, fontSize: 11, color: colors.ink },
+  nodeHandle: { fontFamily: fonts.semiBold, fontSize: 11, color: colors.text },
   small: { fontSize: 10 },
-});
+}));

@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  StyleSheet,
   View,
 } from 'react-native';
 
@@ -29,13 +28,14 @@ import { isMock } from '@/config/env';
 import { useOAuth } from '@/features/auth/oauth';
 import { useAuthStore } from '@/features/auth/store';
 import { authApi, type OAuthCode } from '@/services/api';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 
 /** Seconds before "Resend" comes back. The server rate-limits too; this only keeps the UI honest. */
 const RESEND_AFTER = 60;
 
 /** 1.1 Sign in → 1.2 Verify code. One route: the code step is the same screen with an email held. */
 export default function SignInScreen() {
+  useTheme();
   const pendingEmail = useAuthStore((s) => s.pendingEmail);
   return pendingEmail ? <VerifyCode email={pendingEmail} /> : <EnterEmail />;
 }
@@ -79,14 +79,14 @@ function EnterEmail() {
           <Eyebrow label="Welcome to ALLI" />
           <Text variant="hero" style={styles.headline}>
             Walk. <Text variant="hero" color="#F6B49E" style={styles.headline}>Grow.</Text>{' '}
-            <Text variant="hero" color={colors.redHot} style={styles.headline}>Earn.</Text>
+            <Text variant="hero" color={colors.accent} style={styles.headline}>Earn.</Text>
           </Text>
-          <Text variant="body" color={colors.inkDim}>
+          <Text variant="body" color={colors.textDim}>
             Walk 6,000 steps a day, grow a tree, and earn ALLI on BNB Smart Chain.
           </Text>
           <Pill kind="status" color={colors.ok} label="Free wallet + Leather NFT shoe on sign-up" />
           {referralCode ? (
-            <Pill kind="status" color={colors.redHot} label={`Invited with ${referralCode}`} />
+            <Pill kind="status" color={colors.accent} label={`Invited with ${referralCode}`} />
           ) : null}
         </View>
 
@@ -137,7 +137,7 @@ function EnterEmail() {
               />
             ))}
           </View>
-          <Text variant="caption" color={colors.inkFaint} center style={styles.small}>
+          <Text variant="caption" color={colors.textFaint} center style={styles.small}>
             Provider buttons grey out when their client ID is not configured. Your session token
             lives in the device keychain.
           </Text>
@@ -229,7 +229,7 @@ function VerifyCode({ email }: { email: string }) {
       <View style={styles.hero}>
         <Eyebrow label="Step 2 of 2" />
         <Text variant="title">Check your email</Text>
-        <Text variant="body" color={colors.inkDim}>
+        <Text variant="body" color={colors.textDim}>
           We sent a 6-digit code to {email}. It expires in 10 minutes.
           {isMock ? ' Mock mode: any six digits will do.' : ''}
         </Text>
@@ -264,16 +264,16 @@ function VerifyCode({ email }: { email: string }) {
           onPress={() => void submit(code)}
         />
         <View style={styles.resend}>
-          <Text variant="caption" color={colors.inkDim}>
+          <Text variant="caption" color={colors.textDim}>
             Didn&apos;t get it?
           </Text>
           {wait > 0 ? (
-            <Text variant="mono" color={colors.inkFaint}>
+            <Text variant="data" color={colors.textFaint}>
               Resend in {mm}:{ss}
             </Text>
           ) : (
             <Pressable accessibilityRole="button" onPress={() => void resend()} hitSlop={8}>
-              <Text variant="mono" color={colors.redHot}>
+              <Text variant="data" color={colors.accent}>
                 Resend code
               </Text>
             </Pressable>
@@ -285,7 +285,7 @@ function VerifyCode({ email }: { email: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   logo: { marginTop: spacing.xl, marginBottom: spacing.md },
   figures: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xl, marginBottom: spacing.lg },
@@ -304,14 +304,14 @@ const styles = StyleSheet.create({
     maxHeight: 58,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  boxActive: { borderColor: colors.redHot },
+  boxActive: { borderColor: colors.accent },
   boxError: { borderColor: colors.danger },
-  digit: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
+  digit: { fontFamily: fonts.bold, fontSize: 24, color: colors.text },
   error: { marginBottom: spacing.sm },
   resend: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
   keypad: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, justifyContent: 'space-between' },
@@ -319,11 +319,11 @@ const styles = StyleSheet.create({
     width: '31.5%',
     height: 48,
     borderRadius: 10,
-    backgroundColor: colors.raised,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  keyPressed: { backgroundColor: colors.raised2 },
+  keyPressed: { backgroundColor: colors.surface2 },
   keyGap: { backgroundColor: 'transparent' },
-  keyText: { fontFamily: fonts.displayMedium, fontSize: 22, color: colors.ink },
-});
+  keyText: { fontFamily: fonts.semiBold, fontSize: 22, color: colors.text },
+}));

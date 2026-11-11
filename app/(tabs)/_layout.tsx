@@ -1,21 +1,23 @@
 import { Tabs } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Gradient } from '@/components';
+import { Icon, type IconName } from '@/components';
 import { useReferralStore } from '@/features/referrals/store';
-import { colors, fonts } from '@/theme';
+import { colors, type, useTheme } from '@/theme';
 
-/**
- * The wireframes' tab glyph: a rounded square, outlined when idle and filled with the primary
- * gradient when active. Swap for a proper icon set once the brand icons exist.
- */
-function TabGlyph({ focused }: { focused: boolean }) {
-  return focused ? <Gradient style={styles.glyph} /> : <View style={[styles.glyph, styles.idle]} />;
-}
+/** The kit's menu bar: an outline icon when idle, the filled one when the tab is showing. */
+const TABS: readonly { name: string; title: string; idle: IconName; active: IconName }[] = [
+  { name: 'index', title: 'Today', idle: 'home', active: 'homeFill' },
+  { name: 'run', title: 'Run', idle: 'run', active: 'run' },
+  { name: 'garden', title: 'Garden', idle: 'garden', active: 'gardenFill' },
+  { name: 'market', title: 'Market', idle: 'market', active: 'marketFill' },
+  { name: 'wallet', title: 'Wallet', idle: 'wallet', active: 'walletFill' },
+];
 
 export default function TabsLayout() {
+  useTheme();
   const insets = useSafeAreaInsets();
   // The commission rates in force, so every banner and screen quotes what the server pays.
   useEffect(() => {
@@ -25,32 +27,33 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: [styles.bar, { height: 76 + insets.bottom, paddingBottom: insets.bottom + 12 }],
+        tabBarStyle: {
+          backgroundColor: colors.menuBar,
+          borderTopColor: colors.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          height: 58 + Math.max(insets.bottom, 8),
+          paddingTop: 8,
+          paddingBottom: Math.max(insets.bottom, 8),
+        },
         tabBarLabelPosition: 'below-icon',
-        tabBarActiveTintColor: colors.redHot,
-        tabBarInactiveTintColor: colors.inkFaint,
-        tabBarLabelStyle: styles.label,
-        tabBarIcon: ({ focused }) => <TabGlyph focused={focused} />,
+        tabBarActiveTintColor: colors.tabActive,
+        tabBarInactiveTintColor: colors.placeholder,
+        tabBarLabelStyle: { ...type.tab, marginTop: 2 },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Today' }} />
-      <Tabs.Screen name="run" options={{ title: 'Run' }} />
-      <Tabs.Screen name="garden" options={{ title: 'Garden' }} />
-      <Tabs.Screen name="market" options={{ title: 'Market' }} />
-      <Tabs.Screen name="wallet" options={{ title: 'Wallet' }} />
+      {TABS.map((tab) => (
+        <Tabs.Screen
+          key={tab.name}
+          name={tab.name}
+          options={{
+            title: tab.title,
+            tabBarIcon: ({ focused }) => (
+              <Icon name={focused ? tab.active : tab.idle} size={24} color={focused ? colors.tabActive : colors.placeholder} />
+            ),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  bar: {
-    backgroundColor: colors.raised,
-    borderTopColor: colors.line,
-    borderTopWidth: 1,
-    paddingTop: 8,
-  },
-  glyph: { width: 24, height: 24, borderRadius: 8 },
-  idle: { borderWidth: 1.5, borderColor: colors.inkFaint },
-  label: { fontFamily: fonts.bodySemiBold, fontSize: 11, lineHeight: 16, marginTop: 4 },
-});

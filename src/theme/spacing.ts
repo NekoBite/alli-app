@@ -4,19 +4,22 @@ export const spacing = {
   sm: 8,
   md: 12,
   lg: 16,
-  /** The wireframes' screen gutter and card padding. */
-  gutter: 20,
+  /** The kit's screen gutter. */
+  gutter: 24,
   xl: 24,
   xxl: 32,
   xxxl: 48,
 } as const;
 
-/** Corner radii from the wireframes: stat tiles 12, cards 16, icon tiles 10–12. */
+/**
+ * Corner radii, from the kit's components: tab tracks 6, cards 8, inputs and plan cards 12,
+ * dialogs and sheets 16. Buttons and chips are pills.
+ */
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
+  sm: 6,
+  md: 8,
+  lg: 12,
+  xl: 16,
   pill: 999,
 } as const;
 

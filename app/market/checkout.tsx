@@ -19,7 +19,7 @@ import { unitPrice } from '@/features/market/rules';
 import { useMarketStore } from '@/features/market/store';
 import type { Order, ShippingAddress } from '@/features/market/types';
 import { useWalletStore } from '@/features/wallet/store';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, useTheme } from '@/theme';
 import { formatToken, shortAddress } from '@/utils/format';
 
 const EMPTY_ADDRESS: ShippingAddress = {
@@ -43,6 +43,7 @@ const FIELDS: { key: keyof ShippingAddress; label: string; phone?: boolean }[] =
 
 /** 4.4 Checkout — address, payment source, itemised total; Pay opens the signature sheet. */
 export default function CheckoutScreen() {
+  useTheme();
   const router = useRouter();
   const { entries, totals, currency, setAddress, checkout, pay, placing, address } = useMarketStore();
   const { account, balanceOf, balances, load } = useWalletStore();
@@ -115,7 +116,7 @@ export default function CheckoutScreen() {
           ) : (
             <Button label={`Top up ${currency}`} onPress={() => router.push('/wallet/receive')} />
           )}
-          <Text variant="mono" color={colors.inkFaint} center style={styles.fee}>
+          <Text variant="data" color={colors.textFaint} center style={styles.fee}>
             Network fee ≈ 0.0004 BNB
           </Text>
         </>
@@ -125,11 +126,11 @@ export default function CheckoutScreen() {
 
       <Card style={styles.block}>
         <View style={styles.rowBetween}>
-          <Text variant="label" color={colors.inkFaint}>
+          <Text variant="label" color={colors.textFaint}>
             Ship to
           </Text>
           <Pressable accessibilityRole="button" onPress={() => setEditing((e) => !e)} hitSlop={8}>
-            <Text variant="caption" color={colors.redHot}>
+            <Text variant="caption" color={colors.accent}>
               {editing ? 'Done' : 'Change'}
             </Text>
           </Pressable>
@@ -150,7 +151,7 @@ export default function CheckoutScreen() {
         ) : (
           <>
             <Text variant="bodyStrong">{form.fullName}</Text>
-            <Text variant="caption" color={colors.inkDim}>
+            <Text variant="caption" color={colors.textDim}>
               {[form.line1, form.line2, form.city, form.postcode, form.country].filter(Boolean).join(', ')} ·{' '}
               {form.phone}
             </Text>
@@ -159,22 +160,22 @@ export default function CheckoutScreen() {
       </Card>
 
       <Card style={styles.block}>
-        <Text variant="label" color={colors.inkFaint}>
+        <Text variant="label" color={colors.textFaint}>
           Pay from
         </Text>
         <View style={styles.rowBetween}>
           <IconTile glyph={currency === 'ALLI' ? 'A' : '$'} size={36} />
           <View style={styles.flex}>
             <Text variant="bodyStrong">{currency} wallet</Text>
-            <Text variant="mono" color={colors.inkFaint}>
+            <Text variant="data" color={colors.textFaint}>
               {account ? shortAddress(account.address) : '—'}
             </Text>
           </View>
           <View style={styles.right}>
-            <Text variant="figure" color={affordable ? colors.ink : colors.warn} style={styles.bal}>
+            <Text variant="figure" color={affordable ? colors.text : colors.warn} style={styles.bal}>
               {formatToken(balance)}
             </Text>
-            <Text variant="mono" color={colors.inkFaint}>
+            <Text variant="data" color={colors.textFaint}>
               available
             </Text>
           </View>
@@ -201,7 +202,7 @@ export default function CheckoutScreen() {
         <Text variant="bodyStrong" color={colors.warn}>
           i
         </Text>
-        <Text variant="caption" color={colors.inkDim} style={styles.flex}>
+        <Text variant="caption" color={colors.textDim} style={styles.flex}>
           You’ll sign a BEP-20 payment. Orders can be cancelled until they ship.
         </Text>
       </Card>

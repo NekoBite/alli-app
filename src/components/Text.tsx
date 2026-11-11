@@ -11,7 +11,7 @@ type Props = TextProps & {
 };
 
 /** Text bound to the type scale so screens never hand-roll font sizes. */
-export function Text({ variant = 'body', color = colors.ink, center, style, ...rest }: Props) {
+export function Text({ variant = 'body', color = colors.text, center, style, ...rest }: Props) {
   return (
     <RNText
       {...rest}

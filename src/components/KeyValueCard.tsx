@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/theme';
 import { Card } from './Card';
+import { Divider } from './Divider';
 import { Row } from './Row';
 import { Text } from './Text';
 
@@ -14,12 +15,12 @@ type Props = {
   total?: Line;
 };
 
-/** A card of label / mono-value rows: breakdowns, fees, receipts. */
+/** A card of label / value rows: breakdowns, fees, receipts. */
 export function KeyValueCard({ title, lines, total }: Props) {
   return (
     <Card>
       {title ? (
-        <Text variant="figure" style={styles.title}>
+        <Text variant="heading" style={styles.title}>
           {title}
         </Text>
       ) : null}
@@ -28,6 +29,7 @@ export function KeyValueCard({ title, lines, total }: Props) {
       ))}
       {total ? (
         <View style={styles.total}>
+          <Divider />
           <Row label={total.label} value={total.value} valueColor={total.color} emphasis />
         </View>
       ) : null}
@@ -36,11 +38,6 @@ export function KeyValueCard({ title, lines, total }: Props) {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 17, marginBottom: spacing.sm },
-  total: {
-    marginTop: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(226, 69, 34, 0.16)',
-  },
+  title: { marginBottom: spacing.xs },
+  total: { marginTop: spacing.sm, gap: spacing.sm },
 });

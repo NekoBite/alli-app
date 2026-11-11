@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Button, Card, Pill, Screen, ScreenHeader, StatTile, Text } from '@/components';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, themed } from '@/theme';
 import { MINIGAMES, PRACTICES } from '../rules';
 import type { MinigameId } from '../types';
 import type { GameProps } from './types';
@@ -122,7 +122,7 @@ export function MinigameShell({ game, Game, onWon }: Props) {
       />
 
       <View style={styles.stats}>
-        <StatTile label="Time" value={phase.kind === 'playing' ? `0:${String(secondsLeft).padStart(2, '0')}` : `0:${String(Math.round(rule.durationMs / 1000)).padStart(2, '0')}`} color={colors.redHot} />
+        <StatTile label="Time" value={phase.kind === 'playing' ? `0:${String(secondsLeft).padStart(2, '0')}` : `0:${String(Math.round(rule.durationMs / 1000)).padStart(2, '0')}`} color={colors.accent} />
         <StatTile label="Status" value={phase.kind === 'result' ? (phase.success ? 'Won' : 'Lost') : phase.kind === 'playing' ? 'Live' : 'Ready'} />
       </View>
 
@@ -140,7 +140,7 @@ export function MinigameShell({ game, Game, onWon }: Props) {
             <Text variant="heading" center>
               {rule.label}
             </Text>
-            <Text variant="body" color={colors.inkDim} center>
+            <Text variant="body" color={colors.textDim} center>
               {rule.blurb}
             </Text>
           </View>
@@ -168,7 +168,7 @@ export function MinigameShell({ game, Game, onWon }: Props) {
       </View>
 
       <Card tone="hero" style={styles.pays}>
-        <Text variant="label" color={colors.redHot}>
+        <Text variant="label" color={colors.accent}>
           This round pays
         </Text>
         <Text variant="bodyStrong">{reward}</Text>
@@ -177,7 +177,7 @@ export function MinigameShell({ game, Game, onWon }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   pays: { gap: 6, marginTop: spacing.md },
   track: {
@@ -187,14 +187,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: spacing.md,
   },
-  fill: { height: '100%', backgroundColor: colors.redHot, borderRadius: radius.pill },
+  fill: { height: '100%', backgroundColor: colors.accent, borderRadius: radius.pill },
   field: {
     flex: 1,
     borderRadius: radius.lg,
     overflow: 'hidden',
-    backgroundColor: colors.raised,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.border,
   },
   overlay: {
     position: 'absolute',
@@ -211,4 +211,4 @@ const styles = StyleSheet.create({
   lesson: { gap: spacing.xs, width: '100%' },
   actions: { flexDirection: 'row', gap: spacing.sm, width: '100%' },
   action: { flex: 1 },
-});
+}));

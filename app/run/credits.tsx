@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Button,
@@ -25,12 +25,13 @@ import {
 } from '@/features/run/credits';
 import { useRunStore } from '@/features/run/store';
 import { useWalletStore } from '@/features/wallet/store';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, themed, useTheme } from '@/theme';
 import { formatToken } from '@/utils/format';
 import { formatDate } from '@/utils/time';
 
 /** 2.5 Run credits — membership plus one-off packs, paid in ALLI or BSC USDT. */
 export default function RunCreditsScreen() {
+  useTheme();
   const { entitlement, buying, renewing, buyRuns, renewMembership } = useRunStore();
   const balanceOf = useWalletStore((s) => s.balanceOf);
   const walletLoaded = useWalletStore((s) => s.balances.length > 0);
@@ -89,7 +90,7 @@ export default function RunCreditsScreen() {
 
       <Card tone="hero" style={styles.gap}>
         <View style={styles.rowBetween}>
-          <Text variant="label" color={colors.redHot}>
+          <Text variant="label" color={colors.accent}>
             Monthly membership
           </Text>
           <Pill
@@ -98,7 +99,7 @@ export default function RunCreditsScreen() {
           />
         </View>
         <Text variant="heading">{membership.runsPerRenewal} runs / month</Text>
-        <Text variant="caption" color={colors.inkDim}>
+        <Text variant="caption" color={colors.textDim}>
           {membership.activeUntil
             ? `${active ? 'Renews' : 'Lapsed'} ${formatDate(membership.activeUntil)} · `
             : ''}
@@ -133,11 +134,11 @@ export default function RunCreditsScreen() {
                     <Text variant="bodyStrong">{pack.runs} runs</Text>
                     {'bestValue' in pack && pack.bestValue ? <Pill label="Best value" color={colors.ok} /> : null}
                   </View>
-                  <Text variant="caption" color={colors.inkDim}>
+                  <Text variant="caption" color={colors.textDim}>
                     {formatToken(p / pack.runs)} {currency} / run
                   </Text>
                 </View>
-                <Text variant="figure" style={styles.packPrice} color={shortOf(p) ? colors.warn : colors.ink}>
+                <Text variant="figure" style={styles.packPrice} color={shortOf(p) ? colors.warn : colors.text}>
                   {formatToken(p)} {currency}
                 </Text>
               </Pressable>
@@ -155,10 +156,10 @@ export default function RunCreditsScreen() {
         onChange={setCurrency}
       />
       <View style={styles.balance}>
-        <Text variant="caption" color={colors.inkDim}>
+        <Text variant="caption" color={colors.textDim}>
           Wallet balance
         </Text>
-        <Text variant="monoStrong" color={shortOf(price) ? colors.warn : colors.ink}>
+        <Text variant="dataStrong" color={shortOf(price) ? colors.warn : colors.text}>
           {formatToken(balance)} {currency}
         </Text>
       </View>
@@ -182,7 +183,7 @@ export default function RunCreditsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   gap: { gap: spacing.md },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -195,14 +196,14 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  packOn: { borderColor: colors.redHot, backgroundColor: colors.raised2 },
+  packOn: { borderColor: colors.accent, backgroundColor: colors.surface2 },
   packTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   packPrice: { fontSize: 15 },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: colors.inkFaint, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: colors.redHot, backgroundColor: colors.redHot },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: colors.textFaint, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.accent, backgroundColor: colors.accent },
   radioDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.bg },
   balance: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.lg },
-});
+}));

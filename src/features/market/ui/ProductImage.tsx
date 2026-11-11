@@ -1,8 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { type ViewStyle } from 'react-native';
 
 import { Text } from '@/components';
-import { colors, radius } from '@/theme';
+import { colors, radius, themed } from '@/theme';
 
 /**
  * Placeholder for product photography: the wireframes' warm red block with a mono caption.
@@ -16,19 +16,19 @@ export function ProductImage({ label = 'IMG', style }: { label?: string; style?:
       end={{ x: 1, y: 1 }}
       style={[styles.root, style]}
     >
-      <Text variant="label" color="rgba(255, 106, 61, 0.55)">
+      <Text variant="label" color={colors.textFaint}>
         {label}
       </Text>
     </LinearGradient>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: {
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.border,
   },
-});
+}));

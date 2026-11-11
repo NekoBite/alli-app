@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import {
@@ -16,10 +16,11 @@ import {
 } from '@/components';
 import { useWalletStore } from '@/features/wallet/store';
 import { chain, tokenMeta, type TokenSymbol } from '@/services/chain';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 
 /** 5.3 Receive — one address for every BEP-20 token; the token picker only changes the hint. */
 export default function ReceiveScreen() {
+  useTheme();
   const account = useWalletStore((state) => state.account);
   const load = useWalletStore((state) => state.load);
   const [symbol, setSymbol] = useState<TokenSymbol>('ALLI');
@@ -59,14 +60,14 @@ export default function ReceiveScreen() {
 
       <View style={styles.qrWrap}>
         <View style={styles.qr} accessibilityLabel={`QR code for ${account.address}`}>
-          <QRCode value={account.address} size={196} color={colors.ink} backgroundColor={colors.raised} ecl="H" />
+          <QRCode value={account.address} size={196} color={colors.text} backgroundColor={colors.surface} ecl="H" />
           <View style={styles.qrLogo}>
             <Logo size={40} />
           </View>
         </View>
       </View>
 
-      <Text variant="label" color={colors.inkFaint}>
+      <Text variant="label" color={colors.textFaint}>
         Your address · {symbol === 'BNB' ? 'BNB for gas' : `${symbol} (BEP-20)`}
       </Text>
       <Text style={styles.address} selectable>
@@ -84,7 +85,7 @@ export default function ReceiveScreen() {
       </View>
 
       <Card tone="warn" style={styles.notice}>
-        <Text variant="caption" color={colors.inkDim}>
+        <Text variant="caption" color={colors.textDim}>
           <Text variant="bodyStrong" color={colors.warn}>
             !{' '}
           </Text>
@@ -93,17 +94,17 @@ export default function ReceiveScreen() {
       </Card>
 
       <Card style={styles.helper}>
-        <Text variant="label" color={colors.inkFaint}>
+        <Text variant="label" color={colors.textFaint}>
           Add ALLI to MetaMask
         </Text>
-        <Text variant="caption" color={colors.inkDim}>
+        <Text variant="caption" color={colors.textDim}>
           Import a custom token on {chain.name} (chain ID {chain.chainId}) with this contract address,
           symbol ALLI and {alli.decimals} decimals.
         </Text>
         {alli.address ? (
           <Button label={alli.address} variant="ghost" size="sm" onPress={() => void copy(alli.address!, 'Contract address copied')} />
         ) : (
-          <Text variant="mono" color={colors.inkFaint}>
+          <Text variant="data" color={colors.textFaint}>
             Contract address published at token launch.
           </Text>
         )}
@@ -112,21 +113,21 @@ export default function ReceiveScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   qrWrap: { alignItems: 'center', paddingVertical: spacing.xl },
   qr: {
     padding: 20,
     borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: colors.lineStrong,
-    backgroundColor: colors.raised,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qrLogo: { position: 'absolute', padding: 4, borderRadius: 12, backgroundColor: colors.raised },
-  address: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.ink, marginTop: spacing.sm, marginBottom: spacing.lg },
+  qrLogo: { position: 'absolute', padding: 4, borderRadius: 12, backgroundColor: colors.surface },
+  address: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.text, marginTop: spacing.sm, marginBottom: spacing.lg },
   pair: { flexDirection: 'row', gap: 10 },
   notice: { marginTop: 14 },
   helper: { gap: spacing.sm, marginTop: 14 },
-});
+}));

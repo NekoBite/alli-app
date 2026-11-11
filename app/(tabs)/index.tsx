@@ -1,31 +1,35 @@
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Avatar,
-  Button,
   Card,
+  Divider,
+  Icon,
   InviteBanner,
   ListRow,
-  Pill,
+  Metrics,
   ProgressBar,
+  RoundButton,
   Screen,
   ScreenHeader,
-  StatTile,
   Text,
 } from '@/components';
 import { useAuthStore } from '@/features/auth/store';
 import { useGardenStore } from '@/features/garden/store';
-import { initialsFor, openProfileMenu } from '@/features/profile/menu';
+import { initialsFor } from '@/features/profile/menu';
 import { formatCount, msLeft, progressFraction } from '@/features/quests/quests';
 import { useQuestStore } from '@/features/quests/store';
 import { useReferralStore } from '@/features/referrals/store';
-import { questProgress, REWARD_RULES } from '@/features/run/rewards';
+import { weekGoals } from '@/features/run/goals';
+import { REWARD_RULES } from '@/features/run/rewards';
 import { useRunStore } from '@/features/run/store';
+import { StepRing } from '@/features/run/ui/StepRing';
+import { WeekStrip } from '@/features/run/ui/WeekStrip';
 import { useWalletStore } from '@/features/wallet/store';
-import { colors, spacing } from '@/theme';
-import { formatMoney, formatPoints, formatStars, formatToken } from '@/utils/format';
+import { colors, palette, radius, spacing, themed, useTheme } from '@/theme';
+import { formatMoney, formatStars, formatToken } from '@/utils/format';
 
 function greeting(hour = new Date().getHours()): string {
   if (hour < 12) return 'Good morning';
@@ -33,8 +37,12 @@ function greeting(hour = new Date().getHours()): string {
   return 'Good evening';
 }
 
-/** 2.1 Today — one glance at the quest, the garden, the weekly quest and the balance. */
+/**
+ * 2.1 Today, laid out as the kit's Home: the step ring with its play button, the three figures
+ * under it, the week in rings, then the garden, the weekly quest and the balance.
+ */
 export default function TodayScreen() {
+  useTheme();
   const router = useRouter();
   const run = useRunStore();
   const garden = useGardenStore();
@@ -62,8 +70,8 @@ export default function TodayScreen() {
   const sparklesWaiting = views.reduce((sum, view) => sum + view.claimableStars, 0);
   const alli = wallet.balanceOf('ALLI');
   const canRun = run.canStart();
-  const progress = questProgress(run.profile.stepsToday);
   const firstName = user?.displayName?.split(/\s+/)[0] ?? 'runner';
+  const noRunsLeft = run.entitlement.runsLeft <= 0 && !run.entitlementError;
 
   const snapshot = quest.snapshot;
   const weekLeftDays = snapshot
@@ -75,7 +83,7 @@ export default function TodayScreen() {
       <ScreenHeader
         eyebrow={`${greeting()}, ${firstName}`}
         title="Today"
-        right={<Avatar initials={initialsFor(user)} onPress={openProfileMenu} />}
+        right={<Avatar initials={initialsFor(user)} onPress={() => router.push('/account')} />}
       />
 
       <View style={styles.stack}>
@@ -83,50 +91,63 @@ export default function TodayScreen() {
           title="Invite & earn"
           subtitle={
             hub
-              ? `4 referral programs · ${`${formatMoney(hub.totalEarnedUsdt)} USDT`} earned`
+              ? `4 referral programs · ${formatMoney(hub.totalEarnedUsdt)} USDT earned`
               : '4 referral programs · one link per feature'
           }
           href="/referrals"
         />
 
-        <Card tone="hero" style={styles.quest}>
-          <View style={styles.rowBetween}>
-            <Text variant="label" color={colors.redHot}>
-              Today’s quest
-            </Text>
-            <Pill label={`${Math.round(progress * 100)}%`} />
-          </View>
-          <View style={styles.baseline}>
-            <Text variant="hero">{formatPoints(run.profile.stepsToday)}</Text>
-            <Text variant="body" color={colors.inkDim}>
-              / {formatPoints(REWARD_RULES.dailyStepGoal)} steps
-            </Text>
-          </View>
-          <ProgressBar progress={progress} height={10} />
-          <View style={styles.stats}>
-            <StatTile label="Stars today" value={`${formatStars(run.profile.starsEarnedToday)} ★`} />
-            <StatTile
-              label="Runs left"
-              value={run.entitlementError ? '—' : String(run.entitlement.runsLeft)}
-              color={run.entitlement.runsLeft > 0 || run.entitlementError ? colors.ink : colors.warn}
+        <Card style={styles.ringCard}>
+          <StepRing steps={run.profile.stepsToday} goal={REWARD_RULES.dailyStepGoal}>
+            <RoundButton
+              icon="play"
+              label="Start a run"
+              disabled={!canRun.ok}
+              onPress={() => router.push('/run/active')}
             />
-            <StatTile label="Streak" value={`${run.profile.streakDays} d`} />
-          </View>
-          <Button
-            label="Start a run"
-            onPress={() => router.push('/run/active')}
-            disabled={!canRun.ok}
-          />
+          </StepRing>
           {canRun.reason ? (
-            <Text variant="caption" color={colors.warn}>
+            <Text variant="caption" color={colors.warn} center>
               {canRun.reason}
             </Text>
           ) : null}
         </Card>
 
+        <Metrics
+          items={[
+            { icon: 'star', tint: palette.amber, value: formatStars(run.profile.starsEarnedToday), label: 'stars today' },
+            {
+              icon: 'ticketStar',
+              tint: palette.orange,
+              value: run.entitlementError ? '—' : String(run.entitlement.runsLeft),
+              label: 'runs left',
+              color: noRunsLeft ? colors.warn : undefined,
+            },
+            { icon: 'fire', tint: palette.red, value: String(run.profile.streakDays), label: 'day streak' },
+          ]}
+        />
+
+        <Card style={styles.progress}>
+          <View style={styles.rowBetween}>
+            <Text variant="heading">Your Progress</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open the report"
+              onPress={() => router.push('/run/report')}
+              style={styles.chip}
+              hitSlop={6}
+            >
+              <Text variant="captionStrong">This week</Text>
+              <Icon name="chevronRight" size={14} />
+            </Pressable>
+          </View>
+          <Divider />
+          <WeekStrip days={weekGoals(run.history)} />
+        </Card>
+
         <Card style={styles.tight}>
           <ListRow
-            glyph="G"
+            icon="garden"
             title="Garden"
             subtitle={
               views.length === 0
@@ -135,7 +156,6 @@ export default function TodayScreen() {
             }
             value={`+${formatStars(sparklesWaiting)} ★`}
             valueSub="collect"
-            chevron={false}
             onPress={() => router.push('/(tabs)/garden')}
           />
         </Card>
@@ -143,18 +163,16 @@ export default function TodayScreen() {
         {snapshot ? (
           <Card onPress={() => router.push('/quests/weekly')} style={styles.weekly} accessibilityLabel="Weekly community quest">
             <View style={styles.rowBetween}>
-              <Text variant="label" color={colors.inkFaint}>
+              <Text variant="captionStrong" color={colors.textDim}>
                 Weekly community quest
               </Text>
-              <Text variant="mono" color={colors.inkFaint}>
+              <Text variant="label" color={colors.textFaint}>
                 {weekLeftDays}d left
               </Text>
             </View>
-            <Text variant="bodyStrong" style={styles.weeklyTitle}>
-              {snapshot.current.quest.title}
-            </Text>
-            <ProgressBar progress={progressFraction(snapshot.current)} height={6} />
-            <Text variant="mono" color={colors.inkFaint}>
+            <Text variant="bodyStrong">{snapshot.current.quest.title}</Text>
+            <ProgressBar progress={progressFraction(snapshot.current)} height={8} />
+            <Text variant="label" color={colors.textFaint}>
               {formatCount(snapshot.current.community)} / {formatCount(snapshot.current.quest.goal)} ·{' '}
               {Math.round(progressFraction(snapshot.current) * 100)}%
             </Text>
@@ -163,12 +181,11 @@ export default function TodayScreen() {
 
         <Card style={styles.tight}>
           <ListRow
-            glyph="A"
+            icon="wallet"
             title="ALLI balance"
             subtitle="BEP-20 · BNB Smart Chain"
             value={alli ? formatToken(alli.formatted) : '—'}
             valueSub="ALLI"
-            chevron={false}
             onPress={() => router.push('/(tabs)/wallet')}
           />
         </Card>
@@ -177,13 +194,21 @@ export default function TodayScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  stack: { gap: 14 },
-  quest: { gap: 14 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  baseline: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  stats: { flexDirection: 'row', gap: spacing.sm },
-  tight: { paddingVertical: 7 },
-  weekly: { gap: 10 },
-  weeklyTitle: { fontSize: 16 },
-});
+const styles = themed(() => ({
+  stack: { gap: spacing.lg },
+  ringCard: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
+  progress: { gap: spacing.lg },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 34,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+  },
+  tight: { paddingVertical: spacing.sm },
+  weekly: { gap: spacing.sm },
+}));

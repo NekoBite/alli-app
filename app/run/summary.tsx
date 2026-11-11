@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   Button,
@@ -17,11 +17,12 @@ import {
 import { averageSpeed } from '@/features/run/geo';
 import { explainFlag } from '@/features/run/rewards';
 import { useRunStore } from '@/features/run/store';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, spacing, themed, useTheme } from '@/theme';
 import { formatDistance, formatDuration, formatPace, formatPoints, formatStars } from '@/utils/format';
 
 /** 2.4 Run summary — the reward is only final once the server confirms the track. */
 export default function RunSummaryScreen() {
+  useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const run = useRunStore((state) => state.history.find((item) => item.id === id));
@@ -65,7 +66,7 @@ export default function RunSummaryScreen() {
       <Card tone="hero" style={styles.hero}>
         {reward.questPaid ? <Confetti /> : null}
         {reward.questPaid ? <ShoeMedal tier={shoeTier} size={72} /> : null}
-        <Text variant="label" color={colors.redHot} center>
+        <Text variant="label" color={colors.accent} center>
           {reward.questPaid ? 'Stars awarded' : 'Steps counted'}
         </Text>
         <Text style={styles.big} center>
@@ -106,7 +107,7 @@ export default function RunSummaryScreen() {
         </View>
       ) : null}
       {!reward.questPaid && !reward.questCompleted ? (
-        <Text variant="caption" color={colors.inkDim} style={styles.notes}>
+        <Text variant="caption" color={colors.textDim} style={styles.notes}>
           {formatPoints(Math.max(0, reward.questGoal - reward.stepsToday))} steps left
           before today’s quest pays.
         </Text>
@@ -115,12 +116,12 @@ export default function RunSummaryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   hero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl, marginBottom: 14, overflow: 'hidden' },
-  big: { fontFamily: fonts.display, fontSize: 60, lineHeight: 72, color: colors.ink, letterSpacing: -1.2 },
+  big: { fontFamily: fonts.bold, fontSize: 60, lineHeight: 72, color: colors.text, letterSpacing: -1.2 },
   badge: { alignSelf: 'center' },
   stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: 14 },
   notes: { gap: spacing.xs, marginTop: spacing.md },
   pair: { flexDirection: 'row', gap: 10 },
-});
+}));

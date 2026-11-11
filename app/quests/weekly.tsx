@@ -18,7 +18,7 @@ import {
 import { formatCount, progressFraction, qualifies, standing } from '@/features/quests/quests';
 import { METRIC_LABEL } from '@/features/quests/rules';
 import { useQuestStore } from '@/features/quests/store';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, useTheme } from '@/theme';
 import { formatStars } from '@/utils/format';
 import { isoWeek } from '@/utils/time';
 
@@ -26,6 +26,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 /** 2.7 Weekly quest — one community goal, shared by everyone; resets Monday 00:00 UTC. */
 export default function WeeklyQuestScreen() {
+  useTheme();
   const { snapshot, loading, error, refresh, share } = useQuestStore();
 
   useEffect(() => {
@@ -107,7 +108,7 @@ export default function WeeklyQuestScreen() {
         <ProgressBar progress={fraction} color={stayUnder && fraction > 0.8 ? colors.warn : undefined} />
         <View style={styles.baseline}>
           <Text variant="title">{formatCount(community)}</Text>
-          <Text variant="mono" color={colors.inkFaint}>
+          <Text variant="data" color={colors.textFaint}>
             of {formatCount(quest.goal)} · {Math.round(fraction * 100)}%
           </Text>
         </View>
@@ -116,7 +117,7 @@ export default function WeeklyQuestScreen() {
           <StatTile
             label={`Your ${unit}`}
             value={formatCount(mine)}
-            color={did ? colors.ok : colors.ink}
+            color={did ? colors.ok : colors.text}
             sub={`${stayUnder ? 'at most' : 'at least'} ${formatCount(quest.personal)}`}
           />
         </View>
@@ -134,20 +135,20 @@ export default function WeeklyQuestScreen() {
               subtitle={t.reached ? 'Reached — pays when the week closes' : 'Locked'}
               value={`+${formatStars(t.stars)} ★`}
               valueSub={t.reached ? (did ? 'you qualify' : 'do your part') : 'locked'}
-              valueColor={t.reached ? colors.ok : colors.inkDim}
+              valueColor={t.reached ? colors.ok : colors.textDim}
             />
           ))}
         </Card>
       </View>
 
       <Card style={styles.gap}>
-        <Text variant="label" color={colors.redHot}>
+        <Text variant="label" color={colors.accent}>
           How to contribute
         </Text>
-        <Text variant="body" color={colors.inkDim}>
+        <Text variant="body" color={colors.textDim}>
           {quest.howTo}
         </Text>
-        <Text variant="caption" color={colors.inkFaint}>
+        <Text variant="caption" color={colors.textFaint}>
           {quest.lesson}
         </Text>
       </Card>
@@ -169,7 +170,7 @@ export default function WeeklyQuestScreen() {
               }
               value={last.paidStars > 0 ? `+${formatStars(last.paidStars)} ★` : '—'}
               valueSub={last.qualified ? 'paid' : 'not qualified'}
-              valueColor={last.paidStars > 0 ? colors.ok : colors.inkDim}
+              valueColor={last.paidStars > 0 ? colors.ok : colors.textDim}
             />
           </Card>
         </View>

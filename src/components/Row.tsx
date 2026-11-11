@@ -10,26 +10,19 @@ type Props = {
   valueColor?: string;
   /** Renders instead of `value` when you need a component on the right. */
   right?: ReactNode;
-  /** Bold total line ("Total", "You pay"): Inter label, display-weight value. */
+  /** Bold total line ("Total", "You pay"). */
   emphasis?: boolean;
 };
 
-/** Label-left / mono value-right line used in breakdowns, checkout and receipts. */
+/** Label left, value right: breakdowns, checkout and receipts. */
 export function Row({ label, value, valueColor, right, emphasis }: Props) {
   return (
     <View style={styles.root}>
-      <Text
-        variant={emphasis ? 'bodyStrong' : 'caption'}
-        color={emphasis ? colors.ink : colors.inkDim}
-        style={!emphasis && styles.label}
-      >
+      <Text variant={emphasis ? 'bodyStrong' : 'caption'} color={emphasis ? colors.text : colors.textDim} style={styles.label}>
         {label}
       </Text>
       {right ?? (
-        <Text
-          variant={emphasis ? 'figure' : 'monoStrong'}
-          color={valueColor ?? (emphasis ? colors.redHot : colors.ink)}
-        >
+        <Text variant={emphasis ? 'heading' : 'dataStrong'} color={valueColor ?? (emphasis ? colors.accent : colors.text)}>
           {value}
         </Text>
       )}
@@ -43,7 +36,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
-    paddingVertical: 5,
+    paddingVertical: 4,
   },
-  label: { fontSize: 14, flexShrink: 1 },
+  label: { flexShrink: 1 },
 });

@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { Button, Card, Pill, Row, Text } from '@/components';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, themed } from '@/theme';
 import { formatStars, formatToken } from '@/utils/format';
 import { countdown } from '@/utils/time';
 import { hasMinigame } from '../minigames';
@@ -22,12 +22,13 @@ const HEALTH_LABEL: Record<Health, string> = {
   retired: 'Retired',
 };
 
+// Getters, so the colours follow the theme; plain values would freeze the one at import.
 const HEALTH_COLOR: Record<Health, string> = {
-  thriving: colors.ok,
-  stressed: colors.warn,
-  wilting: colors.danger,
-  dead: colors.inkFaint,
-  retired: colors.warn,
+  get thriving() { return colors.ok; },
+  get stressed() { return colors.warn; },
+  get wilting() { return colors.danger; },
+  get dead() { return colors.textFaint; },
+  get retired() { return colors.warn; },
 };
 
 /** One tree: its stage, its meters, and everything the player can do for it. */
@@ -129,7 +130,7 @@ export function TreePage({ view, width }: { view: PlotView; width: number }) {
           <Text variant="heading" style={styles.name}>
             {view.seed.name} · {stageLabel}
           </Text>
-          <Text variant="caption" color={colors.inkDim}>
+          <Text variant="caption" color={colors.textDim}>
             Day {Math.floor(view.ageDays) + 1} of {view.seed.lifetimeDays} ·{' '}
             <Text variant="caption" color={HEALTH_COLOR[view.health]}>
               {HEALTH_LABEL[view.health].toLowerCase()}
@@ -147,13 +148,13 @@ export function TreePage({ view, width }: { view: PlotView; width: number }) {
         {flash ? (
           <Pill label={flash} color={colors.warn} />
         ) : !tendable ? (
-          <Text variant="caption" color={colors.inkDim}>
+          <Text variant="caption" color={colors.textDim}>
             {view.health === 'dead'
               ? 'This tree has died. Plant a new seed to keep the garden going.'
               : 'This tree has lived its thirty days. Plant a new seed.'}
           </Text>
         ) : (
-          <Text variant="mono" color={colors.inkFaint}>
+          <Text variant="data" color={colors.textFaint}>
             Stay above every line tonight to earn {formatStars(view.nextReward)} ★
           </Text>
         )}
@@ -211,12 +212,12 @@ export function TreePage({ view, width }: { view: PlotView; width: number }) {
                     ? `Heap matures in ${countdown(view.compost.msUntilMature)}`
                     : `${view.compost.ready} ready`
                 }
-                valueColor={view.compost.ready > 0 ? colors.ok : colors.inkDim}
+                valueColor={view.compost.ready > 0 ? colors.ok : colors.textDim}
               />
               <Row
                 label="Practices"
                 value={view.practices.length ? view.practices.map((id) => PRACTICES[id].label).join(', ') : 'None yet'}
-                valueColor={view.practices.length ? colors.ok : colors.inkDim}
+                valueColor={view.practices.length ? colors.ok : colors.textDim}
               />
               <Row
                 label="Carbon multiplier"
@@ -235,7 +236,7 @@ export function TreePage({ view, width }: { view: PlotView; width: number }) {
                   <Text variant="bodyStrong" color={colors.warn}>
                     {conditionRule.label}
                   </Text>
-                  <Text variant="caption" color={colors.inkDim}>
+                  <Text variant="caption" color={colors.textDim}>
                     {conditionRule.lesson}
                   </Text>
                   {conditionGame ? (
@@ -245,7 +246,7 @@ export function TreePage({ view, width }: { view: PlotView; width: number }) {
                       onPress={() => openMinigame(conditionGame)}
                     />
                   ) : (
-                    <Text variant="caption" color={colors.inkFaint}>
+                    <Text variant="caption" color={colors.textFaint}>
                       Countered by {PRACTICES[conditionRule.counteredBy].label}. That minigame is
                       not built yet, so for now: keep the meters up the hard way.
                     </Text>
@@ -264,14 +265,14 @@ export function TreePage({ view, width }: { view: PlotView; width: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   page: { paddingHorizontal: spacing.gutter, paddingBottom: spacing.xxl, gap: spacing.md },
   stage: {
     borderRadius: radius.lg,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   title: { flex: 1, gap: 2 },
@@ -281,4 +282,4 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', gap: spacing.sm },
   tool: { flex: 1 },
   condition: { gap: spacing.xs, paddingTop: spacing.sm },
-});
+}));

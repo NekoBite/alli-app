@@ -3,33 +3,40 @@ import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/theme';
-import { Eyebrow } from './Eyebrow';
+import { Icon } from './Icon';
+import { Logo } from './Logo';
 import { Text } from './Text';
 
 type Props = {
+  /** A short line over the title: a greeting, a date, a rate. */
   eyebrow?: string;
   title: string;
-  /** Right-hand slot: avatar, a BETA / COMING SOON badge, a cart count. */
+  /** Right-hand slot: avatar, a status tag, a cart count. */
   right?: ReactNode;
   /**
-   * Pushed screens get a back box and the smaller title. Pass a function to override where back
-   * goes (a flow that should not return to the previous step).
+   * Pushed screens get the back arrow. Pass a function to override where back goes (a flow that
+   * should not return to the previous step). Without it the ALLI mark sits in its place, as the
+   * kit does on its tab screens.
    */
   back?: boolean | (() => void);
 };
 
 /**
- * The in-content header every wireframe screen uses in place of a navigation bar: an eyebrow over
- * a Space Grotesk title, with a back box on pushed screens.
+ * The kit's navbar, drawn in the content: a 28 pt arrow or the mark, the title in 24 pt bold, and
+ * a slot on the right.
  */
 export function ScreenHeader({ eyebrow, title, right, back }: Props) {
   const onBack = typeof back === 'function' ? back : () => router.back();
   return (
     <View style={styles.root}>
-      {back ? <BackButton onPress={onBack} /> : null}
+      {back ? <BackButton onPress={onBack} /> : <Logo size={28} />}
       <View style={styles.stack}>
-        {eyebrow ? <Eyebrow label={eyebrow} /> : null}
-        <Text variant={back ? 'heading' : 'title'} numberOfLines={1}>
+        {eyebrow ? (
+          <Text variant="label" color={colors.textFaint} numberOfLines={1} style={styles.eyebrow}>
+            {eyebrow}
+          </Text>
+        ) : null}
+        <Text variant="title" numberOfLines={1} style={eyebrow ? styles.titleTight : undefined}>
           {title}
         </Text>
       </View>
@@ -38,18 +45,16 @@ export function ScreenHeader({ eyebrow, title, right, back }: Props) {
   );
 }
 
-export function BackButton({ onPress }: { onPress: () => void }) {
+export function BackButton({ onPress, color }: { onPress: () => void; color?: string }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Back"
       onPress={onPress}
-      hitSlop={8}
-      style={({ pressed }) => [styles.back, pressed && { opacity: 0.7 }]}
+      hitSlop={12}
+      style={({ pressed }) => pressed && { opacity: 0.6 }}
     >
-      <Text variant="bodyStrong" style={styles.arrow}>
-        ←
-      </Text>
+      <Icon name="back" size={28} color={color} />
     </Pressable>
   );
 }
@@ -58,22 +63,12 @@ const styles = StyleSheet.create({
   root: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
+    gap: spacing.lg,
+    minHeight: 72,
+    paddingVertical: spacing.md,
   },
-  stack: { flex: 1, gap: 6 },
+  stack: { flex: 1 },
+  eyebrow: { marginBottom: -4 },
+  titleTight: { lineHeight: 32 },
   right: { alignItems: 'flex-end' },
-  back: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-    backgroundColor: colors.ghostFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  arrow: { fontSize: 17, lineHeight: 21 },
 });
-

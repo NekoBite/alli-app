@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 
 import {
   BackButton,
@@ -19,13 +19,14 @@ import { findProduct, stockOf } from '@/features/market/catalog';
 import { useMarketStore } from '@/features/market/store';
 import { ProductImage } from '@/features/market/ui/ProductImage';
 import { useReferralStore } from '@/features/referrals/store';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, themed, useTheme } from '@/theme';
 import { formatToken } from '@/utils/format';
 
 const GALLERY = 3;
 
 /** 4.2 Product detail — gallery, variant, quantity; Add to cart or Buy now. */
 export default function ProductScreen() {
+  useTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -113,14 +114,14 @@ export default function ProductScreen() {
         />
       </View>
       <View style={styles.price}>
-        <Text variant="heading" color={colors.redHot}>
+        <Text variant="heading" color={colors.accent}>
           {formatToken(product.priceAlli)} ALLI
         </Text>
-        <Text variant="mono" color={colors.inkFaint}>
+        <Text variant="data" color={colors.textFaint}>
           or {formatToken(product.priceUsd)} USDT
         </Text>
       </View>
-      <Text variant="body" color={colors.inkDim} style={styles.blurb}>
+      <Text variant="body" color={colors.textDim} style={styles.blurb}>
         {product.blurb}
       </Text>
 
@@ -137,7 +138,7 @@ export default function ProductScreen() {
       ) : null}
 
       <View style={[styles.section, styles.qty]}>
-        <Text variant="label" color={colors.inkFaint}>
+        <Text variant="label" color={colors.textFaint}>
           Quantity
         </Text>
         <Stepper value={quantity} onChange={setQuantity} min={1} max={Math.max(1, Math.min(stock, 10))} />
@@ -151,7 +152,7 @@ export default function ProductScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   top: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.sm, marginBottom: spacing.lg },
   share: {
@@ -159,19 +160,19 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: colors.lineStrong,
-    backgroundColor: colors.ghostFill,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.secondaryFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   gallery: { flexGrow: 0 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: spacing.md },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.inkFaint },
-  dotOn: { width: 16, backgroundColor: colors.redHot },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textFaint },
+  dotOn: { width: 16, backgroundColor: colors.accent },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   price: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm, marginTop: spacing.xs },
   blurb: { marginTop: spacing.md, fontSize: 14 },
   section: { marginTop: spacing.lg },
   qty: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
   pair: { flexDirection: 'row', gap: 10 },
-});
+}));

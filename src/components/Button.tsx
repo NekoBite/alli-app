@@ -1,7 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { colors, radius, spacing, type } from '@/theme';
-import { Gradient } from './Gradient';
+import { colors, radius, spacing, themed, type } from '@/theme';
 import { Text } from './Text';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -17,21 +16,22 @@ type Props = {
   loading?: boolean;
   /** Small text under the label, e.g. a price. */
   hint?: string;
-  /** Renders before the label, e.g. the provider's initial. */
+  /** Renders before the label, e.g. a provider's mark. */
   icon?: React.ReactNode;
   style?: ViewStyle;
 };
 
-const labelColors: Record<Variant, string> = {
-  primary: colors.onRed,
-  secondary: colors.ink,
-  ghost: colors.redHot,
-  danger: colors.danger,
-};
+/** A function, not a table: the colours have to be read when the button draws, not at import. */
+function labelColor(variant: Variant): string {
+  if (variant === 'primary') return colors.onPrimary;
+  if (variant === 'secondary') return colors.secondaryText;
+  if (variant === 'danger') return colors.danger;
+  return colors.accent;
+}
 
 /**
- * Primary is the red gradient with a glow; secondary is the hairline "ghost card" button the
- * wireframes pair it with (Pause / Finish, Back up now / Let's go).
+ * The kit's pill button. Primary is the filled brand pill; secondary the soft pill it is paired
+ * with (Cancel / OK, Pause / Finish); ghost is text only; danger is the destructive one.
  */
 export function Button({
   label,
@@ -46,25 +46,7 @@ export function Button({
   style,
 }: Props) {
   const inert = disabled || loading;
-  const fg = labelColors[variant];
-  const content = loading ? (
-    <ActivityIndicator color={fg} />
-  ) : (
-    <View style={styles.labels}>
-      <View style={styles.labelRow}>
-        {icon}
-        <Text style={[type.bodyStrong, size === 'sm' ? styles.labelSm : styles.label, { color: fg }]}>
-          {label}
-        </Text>
-      </View>
-      {hint ? (
-        <Text variant="caption" style={{ color: fg, opacity: 0.75 }}>
-          {hint}
-        </Text>
-      ) : null}
-    </View>
-  );
-
+  const fg = labelColor(variant);
   return (
     <Pressable
       accessibilityRole="button"
@@ -75,52 +57,55 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         sizes[size],
-        variant === 'primary' && styles.glow,
-        variant === 'secondary' && styles.secondary,
-        variant === 'danger' && styles.danger,
-        pressed && !inert && styles.pressed,
+        styles[variant],
+        pressed && !inert && (variant === 'primary' ? styles.primaryPressed : styles.pressed),
         inert && styles.disabled,
         style,
       ]}
     >
-      {variant === 'primary' ? (
-        <Gradient style={[StyleSheet.absoluteFill, { borderRadius: sizes[size].borderRadius }]} />
-      ) : null}
-      {content}
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <View style={styles.labels}>
+          <View style={styles.labelRow}>
+            {icon}
+            <Text style={size === 'sm' ? type.captionStrong : type.button} color={fg} numberOfLines={1}>
+              {label}
+            </Text>
+          </View>
+          {hint ? (
+            <Text variant="label" color={fg} style={styles.hint}>
+              {hint}
+            </Text>
+          ) : null}
+        </View>
+      )}
     </Pressable>
   );
 }
 
+/** Kit sizes: 58 pt for a full button, 38 for the small one inside a card. */
 const sizes = StyleSheet.create({
-  sm: { minHeight: 34, borderRadius: 10, paddingHorizontal: spacing.md },
-  md: { minHeight: 49, borderRadius: radius.md, paddingHorizontal: spacing.lg },
-  lg: { minHeight: 52, borderRadius: radius.md, paddingHorizontal: spacing.lg },
+  sm: { minHeight: 38, paddingHorizontal: spacing.lg },
+  md: { minHeight: 58, paddingHorizontal: spacing.lg },
+  lg: { minHeight: 58, paddingHorizontal: spacing.xl },
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: radius.pill,
     paddingVertical: spacing.sm,
-    overflow: 'visible',
   },
-  glow: {
-    shadowColor: colors.red,
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  secondary: {
-    backgroundColor: colors.ghostFill,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-  },
-  danger: { backgroundColor: colors.dangerFill, borderWidth: 1, borderColor: colors.danger },
-  labels: { alignItems: 'center', gap: 2 },
+  primary: { backgroundColor: colors.primary },
+  primaryPressed: { backgroundColor: colors.primaryDeep },
+  secondary: { backgroundColor: colors.secondaryFill },
+  ghost: { backgroundColor: 'transparent' },
+  danger: { backgroundColor: colors.dangerFill },
+  labels: { alignItems: 'center' },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  label: { fontSize: 16 },
-  labelSm: { fontSize: 14 },
-  pressed: { opacity: 0.82 },
-  disabled: { opacity: 0.4 },
-});
+  hint: { opacity: 0.8, marginTop: -2 },
+  pressed: { opacity: 0.8 },
+  disabled: { opacity: 0.45 },
+}));

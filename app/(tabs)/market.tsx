@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Button,
@@ -18,7 +18,7 @@ import { CATEGORY_LABELS, PRODUCTS, stockOf } from '@/features/market/catalog';
 import { useMarketStore } from '@/features/market/store';
 import type { Product, ProductCategory } from '@/features/market/types';
 import { ProductImage } from '@/features/market/ui/ProductImage';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, themed, useTheme } from '@/theme';
 import { formatToken } from '@/utils/format';
 import { useYouGet } from '@/features/referrals/ui';
 
@@ -26,6 +26,7 @@ type Filter = 'all' | ProductCategory;
 
 /** 4.1 Marketplace — physical goods paid in ALLI or USDT. */
 export default function MarketScreen() {
+  useTheme();
   const youGetMarket = useYouGet('market');
   const router = useRouter();
   const count = useMarketStore((state) => state.itemCount());
@@ -56,7 +57,7 @@ export default function MarketScreen() {
             onPress={() => router.push('/market/cart')}
             style={styles.cart}
           >
-            <Text variant="bodyStrong" color={colors.redHot}>
+            <Text variant="bodyStrong" color={colors.accent}>
               {count}
             </Text>
           </Pressable>
@@ -87,7 +88,7 @@ export default function MarketScreen() {
           <Card tone="hero" style={styles.featured}>
             <Eyebrow label={featured.featured.eyebrow} color={colors.warn} />
             <Text variant="heading">{featured.featured.title}</Text>
-            <Text variant="caption" color={colors.inkDim}>
+            <Text variant="caption" color={colors.textDim}>
               {featured.featured.blurb}
             </Text>
             <Button
@@ -132,8 +133,8 @@ function ProductTile({ product, onPress }: { product: Product; onPress: () => vo
       <Text variant="bodyStrong" style={styles.name} numberOfLines={1}>
         {product.name}
       </Text>
-      <Text variant="mono" color={colors.inkFaint} numberOfLines={1}>
-        <Text variant="figure" color={colors.redHot} style={styles.price}>
+      <Text variant="data" color={colors.textFaint} numberOfLines={1}>
+        <Text variant="figure" color={colors.accent} style={styles.price}>
           {formatToken(product.priceAlli)}
         </Text>{' '}
         ALLI · {formatToken(product.priceUsd)} USDT
@@ -142,14 +143,14 @@ function ProductTile({ product, onPress }: { product: Product; onPress: () => vo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   stack: { gap: 14 },
   cart: {
     width: 34,
     height: 34,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.lineStrong,
+    borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -163,12 +164,12 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   image: { height: 110 },
   name: { fontSize: 14, marginTop: 4, paddingHorizontal: 4 },
   price: { fontSize: 15 },
   soldOut: { opacity: 0.45 },
   pressed: { opacity: 0.8 },
-});
+}));

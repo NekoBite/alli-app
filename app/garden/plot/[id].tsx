@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   Card,
@@ -18,22 +18,24 @@ import { TreeStage } from '@/features/garden/scene';
 import { useGardenStore } from '@/features/garden/store';
 import type { Health, MinigameId } from '@/features/garden/types';
 import { StatusMeters } from '@/features/garden/ui';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, themed, useTheme } from '@/theme';
 import { formatStars } from '@/utils/format';
 import { countdown } from '@/utils/time';
 
+// Colours are getters so they follow the theme; a plain value would freeze the one at import.
 const HEALTH: Record<Health, { label: string; color: string }> = {
-  thriving: { label: 'Thriving', color: colors.ok },
-  stressed: { label: 'Needs care', color: colors.warn },
-  wilting: { label: 'Wilting', color: colors.danger },
-  dead: { label: 'Died', color: colors.inkFaint },
-  retired: { label: 'Retired', color: colors.warn },
+  thriving: { label: 'Thriving', get color() { return colors.ok; } },
+  stressed: { label: 'Needs care', get color() { return colors.warn; } },
+  wilting: { label: 'Wilting', get color() { return colors.danger; } },
+  dead: { label: 'Died', get color() { return colors.textFaint; } },
+  retired: { label: 'Retired', get color() { return colors.warn; } },
 };
 
 const GAME_ORDER: MinigameId[] = ['compost', 'mulch', 'haze'];
 
 /** 3.3 Tree detail — growth stage, nightly yield, health, meters, and the minigames. */
 export default function PlotScreen() {
+  useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const view = useGardenStore((state) => state.views().find((plot) => plot.id === id));
@@ -155,12 +157,12 @@ export default function PlotScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   stage: {
     borderRadius: radius.lg,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.border,
     marginBottom: 14,
   },
   stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: 14 },
@@ -168,4 +170,4 @@ const styles = StyleSheet.create({
   tight: { paddingBottom: 8 },
   section: { marginTop: spacing.sm },
   lesson: { marginTop: spacing.sm },
-});
+}));

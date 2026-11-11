@@ -1,47 +1,53 @@
 import { router, type Href } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
-import { Card } from './Card';
-import { IconTile } from './IconTile';
+import { colors, radius, spacing, themed } from '@/theme';
+import { Burst } from './Burst';
+import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
 type Props = {
   title: string;
   subtitle: string;
   href: Href;
+  icon?: IconName;
 };
 
-/** The red "Invite & earn" strip at the top of every feature tab. */
-export function InviteBanner({ title, subtitle, href }: Props) {
+/**
+ * The kit's promo banner ("Upgrade Plan Now!"), used for Invite & earn at the top of each feature
+ * tab: a green block with a white disc, a bold line and a small one.
+ */
+export function InviteBanner({ title, subtitle, href, icon = 'gift' }: Props) {
   return (
-    <Card tone="accent" onPress={() => router.push(href)} style={styles.root} accessibilityLabel={title}>
-      <IconTile glyph="+" size={34} tone="solid" />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={() => router.push(href)}
+      style={({ pressed }) => [styles.root, pressed && { opacity: 0.9 }]}
+    >
+      <Burst icon={icon} size={40} inverse />
       <View style={styles.stack}>
-        <Text variant="bodyStrong" style={styles.title}>
+        <Text variant="bodyStrong" color={colors.onPrimary} numberOfLines={1}>
           {title}
         </Text>
-        <Text variant="caption" color={colors.inkDim} style={styles.sub} numberOfLines={1}>
+        <Text variant="label" color={colors.onPrimary} numberOfLines={1} style={styles.sub}>
           {subtitle}
         </Text>
       </View>
-      <Text variant="bodyStrong" color={colors.redHot}>
-        →
-      </Text>
-    </Card>
+      <Icon name="chevronRight" size={20} color={colors.onPrimary} />
+    </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: 13,
-    paddingHorizontal: 15,
-    borderRadius: 14,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
   },
-  stack: { flex: 1, gap: 2 },
-  title: { fontSize: 14 },
-  sub: { fontSize: 12 },
-});
+  stack: { flex: 1 },
+  sub: { opacity: 0.85, marginTop: -2 },
+}));

@@ -5,11 +5,11 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "alli",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0A0605",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#181A20",
     "splash": {
       "resizeMode": "contain",
-      "backgroundColor": "#0A0605"
+      "backgroundColor": "#3FBE7A"
     },
     "ios": {
       "supportsTablet": false,
@@ -29,7 +29,7 @@
     "android": {
       "package": "xyz.trilumi.alli",
       "adaptiveIcon": {
-        "backgroundColor": "#0A0605"
+        "backgroundColor": "#3FBE7A"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",

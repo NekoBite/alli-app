@@ -107,3 +107,27 @@ export function weekTotals(days: DayGoal[]): WeekTotals {
     { questDays: 0, days: 0, runs: 0, metres: 0, movingSeconds: 0, steps: 0, stars: 0 },
   );
 }
+
+/**
+ * Every day of one calendar month, first to last, for the report's calendar. `month` is 0-based,
+ * as `Date` has it. `isToday` marks the real today, wherever in the month it falls.
+ */
+export function monthGoals(history: RunSummary[], year: number, month: number, now: number = Date.now()): DayGoal[] {
+  const lastDay = new Date(year, month + 1, 0);
+  const today = dayKey(new Date(now));
+  return weekGoals(history, lastDay.getTime(), lastDay.getDate()).map((day) => ({ ...day, isToday: day.day === today }));
+}
+
+/** Everything in the history, as one total: the figures at the top of the report. */
+export function allTimeTotals(history: RunSummary[]): Omit<WeekTotals, 'questDays' | 'days'> {
+  return history.reduce(
+    (total, run) => ({
+      runs: total.runs + 1,
+      metres: total.metres + run.distanceMetres,
+      movingSeconds: total.movingSeconds + run.movingSeconds,
+      steps: total.steps + run.reward.eligibleSteps,
+      stars: total.stars + run.reward.stars,
+    }),
+    { runs: 0, metres: 0, movingSeconds: 0, steps: 0, stars: 0 },
+  );
+}

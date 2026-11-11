@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Text } from '@/components';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, themed } from '@/theme';
 import { OUTLINE } from '../scene/palette';
 import { hash, rand } from '../scene/stage';
 import type { GameProps } from './types';
@@ -116,7 +116,7 @@ export function CompostGame({ width, height, deadline, onFinish }: GameProps) {
 
       {turning ? (
         <View style={styles.turn}>
-          <Text variant="bodyStrong" color={colors.ink} center>
+          <Text variant="bodyStrong" color={colors.text} center>
             Heap is big enough. Hold to turn it.
           </Text>
           <Pressable
@@ -127,7 +127,7 @@ export function CompostGame({ width, height, deadline, onFinish }: GameProps) {
             style={styles.holdButton}
           >
             <Animated.View style={[styles.holdFill, holdStyle]} />
-            <Text variant="bodyStrong" color={colors.onRed}>
+            <Text variant="bodyStrong" color={colors.onPrimary}>
               Hold to turn
             </Text>
           </Pressable>
@@ -165,7 +165,7 @@ function ItemSprite({ item }: { item: Item }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   score: { position: 'absolute', top: spacing.sm, left: spacing.md },
   turn: {
     position: 'absolute',
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     width: '100%',
     minHeight: 56,
     borderRadius: radius.lg,
-    backgroundColor: colors.redDeep,
+    backgroundColor: colors.primaryDeep,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -189,6 +189,6 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: colors.redHot,
+    backgroundColor: colors.accent,
   },
-});
+}));
