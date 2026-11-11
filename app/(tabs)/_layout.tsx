@@ -30,7 +30,8 @@ function MenuBar({ state, navigation }: MenuBarProps) {
         const tab = TABS.find((t) => t.name === route.name);
         if (!tab) return null;
         const focused = state.index === index;
-        const tint = focused ? colors.tabActive : colors.placeholder;
+        // Idle labels use the faint text colour, not the kit's #9E9E9E: on a white bar that is 2.7:1.
+        const tint = focused ? colors.tabActive : colors.textFaint;
         const onPress = () => {
           const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);

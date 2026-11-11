@@ -16,7 +16,11 @@ export type ThemeColors = {
   bgPlain: string;
   /** Cards, list groups. `Surface/Light & Dark/Light 3`. */
   surface: string;
-  /** A surface on a surface: inputs, tab tracks, keypad keys. `Surface/Light & Dark/Light 4`. */
+  /**
+   * A surface on a surface: inputs, tab tracks, keypad keys. `Surface/Light & Dark/Light 4`. In the
+   * dark theme the kit's value equals `surface`; the app sets fields and tiles inside cards, so it
+   * takes the next step up, `Dark/4`.
+   */
   surface2: string;
   /** Progress tracks, idle rings, sheet handles. `Surface/Light & Dark/Light 8`. */
   track: string;
@@ -34,7 +38,11 @@ export type ThemeColors = {
    * white; the light value is darkened to hold 4.5:1 on the grey page background too.
    */
   textFaint: string;
-  /** Placeholders and idle tab labels, where the kit's #9E9E9E is right. `Text/Components/Text Form Default 500`. */
+  /**
+   * Placeholders inside a labelled field, and decoration that carries no meaning (the ring's scale).
+   * `Text/Components/Text Form Default 500`. Never use it for text that has to be read: on white
+   * it is 2.7:1.
+   */
   placeholder: string;
 
   /** Brand fills: primary buttons, rings, bars, selected tabs. `Surface/General/Brand`. */
