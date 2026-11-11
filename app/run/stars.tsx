@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import {
   Button,
@@ -16,13 +16,14 @@ import {
 import { starsToAlli } from '@/features/run/rewards';
 import { useRunStore } from '@/features/run/store';
 import { useWalletStore } from '@/features/wallet/store';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, spacing, themed, useTheme } from '@/theme';
 import { formatStars, formatToken } from '@/utils/format';
 
 type Preset = '25' | '50' | 'max';
 
 /** 2.6 Exchange stars — stars to ALLI at the published rate; the server signs the payout. */
 export default function StarsScreen() {
+  useTheme();
   const { profile, exchanging, exchangeStars } = useRunStore();
   const account = useWalletStore((state) => state.account);
   const loadWallet = useWalletStore((state) => state.load);
@@ -83,10 +84,10 @@ export default function StarsScreen() {
 
       <Card style={styles.gap}>
         <View style={styles.rowBetween}>
-          <Text variant="label" color={colors.inkFaint}>
+          <Text variant="label" color={colors.textFaint}>
             You exchange
           </Text>
-          <Text variant="mono" color={colors.inkFaint}>
+          <Text variant="data" color={colors.textFaint}>
             Balance {formatStars(profile.starsBalance)} ★
           </Text>
         </View>
@@ -98,12 +99,12 @@ export default function StarsScreen() {
               setAmount(t.replace(/[^\d]/g, ''));
             }}
             placeholder="0"
-            placeholderTextColor={colors.inkFaint}
+            placeholderTextColor={colors.textFaint}
             keyboardType="number-pad"
             style={styles.amount}
             accessibilityLabel="Stars to exchange"
           />
-          <Pill label="★ Stars" color={colors.inkDim} />
+          <Pill label="★ Stars" color={colors.textDim} />
         </View>
         <Chips
           options={[
@@ -123,14 +124,14 @@ export default function StarsScreen() {
 
       <View style={styles.arrowWrap}>
         <View style={styles.arrow}>
-          <Text variant="bodyStrong" color={colors.redHot}>
+          <Text variant="bodyStrong" color={colors.accent}>
             ↓
           </Text>
         </View>
       </View>
 
       <Card tone="hero" style={styles.gap}>
-        <Text variant="label" color={colors.inkFaint}>
+        <Text variant="label" color={colors.textFaint}>
           You receive
         </Text>
         <View style={styles.rowBetween}>
@@ -150,7 +151,7 @@ export default function StarsScreen() {
           ]}
         />
       </View>
-      <Text variant="caption" color={colors.inkFaint} style={styles.note}>
+      <Text variant="caption" color={colors.textFaint} style={styles.note}>
         Stars are burned first; the server then signs a one-time voucher and the RewardClaim contract
         pays the ALLI. The transfer shows in Wallet activity.
       </Text>
@@ -158,22 +159,22 @@ export default function StarsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   gap: { gap: spacing.md },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  amount: { flex: 1, fontFamily: fonts.display, fontSize: 40, lineHeight: 48, color: colors.ink, padding: 0 },
-  receive: { color: colors.redHot },
+  amount: { flex: 1, fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, color: colors.text, padding: 0 },
+  receive: { color: colors.accent },
   arrowWrap: { alignItems: 'center', marginVertical: -6, zIndex: 1 },
   arrow: {
     width: 34,
     height: 34,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: colors.lineStrong,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   details: { marginTop: 14 },
   note: { marginTop: spacing.md },
-});
+}));

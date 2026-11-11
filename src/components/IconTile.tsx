@@ -1,58 +1,59 @@
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
 import { colors, fonts } from '@/theme';
-import { Gradient } from './Gradient';
+import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
+type Tone = 'solid' | 'outline' | 'warn' | 'faint';
+
 type Props = {
-  /** One glyph: a letter ("G", "A"), "+", "$", an arrow. */
-  glyph: string;
+  /** A kit icon. Preferred. */
+  icon?: IconName;
+  /** A single character, for things that have no icon: a token's initial, a seed's first letter. */
+  glyph?: string;
   size?: number;
   /**
-   * `solid` is the gradient tile with a dark glyph (invite "+", wallet actions);
-   * `outline` the dark tile with a red glyph (list rows); `warn` the amber variant.
+   * `outline` is the soft green well with a green icon (list rows); `solid` the filled green one
+   * (calls to action); `warn` the amber variant; `faint` the grey one for inactive rows.
    */
-  tone?: 'solid' | 'outline' | 'warn' | 'faint';
+  tone?: Tone;
   style?: ViewStyle;
 };
 
-/** The letter tile the wireframes use in place of icons. */
-export function IconTile({ glyph, size = 40, tone = 'outline', style }: Props) {
-  const box = { width: size, height: size, borderRadius: size * 0.3 };
-  const glyphStyle = { fontFamily: fonts.monoMedium, fontSize: size * 0.42, lineHeight: size * 0.55 };
+/** Signs the old letter tiles used as icons, so call sites that still pass one get the real icon. */
+const SIGNS: Record<string, IconName> = {
+  '+': 'plus',
+  '−': 'minus',
+  '✓': 'check',
+  '↑': 'arrowUp',
+  '↓': 'arrowDown',
+  '⇄': 'swap',
+  '?': 'search',
+  '·': 'document',
+  '∅': 'cart',
+};
 
-  if (tone === 'solid') {
-    return (
-      <Gradient style={[styles.center, box, style]}>
-        <Text style={glyphStyle} color={colors.onRed}>
-          {glyph}
-        </Text>
-      </Gradient>
-    );
-  }
-  const color = tone === 'warn' ? colors.warn : tone === 'faint' ? colors.inkFaint : colors.redHot;
+/** The round icon well the kit puts before a row or at the top of a dialog. */
+export function IconTile({ icon, glyph, size = 40, tone = 'outline', style }: Props) {
+  const fill =
+    tone === 'solid' ? colors.primary : tone === 'warn' ? colors.warnFill : tone === 'faint' ? colors.track : colors.primarySoft;
+  const ink =
+    tone === 'solid' ? colors.onPrimary : tone === 'warn' ? colors.warn : tone === 'faint' ? colors.textFaint : colors.accent;
+  const name = icon ?? (glyph ? SIGNS[glyph] : undefined);
   return (
     <View
       style={[
-        styles.center,
-        styles.outline,
-        box,
-        tone === 'warn' && { borderColor: 'rgba(232, 184, 75, 0.4)' },
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: fill, alignItems: 'center', justifyContent: 'center' },
         style,
       ]}
     >
-      <Text style={glyphStyle} color={color}>
-        {glyph}
-      </Text>
+      {name ? (
+        <Icon name={name} size={Math.round(size * 0.5)} color={ink} />
+      ) : (
+        <Text style={{ fontFamily: fonts.bold, fontSize: size * 0.42, lineHeight: size * 0.56 }} color={ink}>
+          {glyph}
+        </Text>
+      )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  center: { alignItems: 'center', justifyContent: 'center' },
-  outline: {
-    backgroundColor: 'rgba(226, 69, 34, 0.12)',
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-  },
-});

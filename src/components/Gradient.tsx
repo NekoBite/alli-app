@@ -9,15 +9,10 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** The primary gradient (#E24522 → #FF6A3D), left to right, as on every filled CTA. */
+/** The brand gradient (the kit's Primary 900 → 700, in ALLI green), corner to corner. */
 export function Gradient({ children, style }: Props) {
   return (
-    <LinearGradient
-      colors={gradient.primary}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={style}
-    >
+    <LinearGradient colors={gradient.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
       {children}
     </LinearGradient>
   );

@@ -7,10 +7,11 @@ import { formatRates, triggerText, youGetText, type ReferralRates } from '../rul
 import { useReferralStore } from '../store';
 import type { ProgramStatus, ReferralProgramId } from '../types';
 
+// Getters, so the colours follow the theme; plain values would freeze the one at import.
 export const TIER_COLOR: Record<ShoeTier, string> = {
-  leather: colors.inkFaint,
-  silver: '#CFC7C3',
-  gold: colors.warn,
+  get leather() { return colors.textFaint; },
+  get silver() { return colors.textDim; },
+  get gold() { return colors.warn; },
 };
 
 export function TierBadge({ tier }: { tier: ShoeTier }) {
@@ -18,9 +19,9 @@ export function TierBadge({ tier }: { tier: ShoeTier }) {
 }
 
 export const STATUS_PILL: Record<ProgramStatus, { label: string; color: string }> = {
-  earning: { label: 'Earning', color: colors.ok },
-  locked: { label: 'Locked', color: colors.warn },
-  comingSoon: { label: 'Coming soon', color: colors.warn },
+  earning: { label: 'Earning', get color() { return colors.ok; } },
+  locked: { label: 'Locked', get color() { return colors.warn; } },
+  comingSoon: { label: 'Coming soon', get color() { return colors.warn; } },
 };
 
 /** Short program copy for cards, the share sheet and the per-feature banners. */
@@ -75,7 +76,7 @@ export function useYouGet(program: ReferralProgramId): string {
 export function Disclaimer() {
   return (
     <View style={styles.disclaimer}>
-      <Text variant="caption" color={colors.inkFaint} center style={styles.small}>
+      <Text variant="caption" color={colors.textFaint} center style={styles.small}>
         Commissions depend on your team’s purchases; there is no guaranteed income.
       </Text>
     </View>

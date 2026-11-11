@@ -1,15 +1,8 @@
 import { type ReactNode } from 'react';
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { RefreshControl, ScrollView, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme';
-import { Glow } from './Glow';
+import { colors, spacing, themed } from '@/theme';
 
 type Props = {
   children: ReactNode;
@@ -18,21 +11,23 @@ type Props = {
   /** Extra bottom padding so content clears the tab bar. */
   footerSpace?: number;
   /**
-   * A docked action area under the scroll view (the wireframes' bottom CTA, above a hairline).
+   * A docked action bar under the scroll view (the kit's bottom button bar, above a hairline).
    * It sits outside the scroll so the CTA never moves.
    */
   footer?: ReactNode;
   /** Tab screens: the tab bar already clears the home indicator. */
   inTabs?: boolean;
+  /** The kit's plain page: no cards, so the page itself is the white (or dark) sheet. Forms, sign-in. */
+  plain?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
   style?: ViewStyle;
 };
 
 /**
- * Standard screen shell: brand background with the top-left glow, safe-area padding, optional
- * scroll and docked footer. Screens draw their own header (`ScreenHeader`); the navigators hide
- * theirs.
+ * Standard screen shell: the kit's page background, safe-area padding, its 24 pt gutter, optional
+ * scroll and docked action bar. Screens draw their own header (`ScreenHeader`); the navigators
+ * hide theirs.
  */
 export function Screen({
   children,
@@ -40,6 +35,7 @@ export function Screen({
   footerSpace = 0,
   footer,
   inTabs,
+  plain,
   onRefresh,
   refreshing = false,
   style,
@@ -47,7 +43,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const bottomInset = inTabs ? 0 : insets.bottom;
   const padding: ViewStyle = {
-    paddingTop: insets.top + spacing.sm,
+    paddingTop: insets.top,
     paddingHorizontal: spacing.gutter,
     paddingBottom: (footer ? spacing.lg : bottomInset + spacing.xl) + footerSpace,
   };
@@ -57,10 +53,9 @@ export function Screen({
       style={styles.flex}
       contentContainerStyle={[padding, style]}
       keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
       refreshControl={
-        onRefresh ? (
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.redHot} />
-        ) : undefined
+        onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} /> : undefined
       }
     >
       {children}
@@ -70,25 +65,23 @@ export function Screen({
   );
 
   return (
-    <View style={styles.root}>
-      <Glow />
+    <View style={[styles.root, plain && styles.plain]}>
       {body}
-      {footer ? (
-        <View style={[styles.footer, { paddingBottom: bottomInset + spacing.lg }]}>{footer}</View>
-      ) : null}
+      {footer ? <View style={[styles.footer, { paddingBottom: bottomInset + spacing.xl }]}>{footer}</View> : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
+  plain: { backgroundColor: colors.bgPlain },
   flex: { flex: 1 },
   footer: {
-    paddingTop: spacing.lg,
+    paddingTop: spacing.xl,
     paddingHorizontal: spacing.gutter,
     borderTopWidth: 1,
-    borderTopColor: colors.line,
-    backgroundColor: colors.bg,
-    gap: spacing.sm,
+    borderTopColor: colors.border,
+    backgroundColor: colors.actionBar,
+    gap: spacing.md,
   },
-});
+}));

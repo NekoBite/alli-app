@@ -1,37 +1,35 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, themed } from '@/theme';
+import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
 type Props = TextInputProps & {
   label?: string;
-  /** Right-hand slot inside the field (SCAN, ⌘K). */
+  /** The kit's leading icon (an envelope for email, a lock for a password). */
+  icon?: IconName;
+  /** Right-hand slot inside the field (Scan, Max). */
   right?: React.ReactNode;
   error?: string | null;
+  /** Wallet addresses and hashes: set in the monospace face. */
   mono?: boolean;
 };
 
-/** Labelled input: mono label above a dark field whose border lights up on focus. */
-export function Field({ label, right, error, mono, style, onFocus, onBlur, ...rest }: Props) {
+/**
+ * The kit's input: a bold label over a 12 pt-cornered field that turns green, with a soft green
+ * fill, while it has focus.
+ */
+export function Field({ label, icon, right, error, mono, style, onFocus, onBlur, ...rest }: Props) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.root}>
-      {label ? (
-        <Text variant="label" color={colors.inkFaint}>
-          {label}
-        </Text>
-      ) : null}
-      <View
-        style={[
-          styles.box,
-          focused && styles.focused,
-          !!error && styles.error,
-        ]}
-      >
+      {label ? <Text variant="captionStrong">{label}</Text> : null}
+      <View style={[styles.box, focused && styles.focused, !!error && styles.error]}>
+        {icon ? <Icon name={icon} size={20} color={focused ? colors.accent : colors.placeholder} /> : null}
         <TextInput
-          placeholderTextColor={colors.inkFaint}
-          selectionColor={colors.redHot}
+          placeholderTextColor={colors.placeholder}
+          selectionColor={colors.accent}
           {...rest}
           onFocus={(e) => {
             setFocused(true);
@@ -54,27 +52,27 @@ export function Field({ label, right, error, mono, style, onFocus, onBlur, ...re
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { gap: spacing.sm },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 49,
-    paddingHorizontal: 17,
-    borderRadius: radius.md,
+    gap: spacing.md,
+    minHeight: 58,
+    paddingHorizontal: 20,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.lineStrong,
-    backgroundColor: colors.raised2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface2,
   },
-  focused: { borderColor: colors.redHot },
+  focused: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   error: { borderColor: colors.danger },
   input: {
     flex: 1,
-    color: colors.ink,
-    fontFamily: fonts.body,
+    color: colors.text,
+    fontFamily: fonts.semiBold,
     fontSize: 16,
-    paddingVertical: 12,
+    paddingVertical: 14,
   },
-  mono: { fontFamily: fonts.mono, fontSize: 14 },
-});
+  mono: { fontFamily: fonts.address, fontSize: 13 },
+}));

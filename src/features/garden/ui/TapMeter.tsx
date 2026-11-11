@@ -1,7 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Text } from '@/components';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, themed } from '@/theme';
 
 type Props = {
   taps: number;
@@ -17,10 +17,10 @@ export function TapMeter({ taps, needed, filled, note }: Props) {
   return (
     <View style={styles.root}>
       <View style={styles.head}>
-        <Text variant="bodyStrong" color={filled ? colors.redHot : colors.ink}>
+        <Text variant="bodyStrong" color={filled ? colors.accent : colors.text}>
           {filled ? 'Sun is full for today' : 'Tap the tree for sun'}
         </Text>
-        <Text variant="caption" color={colors.inkDim}>
+        <Text variant="caption" color={colors.textDim}>
           {filled ? '✓' : `${Math.min(taps, needed)} / ${needed}`}
         </Text>
       </View>
@@ -40,14 +40,14 @@ export function TapMeter({ taps, needed, filled, note }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { gap: spacing.xs },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   track: {
     height: 8,
-    backgroundColor: colors.raised2,
+    backgroundColor: colors.surface2,
     borderRadius: radius.pill,
     overflow: 'hidden',
   },
   fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.warn },
-});
+}));

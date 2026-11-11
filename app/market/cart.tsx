@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Button,
@@ -15,11 +15,12 @@ import {
 import { unitPrice } from '@/features/market/rules';
 import { useMarketStore } from '@/features/market/store';
 import { ProductImage } from '@/features/market/ui/ProductImage';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, themed, useTheme } from '@/theme';
 import { formatStars, formatToken } from '@/utils/format';
 
 /** 4.3 Cart — steppers, currency toggle, totals with shipping and stars back. */
 export default function CartScreen() {
+  useTheme();
   const router = useRouter();
   const { entries, setQuantity, currency, setCurrency, totals, selected, toggleSelected, removeSelected } =
     useMarketStore();
@@ -74,12 +75,12 @@ export default function CartScreen() {
                   <Text variant="bodyStrong" style={styles.flex} numberOfLines={1}>
                     {line.product.name}
                   </Text>
-                  <Text variant="monoStrong">
+                  <Text variant="dataStrong">
                     {formatToken(unitPrice(line.product, currency) * line.quantity)} {currency}
                   </Text>
                 </View>
                 {variant ? (
-                  <Text variant="caption" color={colors.inkDim}>
+                  <Text variant="caption" color={colors.textDim}>
                     Size {variant.label}
                   </Text>
                 ) : null}
@@ -96,7 +97,7 @@ export default function CartScreen() {
           onPress={removeSelected}
           hitSlop={8}
         >
-          <Text variant="caption" color={selected.length ? colors.redHot : colors.inkFaint}>
+          <Text variant="caption" color={selected.length ? colors.accent : colors.textFaint}>
             {selected.length ? `Remove selected (${selected.length})` : 'Long-press a line to select it'}
           </Text>
         </Pressable>
@@ -126,13 +127,13 @@ export default function CartScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   lines: { gap: spacing.md },
-  line: { flexDirection: 'row', gap: spacing.md, paddingBottom: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.line },
-  lineOn: { backgroundColor: colors.redFill, borderRadius: 10 },
+  line: { flexDirection: 'row', gap: spacing.md, paddingBottom: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  lineOn: { backgroundColor: colors.primarySoft, borderRadius: 10 },
   lineHead: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   thumb: { width: 52, height: 52 },
   stepper: { marginTop: spacing.sm },
   toggle: { marginVertical: 14 },
-});
+}));

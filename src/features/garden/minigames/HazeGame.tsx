@@ -134,10 +134,10 @@ export function HazeGame({ width, height, deadline, onFinish }: GameProps) {
 
       <View pointerEvents="none" style={styles.hud}>
         <View style={styles.row}>
-          <Text variant="bodyStrong" color={colors.ink}>
+          <Text variant="bodyStrong" color={colors.text}>
             Baled {baled} / {HAZE_PILES}
           </Text>
-          <Text variant="bodyStrong" color={haze > 0.6 ? colors.danger : colors.ink}>
+          <Text variant="bodyStrong" color={haze > 0.6 ? colors.danger : colors.text}>
             Haze {hazePct}%
           </Text>
         </View>
@@ -149,7 +149,7 @@ export function HazeGame({ width, height, deadline, onFinish }: GameProps) {
             ]}
           />
         </View>
-        <Text variant="caption" color={colors.ink}>
+        <Text variant="caption" color={colors.text}>
           Tap embers out · drag piles into the bale
         </Text>
       </View>

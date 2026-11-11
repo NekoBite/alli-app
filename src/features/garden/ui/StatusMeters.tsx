@@ -20,7 +20,7 @@ export function StatusMeters({ meters, caption = true }: { meters: StatusView[];
         <Meter key={meter.id} label={meter.label} value={meter.level} threshold={meter.threshold} />
       ))}
       {caption ? (
-        <Text variant="caption" color={low.length ? colors.warn : colors.inkFaint} style={styles.caption}>
+        <Text variant="caption" color={low.length ? colors.warn : colors.textFaint} style={styles.caption}>
           {low.length
             ? `${low.map((m) => m.label).join(' and ')} below the line — top up before tonight or the tree earns nothing.`
             : next

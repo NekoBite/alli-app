@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
-  StyleSheet,
   useWindowDimensions,
   View,
   type ViewToken,
@@ -14,7 +13,7 @@ import { useQuestStore } from '@/features/quests/store';
 import { WeeklyQuestStrip } from '@/features/quests/ui';
 import type { PlotView } from '@/features/garden/types';
 import { TreePage } from '@/features/garden/ui';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, themed, useTheme } from '@/theme';
 import { useYouGet } from '@/features/referrals/ui';
 
 type Page = { key: string; view?: PlotView };
@@ -31,6 +30,7 @@ function rank(view: PlotView): number {
 }
 
 export default function GardenScreen() {
+  useTheme();
   const youGetGarden = useYouGet('garden');
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -99,7 +99,7 @@ export default function GardenScreen() {
         />
       </View>
       <View style={styles.header}>
-        <Text variant="caption" color={colors.inkDim}>
+        <Text variant="caption" color={colors.textDim}>
           {pages.length - 1} {pages.length - 1 === 1 ? 'tree' : 'trees'} · {thriving} thriving
         </Text>
         <Pill
@@ -148,11 +148,11 @@ function PlantPage({ width, onPlant, first }: { width: number; onPlant: () => vo
         <Text variant="title" center>
           {first ? 'Your garden is empty' : 'Plant another'}
         </Text>
-        <Text variant="body" color={colors.inkDim} center>
+        <Text variant="body" color={colors.textDim} center>
           A tree lives thirty days. Keep its water, sun and soil above the line and every night
           leaves stars on its branches.
         </Text>
-        <Text variant="caption" color={colors.inkFaint} center>
+        <Text variant="caption" color={colors.textFaint} center>
           ALLI seeds play the low-carbon farm: weather moves the lines, compost is gathered, and
           how you farm sets the multiplier. USDT seeds keep it simple.
         </Text>
@@ -162,7 +162,7 @@ function PlantPage({ width, onPlant, first }: { width: number; onPlant: () => vo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   screen: { paddingHorizontal: 0 },
   top: { paddingHorizontal: spacing.gutter, marginBottom: spacing.sm },
   header: {
@@ -179,8 +179,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.sm,
   },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.inkFaint },
-  dotActive: { backgroundColor: colors.redHot, width: 18 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textFaint },
+  dotActive: { backgroundColor: colors.accent, width: 18 },
   plantPage: { paddingHorizontal: spacing.gutter, paddingTop: spacing.xl },
   plantCard: { gap: spacing.md },
-});
+}));

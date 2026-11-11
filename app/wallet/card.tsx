@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   BrandMark,
@@ -22,7 +22,7 @@ import {
 import { useAuthStore } from '@/features/auth/store';
 import type { CardStatus } from '@/features/wallet/types';
 import { useWalletStore } from '@/features/wallet/store';
-import { colors, fonts, gradient, radius, spacing } from '@/theme';
+import { colors, fonts, gradient, radius, spacing, themed, useTheme } from '@/theme';
 import { formatFiat } from '@/utils/format';
 import { relativeTime } from '@/utils/time';
 
@@ -46,6 +46,7 @@ const KYC_NOTE: Partial<Record<CardStatus, string>> = {
 
 /** 5.4 ALLI Card — a Visa linked to the ALLI balance. The issuer is mocked for now. */
 export default function CardScreen() {
+  useTheme();
   const { card, cardTransactions, startCardApplication, setCardFrozen, topUpCard, setCardFunding, load } =
     useWalletStore();
   const user = useAuthStore((s) => s.user);
@@ -94,7 +95,7 @@ export default function CardScreen() {
       />
 
       <LinearGradient
-        colors={[gradient.primary[1], gradient.primary[0], colors.redDeep]}
+        colors={[gradient.primary[1], gradient.primary[0], colors.primaryDeep]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.plastic, card?.frozen && styles.frozen]}
@@ -102,14 +103,14 @@ export default function CardScreen() {
       >
         <View style={styles.brand}>
           <Logo size={30} />
-          <Text variant="eyebrow" color={colors.ink}>
+          <Text variant="eyebrow" color={colors.text}>
             ALLI Card
           </Text>
         </View>
         <View style={styles.chip} />
         <Text style={styles.pan}>••••  ••••  ••••  {card?.last4 ?? '····'}</Text>
         <View style={styles.foot}>
-          <Text variant="caption" color={colors.ink}>
+          <Text variant="caption" color={colors.text}>
             {holder}
           </Text>
           <BrandMark brand="visa" size={26} />
@@ -118,11 +119,11 @@ export default function CardScreen() {
 
       <View style={styles.stats}>
         <StatTile label="Available" value={formatFiat(card?.availableUsd ?? 0)} />
-        <StatTile label="Funded by" value={funding} color={colors.redHot} />
+        <StatTile label="Funded by" value={funding} color={colors.accent} />
       </View>
 
       <Card style={styles.block}>
-        <Text variant="label" color={colors.inkFaint}>
+        <Text variant="label" color={colors.textFaint}>
           Pair your card
         </Text>
         <Steps
@@ -148,7 +149,7 @@ export default function CardScreen() {
       <View style={styles.freeze}>
         <View style={styles.flex}>
           <Text variant="bodyStrong">Freeze card</Text>
-          <Text variant="caption" color={colors.inkDim}>
+          <Text variant="caption" color={colors.textDim}>
             Block new payments instantly
           </Text>
         </View>
@@ -170,14 +171,14 @@ export default function CardScreen() {
                 title={tx.merchant}
                 subtitle={`${tx.status} · ${relativeTime(tx.timestamp)}`}
                 value={`${tx.status === 'refunded' ? '+' : '−'}${formatFiat(tx.amountUsd)}`}
-                valueColor={tx.status === 'refunded' ? colors.ok : colors.ink}
+                valueColor={tx.status === 'refunded' ? colors.ok : colors.text}
               />
             ))}
           </Card>
         </View>
       ) : null}
 
-      <Text variant="caption" color={colors.inkFaint} style={styles.section}>
+      <Text variant="caption" color={colors.textFaint} style={styles.section}>
         Issued by a licensed partner, not by ALLI. Card number, PIN and statements come from the
         issuer’s secure component, revealed only after a biometric check.
       </Text>
@@ -185,17 +186,17 @@ export default function CardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   plastic: { borderRadius: radius.lg, padding: 22, gap: 14, minHeight: 200 },
   frozen: { opacity: 0.45 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   chip: { width: 40, height: 30, borderRadius: 6, backgroundColor: colors.warn, opacity: 0.85 },
-  pan: { fontFamily: fonts.monoMedium, fontSize: 18, color: colors.ink, letterSpacing: 1 },
+  pan: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.text, letterSpacing: 1 },
   foot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   stats: { flexDirection: 'row', gap: spacing.sm, marginVertical: 14 },
   block: { gap: spacing.md, marginBottom: 14 },
   freeze: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
   section: { marginTop: spacing.xl },
   tight: { paddingVertical: 6 },
-});
+}));

@@ -1,39 +1,43 @@
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import {
+  BarChart,
   Button,
   Card,
+  Dialog,
+  Divider,
   EmptyState,
   InviteBanner,
+  Metrics,
   Pill,
   ProgressBar,
   Screen,
   ScreenHeader,
   SectionHeader,
   ShoeMedal,
-  StatTile,
   Text,
   toast,
 } from '@/components';
-import { weekGoals, type DayGoal } from '@/features/run/goals';
+import { useYouGet } from '@/features/referrals/ui';
+import { weekGoals } from '@/features/run/goals';
 import { questProgress, REWARD_RULES, starsToAlli } from '@/features/run/rewards';
 import { SHOE_ORDER, SHOE_PRICE_USDT, SHOES, shoeFor, type ShoeTier } from '@/features/run/shoes';
 import { useRunStore } from '@/features/run/store';
-import type { RunSummary } from '@/features/run/types';
-import { colors, gradient, radius, spacing } from '@/theme';
-import { formatDistance, formatDuration, formatPoints, formatStars, formatToken } from '@/utils/format';
-import { relativeTime } from '@/utils/time';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useYouGet } from '@/features/referrals/ui';
+import { RunList } from '@/features/run/ui/RunList';
+import { colors, palette, radius, spacing, themed, useTheme } from '@/theme';
+import { formatPoints, formatStars, formatToken } from '@/utils/format';
 
 /** 2.2 ALLI RUN — the run hub: quest, run balance, stars, shoes and the week. */
 export default function RunScreen() {
+  useTheme();
   const youGetRun = useYouGet('run');
   const router = useRouter();
-  const { history, profile, entitlement, entitlementError, refresh, loading, canStart } =
-    useRunStore();
+  const { history, profile, entitlement, entitlementError, refresh, loading, canStart } = useRunStore();
+  const week = weekGoals(history);
+  const [day, setDay] = useState(week.length - 1);
+  const [shoeOpen, setShoeOpen] = useState<ShoeTier | null>(null);
 
   useEffect(() => {
     void refresh();
@@ -43,41 +47,34 @@ export default function RunScreen() {
   const shoe = shoeFor(profile.shoeTier);
   const top = SHOES[SHOE_ORDER[SHOE_ORDER.length - 1] ?? 'leather'];
   const member = entitlement.membership.status === 'active';
-  const week = weekGoals(history);
+  const noRunsLeft = entitlement.runsLeft <= 0 && !entitlementError;
 
   return (
     <Screen inTabs onRefresh={refresh} refreshing={loading}>
       <ScreenHeader
         eyebrow="Run the future"
         title="ALLI RUN"
-        right={
-          <Pill
-            label={member ? 'Member' : 'No membership'}
-            color={member ? colors.ok : colors.inkFaint}
-          />
-        }
+        right={<Pill label={member ? 'Member' : 'No membership'} color={member ? colors.ok : colors.textFaint} />}
       />
 
       <View style={styles.stack}>
-        <InviteBanner title="Invite runners" subtitle={youGetRun} href="/referrals/run" />
+        <InviteBanner title="Invite runners" subtitle={youGetRun} href="/referrals/run" icon="addUser" />
 
-        <Card tone="hero" style={styles.gap}>
+        <Card style={styles.gap}>
           <View style={styles.rowBetween}>
             <View style={styles.flex}>
-              <Text variant="label" color={colors.redHot}>
+              <Text variant="captionStrong" color={colors.textDim}>
                 Today’s quest
               </Text>
-              <Text variant="heading" style={styles.questFigure}>
-                {formatPoints(profile.stepsToday)} / {formatPoints(REWARD_RULES.dailyStepGoal)}
+              <Text variant="figure">
+                {formatPoints(profile.stepsToday)}
+                <Text variant="body" color={colors.textDim}>
+                  {' '}
+                  / {formatPoints(REWARD_RULES.dailyStepGoal)} steps
+                </Text>
               </Text>
             </View>
-            <Button
-              label="Start"
-              size="sm"
-              disabled={!start.ok}
-              onPress={() => router.push('/run/active')}
-              style={styles.start}
-            />
+            <Button label="Start" size="sm" disabled={!start.ok} onPress={() => router.push('/run/active')} style={styles.start} />
           </View>
           <ProgressBar progress={questProgress(profile.stepsToday)} />
           {start.reason ? (
@@ -88,36 +85,41 @@ export default function RunScreen() {
         </Card>
 
         <Card style={styles.gap}>
-          <SectionHeader
-            title="Run balance"
-            actionLabel="Buy runs"
-            onAction={() => router.push('/run/credits')}
+          <SectionHeader title="Run balance" actionLabel="Buy runs" onAction={() => router.push('/run/credits')} />
+          <Metrics
+            bare
+            items={[
+              {
+                icon: 'calendar',
+                tint: palette.blue,
+                value: `${entitlement.runsThisMonth}/${entitlement.membership.runsPerRenewal}`,
+                label: 'this month',
+              },
+              {
+                icon: 'ticketStar',
+                tint: palette.orange,
+                value: entitlementError ? '—' : String(entitlement.runsLeft),
+                label: 'runs left',
+                color: noRunsLeft ? colors.warn : undefined,
+              },
+              { icon: 'fire', tint: palette.red, value: String(profile.streakDays), label: 'day streak' },
+            ]}
           />
-          <View style={styles.stats}>
-            <StatTile
-              label="This month"
-              value={`${entitlement.runsThisMonth}/${entitlement.membership.runsPerRenewal}`}
-            />
-            <StatTile
-              label="Runs left"
-              value={entitlementError ? '—' : String(entitlement.runsLeft)}
-              color={entitlement.runsLeft > 0 || entitlementError ? colors.ink : colors.warn}
-            />
-            <StatTile label="Streak" value={`${profile.streakDays} d`} />
-          </View>
           {entitlementError ? (
-            <Text variant="caption" color={colors.inkFaint}>
+            <Text variant="caption" color={colors.textFaint}>
               Run credits could not be read. The server decides whether a run is recorded.
             </Text>
           ) : null}
         </Card>
 
         <Card style={styles.gap}>
-          <Text variant="label" color={colors.inkFaint}>
-            Stars
-          </Text>
           <View style={styles.rowBetween}>
-            <Text variant="title">{formatStars(profile.starsBalance)} ★</Text>
+            <View style={styles.flex}>
+              <Text variant="captionStrong" color={colors.textDim}>
+                Stars
+              </Text>
+              <Text variant="title">{formatStars(profile.starsBalance)} ★</Text>
+            </View>
             <Button
               label="Exchange"
               variant="secondary"
@@ -126,7 +128,7 @@ export default function RunScreen() {
               onPress={() => router.push('/run/stars')}
             />
           </View>
-          <Text variant="mono" color={colors.inkFaint}>
+          <Text variant="label" color={colors.textFaint}>
             1 ★ = {formatToken(starsToAlli(1))} ALLI · exchange any time
           </Text>
         </Card>
@@ -134,165 +136,115 @@ export default function RunScreen() {
         <Card style={styles.gap}>
           <SectionHeader title="Your shoes" note={`up to ${top.rewardMultiplier}×`} />
           <View style={styles.shoes}>
-            {SHOE_ORDER.map((tier) => (
-              <ShoeTile
-                key={tier}
-                tier={tier}
-                owned={SHOE_ORDER.indexOf(tier) <= SHOE_ORDER.indexOf(shoe.tier)}
-                current={tier === shoe.tier}
-              />
-            ))}
+            {SHOE_ORDER.map((tier) => {
+              const owned = SHOE_ORDER.indexOf(tier) <= SHOE_ORDER.indexOf(shoe.tier);
+              const current = tier === shoe.tier;
+              return (
+                <Pressable
+                  key={tier}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${SHOES[tier].name} shoe, ${owned ? 'owned' : 'locked'}`}
+                  onPress={() => setShoeOpen(tier)}
+                  style={[styles.shoe, current && styles.shoeCurrent, !owned && styles.shoeLocked]}
+                >
+                  <ShoeMedal tier={tier} size={56} />
+                  <Text variant="captionStrong">{SHOES[tier].name}</Text>
+                  <Text variant="label" color={current ? colors.accent : colors.textFaint}>
+                    ×{SHOES[tier].rewardMultiplier.toFixed(1)}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </Card>
 
         <Card style={styles.gap}>
-          <SectionHeader title="This week" note={`${formatPoints(week.reduce((s, d) => s + d.steps, 0))} steps`} />
-          <WeekChart days={week} />
+          <SectionHeader title="This week" actionLabel="Report" onAction={() => router.push('/run/report')} />
+          <Divider />
+          <BarChart
+            bars={week.map((d) => ({ key: d.day, label: d.isToday ? 'Today' : d.label, value: d.steps }))}
+            selected={day}
+            onSelect={setDay}
+            max={REWARD_RULES.dailyStepGoal}
+            format={formatPoints}
+            unit="steps"
+            height={170}
+          />
         </Card>
 
-        <SectionHeader title="Recent runs" />
+        <SectionHeader title="Recent runs" actionLabel={history.length ? 'History' : undefined} onAction={() => router.push('/run/history')} />
         {history.length === 0 ? (
           <EmptyState
-            glyph="R"
+            icon="run"
             title="No runs yet"
             body="Finished runs show up here with the steps they added to the quest, and why."
           />
         ) : (
-          history.slice(0, 10).map((run) => <RunRow key={run.id} run={run} />)
+          <RunList runs={history.slice(0, 5)} />
         )}
       </View>
+
+      <ShoeDialog tier={shoeOpen} ownedTier={shoe.tier} onClose={() => setShoeOpen(null)} />
     </Screen>
   );
 }
 
-function ShoeTile({ tier, owned, current }: { tier: ShoeTier; owned: boolean; current: boolean }) {
-  const shoe = SHOES[tier];
+/** What a shoe does and, for one not owned yet, the upgrade. */
+function ShoeDialog({ tier, ownedTier, onClose }: { tier: ShoeTier | null; ownedTier: ShoeTier; onClose: () => void }) {
   const upgradeShoe = useRunStore((s) => s.upgradeShoe);
+  const [busy, setBusy] = useState(false);
+  if (!tier) return null;
+  const shoe = SHOES[tier];
+  const owned = SHOE_ORDER.indexOf(tier) <= SHOE_ORDER.indexOf(ownedTier);
   const price = SHOE_PRICE_USDT[tier];
+  const canBuy = !owned && !!price;
+
   const buy = async () => {
+    setBusy(true);
     try {
       await upgradeShoe(tier as Exclude<ShoeTier, 'leather'>);
       toast(`${shoe.name} shoe is yours — ×${shoe.rewardMultiplier.toFixed(1)} from the next quest`, 'ok');
+      onClose();
     } catch (error) {
       toast((error as Error).message, 'error');
+    } finally {
+      setBusy(false);
     }
   };
-  const detail = () =>
-    Alert.alert(
-      `${shoe.name} NFT shoe`,
-      `${shoe.blurb}\n\n×${shoe.rewardMultiplier.toFixed(1)} on the daily quest.${
-        owned ? '' : '\n\nNot owned yet. Upgrades are NFTs on BNB Smart Chain, paid in USDT.'
-      }`,
-      !owned && price
-        ? [
-            { text: 'Not now', style: 'cancel' },
-            { text: `Upgrade · ${price} USDT`, onPress: () => void buy() },
-          ]
-        : undefined,
-    );
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${shoe.name} shoe, ${owned ? 'owned' : 'locked'}`}
-      onPress={detail}
-      style={[styles.shoe, current && styles.shoeCurrent, !owned && styles.shoeLocked]}
-    >
-      <ShoeMedal tier={tier} size={52} />
-      <Text variant="bodyStrong" style={styles.shoeName}>
-        {shoe.name}
-      </Text>
-      <Text variant="mono" color={current ? colors.redHot : colors.inkFaint}>
-        ×{shoe.rewardMultiplier.toFixed(1)}
-      </Text>
-    </Pressable>
+    <Dialog
+      visible
+      art={<ShoeMedal tier={tier} size={120} />}
+      title={`${shoe.name} NFT shoe`}
+      body={`${shoe.blurb} ×${shoe.rewardMultiplier.toFixed(1)} on the daily quest.${
+        owned ? '' : ' Not owned yet: upgrades are NFTs on BNB Smart Chain, paid in USDT.'
+      }`}
+      primary={canBuy ? { label: `Upgrade · ${price} USDT`, onPress: () => void buy(), loading: busy } : { label: 'OK', onPress: onClose }}
+      secondary={canBuy ? { label: 'Not now', onPress: onClose } : undefined}
+      onClose={onClose}
+    />
   );
 }
 
-/** Bar per day, today in the primary gradient; a bar that met the quest is full-strength red. */
-function WeekChart({ days }: { days: DayGoal[] }) {
-  const max = Math.max(REWARD_RULES.dailyStepGoal, ...days.map((d) => d.steps));
-  return (
-    <View style={styles.chart} accessibilityLabel="Steps per day this week">
-      {days.map((day) => {
-        const h = Math.max(4, (day.steps / max) * 84);
-        return (
-          <View key={day.day} style={styles.col}>
-            <View style={styles.barSlot}>
-              {day.isToday ? (
-                <LinearGradient colors={gradient.primary} style={[styles.bar, { height: h }]} />
-              ) : (
-                <View
-                  style={[
-                    styles.bar,
-                    { height: h, backgroundColor: day.questMet ? colors.red : 'rgba(226, 69, 34, 0.3)' },
-                  ]}
-                />
-              )}
-            </View>
-            <Text variant="mono" color={day.isToday ? colors.redHot : colors.inkFaint}>
-              {day.label.slice(0, 1)}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-function RunRow({ run }: { run: RunSummary }) {
-  const counted = run.reward.eligibleSteps > 0;
-  return (
-    <Card tone={counted ? 'default' : 'muted'} style={styles.gap} onPress={undefined}>
-      <View style={styles.rowBetween}>
-        <Text variant="mono" color={colors.inkDim}>
-          {relativeTime(run.startedAt)}
-        </Text>
-        <View style={styles.pills}>
-          {run.reward.stars > 0 ? <Pill label={`+${formatStars(run.reward.stars)} ★`} /> : null}
-          <Pill
-            label={counted ? `+${formatPoints(run.reward.eligibleSteps)} steps` : 'Not counted'}
-            color={counted ? colors.ok : colors.warn}
-          />
-        </View>
-      </View>
-      <View style={styles.stats}>
-        <StatTile kind="bare" label="Distance" value={`${formatDistance(run.distanceMetres)} km`} />
-        <StatTile kind="bare" label="Moving" value={formatDuration(run.movingSeconds)} />
-        <StatTile kind="bare" label="Steps" value={formatPoints(run.reward.steps)} />
-      </View>
-      {run.reward.flags.length > 0 ? (
-        <Text variant="mono" color={colors.warn}>
-          {run.reward.flags.join(' · ')}
-        </Text>
-      ) : null}
-    </Card>
-  );
-}
-
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
-  stack: { gap: 14 },
+  stack: { gap: spacing.lg },
   gap: { gap: spacing.md },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  questFigure: { fontSize: 22, marginTop: 6 },
-  start: { minWidth: 76, minHeight: 40 },
-  stats: { flexDirection: 'row', gap: spacing.sm },
+  start: { minWidth: 88 },
   shoes: { flexDirection: 'row', gap: spacing.sm },
   shoe: {
     flex: 1,
-    gap: 6,
-    padding: 10,
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xs,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised2,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    backgroundColor: colors.surface2,
   },
-  shoeCurrent: { borderColor: colors.redHot, backgroundColor: 'rgba(226, 69, 34, 0.12)' },
-  shoeLocked: { opacity: 0.45 },
-  shoeName: { fontSize: 13 },
-  chart: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, height: 110 },
-  col: { flex: 1, alignItems: 'center', gap: 6 },
-  barSlot: { height: 86, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
-  bar: { width: '70%', borderRadius: 4 },
-  pills: { flexDirection: 'row', gap: spacing.sm },
-});
+  shoeCurrent: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  shoeLocked: { opacity: 0.5 },
+}));

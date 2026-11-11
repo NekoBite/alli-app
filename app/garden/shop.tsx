@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Button,
@@ -16,13 +16,14 @@ import { PREMIUM_SEEDS, STANDARD_SEEDS } from '@/features/garden/catalog';
 import { useGardenStore } from '@/features/garden/store';
 import type { Seed } from '@/features/garden/types';
 import { useWalletStore } from '@/features/wallet/store';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, themed, useTheme } from '@/theme';
 import { formatStars, formatToken } from '@/utils/format';
 
 type Catalogue = 'standard' | 'premium';
 
 /** 3.2 Seed shop — ALLI seeds (the low-carbon farm) and Premium seeds bought with BSC USDT. */
 export default function SeedShopScreen() {
+  useTheme();
   const router = useRouter();
   const plant = useGardenStore((state) => state.plant);
   const { balanceOf, balances, load } = useWalletStore();
@@ -64,10 +65,10 @@ export default function SeedShopScreen() {
   const footer = selected ? (
     <>
       <View style={styles.balance}>
-        <Text variant="caption" color={colors.inkDim}>
+        <Text variant="caption" color={colors.textDim}>
           Balance
         </Text>
-        <Text variant="monoStrong" color={affordable(selected) ? colors.ink : colors.warn}>
+        <Text variant="dataStrong" color={affordable(selected) ? colors.text : colors.warn}>
           {formatToken(balance(selected))} {selected.currency}
         </Text>
       </View>
@@ -94,7 +95,7 @@ export default function SeedShopScreen() {
         value={catalogue}
         onChange={switchTo}
       />
-      <Text variant="caption" color={colors.inkDim} style={styles.intro}>
+      <Text variant="caption" color={colors.textDim} style={styles.intro}>
         {catalogue === 'standard'
           ? 'ALLI seeds play the low-carbon farm: minigames earn compost and practices that keep your tree healthy.'
           : 'Premium seeds are bought with BSC USDT: a simpler loop — no weather, bought fertiliser — and a higher payout.'}
@@ -117,13 +118,13 @@ export default function SeedShopScreen() {
               <Text variant="bodyStrong" style={styles.seedName} numberOfLines={1}>
                 {seed.name.replace(' (Premium)', '')}
               </Text>
-              <Text variant="mono" color={colors.inkDim}>
+              <Text variant="data" color={colors.textDim}>
                 ≈ {formatStars(seed.starsPerDay)} ★ / night
               </Text>
-              <Text variant="mono" color={colors.inkFaint} style={styles.small}>
+              <Text variant="data" color={colors.textFaint} style={styles.small}>
                 {seed.lifetimeDays} days to grow
               </Text>
-              <Text variant="figure" color={on ? colors.redHot : can ? colors.ink : colors.warn} style={styles.price}>
+              <Text variant="figure" color={on ? colors.accent : can ? colors.text : colors.warn} style={styles.price}>
                 {formatToken(seed.price)} {seed.currency}
               </Text>
             </Pressable>
@@ -132,7 +133,7 @@ export default function SeedShopScreen() {
       </View>
 
       {selected ? (
-        <Text variant="caption" color={colors.inkFaint} style={styles.intro}>
+        <Text variant="caption" color={colors.textFaint} style={styles.intro}>
           {selected.blurb} Up to {formatStars(selected.starsPerDay * selected.lifetimeDays)} ★ over its
           life before streak and carbon bonuses; +{Math.round(selected.runBonus * 100)}% on the run
           quest while it thrives.
@@ -161,7 +162,7 @@ export default function SeedShopScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   intro: { marginVertical: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   seed: {
@@ -170,12 +171,12 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  seedOn: { borderColor: colors.redHot, backgroundColor: colors.raised2 },
+  seedOn: { borderColor: colors.accent, backgroundColor: colors.surface2 },
   seedName: { marginTop: 6, fontSize: 16 },
   small: { fontSize: 11 },
   price: { marginTop: 6 },
   balance: { flexDirection: 'row', justifyContent: 'space-between' },
-});
+}));

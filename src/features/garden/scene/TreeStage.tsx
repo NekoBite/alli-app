@@ -11,7 +11,7 @@ import {
 } from 'react-native-reanimated';
 
 import { Text } from '@/components';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, themed } from '@/theme';
 import { CONDITIONS } from '../rules';
 import type { ConditionId, PlotView } from '../types';
 import { PALETTES, seasonFor, type Season } from './palette';
@@ -186,7 +186,7 @@ export function TreeStage({
       ) : null}
 
       <View pointerEvents="none" style={styles.caption}>
-        <Text variant="label" color={season === 'winter' ? colors.bg : colors.ink}>
+        <Text variant="label" color={season === 'winter' ? colors.bg : colors.text}>
           {conditionLabel ? `${palette.title} · ${conditionLabel}` : palette.title}
         </Text>
       </View>
@@ -209,14 +209,14 @@ function grassTufts(width: number, horizon: number, height: number) {
   return tufts;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   frame: {
     width: '100%',
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.border,
     overflow: 'hidden',
-    backgroundColor: colors.raised,
+    backgroundColor: colors.surface,
   },
   caption: {
     position: 'absolute',
@@ -224,4 +224,4 @@ const styles = StyleSheet.create({
     right: spacing.lg,
     opacity: 0.8,
   },
-});
+}));

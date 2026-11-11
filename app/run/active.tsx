@@ -11,11 +11,12 @@ import type { RunSession } from '@/features/run/types';
 import { ActivityRings } from '@/features/run/ui/ActivityRings';
 import { RouteMap } from '@/features/run/ui/RouteMap';
 import { useRunSession } from '@/features/run/useRunSession';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, useTheme } from '@/theme';
 import { formatDistance, formatDuration, formatPace, formatPoints } from '@/utils/format';
 
 /** 2.3 Live run — rings, the stat row, the route, and Pause / Finish. */
 export default function ActiveRunScreen() {
+  useTheme();
   const router = useRouter();
   const session = useRunSession();
   const { previewReward, submitRun, history } = useRunStore();
@@ -100,7 +101,7 @@ export default function ActiveRunScreen() {
             style={styles.flex}
           />
         </View>
-        <Text variant="caption" color={colors.inkFaint} center style={styles.hint}>
+        <Text variant="caption" color={colors.textFaint} center style={styles.hint}>
           Vehicle-speed segments are flagged and not counted. Long-press Finish to discard.
         </Text>
       </>
@@ -114,12 +115,12 @@ export default function ActiveRunScreen() {
           color={session.track.length > 0 ? colors.ok : colors.warn}
           label={session.track.length > 0 ? `GPS locked · ${session.track.length} fixes` : 'Waiting for GPS'}
         />
-        {live ? <Pill label="● Rec" color={colors.redHot} filled /> : session.status === 'paused' ? <Pill label="Paused" color={colors.warn} /> : null}
+        {live ? <Pill label="● Rec" color={colors.accent} filled /> : session.status === 'paused' ? <Pill label="Paused" color={colors.warn} /> : null}
       </View>
 
       {session.resumedFromDraft && session.status === 'paused' ? (
         <Card tone="warn" style={styles.notice}>
-          <Text variant="caption" color={colors.inkDim}>
+          <Text variant="caption" color={colors.textDim}>
             Unfinished run restored: {formatDistance(session.distanceMetres)} km ·{' '}
             {formatDuration(session.elapsedSeconds)}. Resume to keep recording, or long-press Finish
             to discard it.
@@ -143,24 +144,24 @@ export default function ActiveRunScreen() {
       </View>
 
       <View style={styles.routeHead}>
-        <Text variant="label" color={colors.inkFaint}>
+        <Text variant="label" color={colors.textFaint}>
           Route
         </Text>
         <Pressable accessibilityRole="button" onPress={() => setMapOpen((o) => !o)} hitSlop={8}>
-          <Text variant="mono" color={colors.redHot}>
+          <Text variant="data" color={colors.accent}>
             {mapOpen ? 'Collapse ↙' : 'Expand ↗'}
           </Text>
         </Pressable>
       </View>
       <RouteMap track={session.track} height={mapOpen ? 320 : 110} />
 
-      <Text variant="mono" color={colors.inkFaint} style={styles.meta}>
+      <Text variant="data" color={colors.textFaint} style={styles.meta}>
         {formatPoints(session.steps)} steps counted
         {session.droppedSteps > 0 ? ` · ${formatPoints(session.droppedSteps)} over the cadence limit` : ''}
         {session.rejectedPoints > 0 ? ` · ${session.rejectedPoints} GPS fixes dropped` : ''}
       </Text>
       {live && session.permission === 'denied' ? (
-        <Text variant="caption" color={colors.inkDim} style={styles.meta}>
+        <Text variant="caption" color={colors.textDim} style={styles.meta}>
           Location is off, so distance and the route are not recorded. Your steps still count.
         </Text>
       ) : null}
@@ -191,7 +192,7 @@ function Stat({ value, label }: { value: string; label: string }) {
       <Text variant="heading" style={styles.statValue}>
         {value}
       </Text>
-      <Text variant="mono" color={colors.inkFaint}>
+      <Text variant="data" color={colors.textFaint}>
         {label}
       </Text>
     </View>

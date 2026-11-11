@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, View, type ViewStyle } from 'react-native';
 
-import { colors, radius } from '@/theme';
+import { colors, radius, themed } from '@/theme';
 import { Text } from './Text';
 
 type Option<T extends string> = { value: T; label: string; disabled?: boolean };
@@ -12,7 +12,7 @@ type Props<T extends string> = {
   style?: ViewStyle;
 };
 
-/** Two- or three-way toggle: ALLI / USDT, List / Chart, Run / Garden / Market. */
+/** The kit's horizontal tab: a soft track, the chosen half filled green. ALLI / USDT, List / Chart. */
 export function Segmented<T extends string>({ options, value, onChange, style }: Props<T>) {
   return (
     <View style={[styles.root, style]} accessibilityRole="tablist">
@@ -27,12 +27,7 @@ export function Segmented<T extends string>({ options, value, onChange, style }:
             onPress={() => onChange(opt.value)}
             style={[styles.option, active && styles.active, opt.disabled && styles.disabled]}
           >
-            <Text
-              variant="bodyStrong"
-              color={active ? colors.redHot : colors.ink}
-              style={styles.label}
-              numberOfLines={1}
-            >
+            <Text variant="captionStrong" color={active ? colors.onPrimary : colors.text} numberOfLines={1}>
               {opt.label}
             </Text>
           </Pressable>
@@ -42,27 +37,16 @@ export function Segmented<T extends string>({ options, value, onChange, style }:
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flexDirection: 'row',
-    padding: 4,
-    gap: 4,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised,
-  },
+const styles = themed(() => ({
+  root: { flexDirection: 'row', borderRadius: radius.sm, backgroundColor: colors.surface2 },
   option: {
     flex: 1,
-    minHeight: 36,
+    minHeight: 42,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    paddingHorizontal: 8,
+    borderRadius: radius.sm,
+    paddingHorizontal: 12,
   },
-  active: { backgroundColor: 'rgba(226, 69, 34, 0.18)', borderColor: colors.lineStrong },
+  active: { backgroundColor: colors.primary },
   disabled: { opacity: 0.4 },
-  label: { fontSize: 13 },
-});
+}));

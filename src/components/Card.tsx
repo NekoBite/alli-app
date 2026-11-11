@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radius } from '@/theme';
+import { colors, radius, spacing, themed } from '@/theme';
 
 type Tone = 'default' | 'hero' | 'accent' | 'warn' | 'ok' | 'muted';
 
@@ -9,27 +9,20 @@ type Props = {
   children: ReactNode;
   onPress?: () => void;
   /**
-   * `default` is the raised card; `hero` the one-step-up card that holds a screen's main figure;
-   * `accent` the red-tinted invite banner; `warn` the amber notice (backups, network warnings).
+   * `default` and `hero` are the kit's plain card; `accent` the soft green one (a selected or
+   * promoted block); `warn` the amber notice (backups, network warnings); `ok` the confirmation;
+   * `muted` a quieter block inside a card.
    */
   tone?: Tone;
-  /** Selected state for pickable cards (seed, run pack). */
+  /** Selected state for pickable cards (seed, run pack, payment method). */
   selected?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 };
 
-export function Card({
-  children,
-  onPress,
-  tone = 'default',
-  selected,
-  disabled,
-  style,
-  accessibilityLabel,
-}: Props) {
-  const composed = [styles.base, tones[tone], selected && styles.selected, disabled && styles.disabled, style];
+export function Card({ children, onPress, tone = 'default', selected, disabled, style, accessibilityLabel }: Props) {
+  const composed = [styles.base, styles[tone], selected && styles.selected, disabled && styles.disabled, style];
 
   if (!onPress) {
     return <View style={composed}>{children}</View>;
@@ -48,22 +41,23 @@ export function Card({
   );
 }
 
-const tones = StyleSheet.create({
-  default: { backgroundColor: colors.raised, borderColor: colors.line },
-  hero: { backgroundColor: colors.raised2, borderColor: colors.lineStrong },
-  accent: { backgroundColor: colors.redFill, borderColor: 'rgba(255, 106, 61, 0.6)' },
-  warn: { backgroundColor: colors.warnFill, borderColor: 'rgba(232, 184, 75, 0.35)' },
-  ok: { backgroundColor: colors.okFill, borderColor: 'rgba(63, 190, 122, 0.35)' },
-  muted: { backgroundColor: colors.raised, borderColor: 'rgba(246, 238, 234, 0.06)' },
-});
-
-const styles = StyleSheet.create({
+const styles = themed(() => ({
+  // The kit's card: 8 pt corners, 16 pt padding, no outline. The transparent border is there so a
+  // selected card does not shift by the width of its outline.
   base: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: 17,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
   },
-  selected: { borderColor: colors.redHot, backgroundColor: colors.raised2 },
+  default: {},
+  hero: {},
+  accent: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  warn: { backgroundColor: colors.warnFill },
+  ok: { backgroundColor: colors.okFill },
+  muted: { backgroundColor: colors.surface2 },
+  selected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.85 },
-});
+}));

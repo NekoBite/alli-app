@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import {
   Avatar,
@@ -20,10 +20,10 @@ import {
 } from '@/components';
 import { useAuthStore } from '@/features/auth/store';
 import { useMarketStore } from '@/features/market/store';
-import { initialsFor, openProfileMenu } from '@/features/profile/menu';
+import { initialsFor } from '@/features/profile/menu';
 import { useWalletStore } from '@/features/wallet/store';
 import { explorerTxUrl, tokenMeta, type TokenSymbol } from '@/services/chain';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatFiat, formatToken, shortAddress } from '@/utils/format';
 import { relativeTime } from '@/utils/time';
 
@@ -45,6 +45,7 @@ type Activity = {
 
 /** 5.1 Wallet — self-custody balances, actions, backup reminder, and merged activity. */
 export default function WalletScreen() {
+  useTheme();
   const router = useRouter();
   const { account, transactions, load, loading, error, balanceOf, usdOf, prices } = useWalletStore();
   const orders = useMarketStore((s) => s.orders);
@@ -111,7 +112,7 @@ export default function WalletScreen() {
       <ScreenHeader
         eyebrow="BNB Smart Chain"
         title="Wallet"
-        right={<Avatar initials={initialsFor(user)} onPress={openProfileMenu} />}
+        right={<Avatar initials={initialsFor(user)} onPress={() => router.push('/account')} />}
       />
 
       <View style={styles.stack}>
@@ -122,17 +123,17 @@ export default function WalletScreen() {
         />
 
         <Card tone="hero" style={styles.total}>
-          <Text variant="label" color={colors.inkFaint}>
+          <Text variant="label" color={colors.textFaint}>
             Total balance
           </Text>
           <Text style={styles.big}>{total !== undefined ? formatFiat(total) : '—'}</Text>
           <View style={styles.rowBetween}>
-            <Text variant="mono" color={colors.inkDim}>
+            <Text variant="data" color={colors.textDim}>
               {account ? shortAddress(account.address, 6, 4) : 'No wallet yet'}
             </Text>
             {account ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Copy address" onPress={() => void copy()} hitSlop={8}>
-                <Pill label="Copy" color={colors.inkDim} />
+                <Pill label="Copy" color={colors.textDim} />
               </Pressable>
             ) : null}
           </View>
@@ -160,7 +161,7 @@ export default function WalletScreen() {
             <Text variant="bodyStrong" color={colors.warn}>
               !
             </Text>
-            <Text variant="caption" color={colors.inkDim} style={styles.flex}>
+            <Text variant="caption" color={colors.textDim} style={styles.flex}>
               Back up your wallet — write down your recovery phrase.
             </Text>
           </Card>
@@ -195,7 +196,7 @@ export default function WalletScreen() {
                   title={row.title}
                   subtitle={`${row.sub} · ${relativeTime(row.at)}`}
                   value={row.amount}
-                  valueColor={row.positive ? colors.ok : colors.ink}
+                  valueColor={row.positive ? colors.ok : colors.text}
                   chevron={false}
                   onPress={row.hash ? () => void Linking.openURL(explorerTxUrl(row.hash!)) : undefined}
                 />
@@ -214,11 +215,11 @@ export default function WalletScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   stack: { gap: 14 },
   total: { gap: spacing.sm },
-  big: { fontFamily: fonts.display, fontSize: 40, lineHeight: 48, color: colors.ink, letterSpacing: -0.8 },
+  big: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, color: colors.text, letterSpacing: -0.8 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   actions: { flexDirection: 'row', gap: 10 },
   action: {
@@ -227,11 +228,11 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   actionLabel: { fontSize: 13 },
   pressed: { opacity: 0.8 },
   notice: { flexDirection: 'row', gap: spacing.md },
   tight: { paddingVertical: 6 },
-});
+}));

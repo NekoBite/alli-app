@@ -1,7 +1,7 @@
 import { getAddress } from 'ethers';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import {
   Button,
@@ -18,7 +18,7 @@ import {
 } from '@/components';
 import { useWalletStore } from '@/features/wallet/store';
 import { chain, chainClient, type FeeEstimate, type TokenSymbol } from '@/services/chain';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, spacing, themed, useTheme } from '@/theme';
 import { formatFiat, formatToken } from '@/utils/format';
 
 const SYMBOLS: TokenSymbol[] = ['ALLI', 'USDT', 'BNB'];
@@ -37,6 +37,7 @@ function checkAddress(value: string): 'ok' | 'bad-checksum' | 'invalid' {
 
 /** 5.2 Send — token, address, amount; review sheet; pending tx lands in Activity. */
 export default function SendScreen() {
+  useTheme();
   const router = useRouter();
   const { send, sending, balanceOf, prices, transactions, balances, load } = useWalletStore();
   const [symbol, setSymbol] = useState<TokenSymbol>('ALLI');
@@ -100,12 +101,12 @@ export default function SendScreen() {
         <IconTile glyph={symbol === 'USDT' ? '$' : symbol[0]!} size={36} />
         <View style={styles.flex}>
           <Text variant="bodyStrong">{symbol}</Text>
-          <Text variant="mono" color={colors.inkFaint}>
+          <Text variant="data" color={colors.textFaint}>
             Balance {formatToken(balance)}
           </Text>
         </View>
         <Pressable accessibilityRole="button" onPress={cycle} hitSlop={8}>
-          <Text variant="bodyStrong" color={colors.redHot}>
+          <Text variant="bodyStrong" color={colors.accent}>
             Change
           </Text>
         </Pressable>
@@ -143,11 +144,11 @@ export default function SendScreen() {
 
       <Card tone="hero" style={styles.amountCard}>
         <View style={styles.rowBetween}>
-          <Text variant="label" color={colors.inkFaint}>
+          <Text variant="label" color={colors.textFaint}>
             Amount
           </Text>
           <Pressable accessibilityRole="button" onPress={max} hitSlop={8}>
-            <Text variant="bodyStrong" color={colors.redHot}>
+            <Text variant="bodyStrong" color={colors.accent}>
               Max
             </Text>
           </Pressable>
@@ -156,12 +157,12 @@ export default function SendScreen() {
           value={amount}
           onChangeText={(t) => setAmount(t.replace(/[^\d.]/g, ''))}
           placeholder="0"
-          placeholderTextColor={colors.inkFaint}
+          placeholderTextColor={colors.textFaint}
           keyboardType="decimal-pad"
           style={styles.amount}
           accessibilityLabel={`Amount in ${symbol}`}
         />
-        <Text variant="mono" color={amountError ? colors.warn : colors.inkFaint}>
+        <Text variant="data" color={amountError ? colors.warn : colors.textFaint}>
           {amountError ?? (usd !== undefined ? `≈ ${formatFiat(usd)}` : ' ')}
         </Text>
       </Card>
@@ -178,13 +179,13 @@ export default function SendScreen() {
 
       {noGas ? (
         <Card tone="warn" onPress={() => router.push('/wallet/receive')} style={styles.notice}>
-          <Text variant="caption" color={colors.inkDim}>
+          <Text variant="caption" color={colors.textDim}>
             Not enough BNB to pay the network fee. Tap to receive BNB.
           </Text>
         </Card>
       ) : (
         <Card tone="warn" style={styles.notice}>
-          <Text variant="caption" color={colors.inkDim}>
+          <Text variant="caption" color={colors.textDim}>
             <Text variant="bodyStrong" color={colors.warn}>
               !{' '}
             </Text>
@@ -214,12 +215,12 @@ export default function SendScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   tokenRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: 14 },
   block: { gap: spacing.sm, marginBottom: 14 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   amountCard: { gap: spacing.sm, marginBottom: 14 },
-  amount: { fontFamily: fonts.display, fontSize: 44, lineHeight: 52, color: colors.ink, padding: 0 },
+  amount: { fontFamily: fonts.bold, fontSize: 44, lineHeight: 52, color: colors.text, padding: 0 },
   notice: { paddingVertical: 14 },
-});
+}));

@@ -1,7 +1,7 @@
-import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
-import { colors, radius } from '@/theme';
+import { colors, radius, themed } from '@/theme';
 import type { GeoPoint } from '../types';
 
 type Props = {
@@ -36,26 +36,18 @@ export function RouteMap({ track, height = 110 }: Props) {
   return (
     <View style={[styles.box, { height }]} accessibilityLabel="Route so far">
       <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet">
-        <Defs>
-          <LinearGradient id="route" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={colors.red} />
-            <Stop offset="1" stopColor={colors.redHot} />
-          </LinearGradient>
-        </Defs>
-        <Path d={d} stroke="url(#route)" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx={sx} cy={sy} r={5} fill={colors.bg} stroke={colors.ink} strokeWidth={2} />
-        <Circle cx={ex} cy={ey} r={7} fill={colors.redHot} stroke={colors.ink} strokeWidth={2} />
+        <Path d={d} stroke={colors.primary} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx={sx} cy={sy} r={5} fill={colors.surface} stroke={colors.primary} strokeWidth={3} />
+        <Circle cx={ex} cy={ey} r={7} fill={colors.primary} stroke={colors.surface} strokeWidth={3} />
       </Svg>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   box: {
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised,
+    backgroundColor: colors.surface2,
     overflow: 'hidden',
   },
-});
+}));

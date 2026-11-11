@@ -35,5 +35,8 @@ export const KEYS = {
   gardenTaps: 'alli.garden.taps',
   cart: 'alli.market.cart',
   walletAddress: 'alli.wallet.address',
+  /** True once the walkthrough has been seen on this device. */
   onboarded: 'alli.onboarded',
+  /** system | light | dark, from Account › App appearance. */
+  themePreference: 'alli.settings.theme',
 } as const;

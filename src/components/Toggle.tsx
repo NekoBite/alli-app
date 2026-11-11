@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { colors } from '@/theme';
+import { colors, themed } from '@/theme';
 
 type Props = {
   value: boolean;
@@ -9,7 +9,7 @@ type Props = {
   disabled?: boolean;
 };
 
-/** On/off switch drawn to match the wireframes (Freeze card). */
+/** The kit's switch: a grey track that fills green, with a white knob. */
 export function Toggle({ value, onChange, label, disabled }: Props) {
   return (
     <Pressable
@@ -26,17 +26,9 @@ export function Toggle({ value, onChange, label, disabled }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  track: {
-    width: 46,
-    height: 26,
-    borderRadius: 13,
-    padding: 3,
-    backgroundColor: colors.raised2,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-  },
-  trackOn: { backgroundColor: colors.red, borderColor: colors.redHot },
-  knob: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.inkDim },
-  knobOn: { transform: [{ translateX: 20 }], backgroundColor: colors.ink },
-});
+const styles = themed(() => ({
+  track: { width: 44, height: 24, borderRadius: 12, padding: 2, backgroundColor: colors.track },
+  trackOn: { backgroundColor: colors.primary },
+  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF' },
+  knobOn: { transform: [{ translateX: 20 }] },
+}));

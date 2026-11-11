@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { Text } from '@/components';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, themed } from '@/theme';
 import { countdown } from '@/utils/time';
 import { formatCount, msLeft, progressFraction, qualifies } from '../quests';
 import type { QuestSnapshot } from '../types';
@@ -13,7 +13,7 @@ export function WeeklyQuestStrip({ snapshot, onOpen }: { snapshot: QuestSnapshot
   const done = qualifies(current.quest, current.mine);
   return (
     <Pressable accessibilityRole="button" onPress={onOpen} style={styles.strip}>
-      <Text variant="caption" color={colors.inkDim} numberOfLines={1} style={styles.stripText}>
+      <Text variant="caption" color={colors.textDim} numberOfLines={1} style={styles.stripText}>
         Weekly quest · {current.quest.title} · {pct}% · you {formatCount(current.mine)}
       </Text>
       <Text variant="caption" color={done ? colors.ok : colors.warn}>
@@ -23,7 +23,7 @@ export function WeeklyQuestStrip({ snapshot, onOpen }: { snapshot: QuestSnapshot
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   strip: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -31,10 +31,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.gutter,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.raised,
+    backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.border,
   },
   stripText: { flex: 1 },
-});
+}));

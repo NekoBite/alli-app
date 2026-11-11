@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Button,
@@ -22,7 +22,7 @@ import { REFERRAL_RULES } from '@/features/referrals/rules';
 import { useReferralStore } from '@/features/referrals/store';
 import type { ProgramDetail, ReferralProgramId } from '@/features/referrals/types';
 import { Disclaimer, PROGRAM_COPY, ratesLabel, triggerOf, useRates } from '@/features/referrals/ui';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatMoney, formatToken } from '@/utils/format';
 
 const isProgram = (v: string | undefined): v is ReferralProgramId =>
@@ -30,6 +30,7 @@ const isProgram = (v: string | undefined): v is ReferralProgramId =>
 
 /** 6.2–6.5 Program detail — earned, team, trigger, qualification, roll-up, invite link. */
 export default function ProgramScreen() {
+  useTheme();
   const router = useRouter();
   const { program } = useLocalSearchParams<{ program: string }>();
   const detail = useReferralStore((s) => (isProgram(program) ? s.details[program] : undefined));
@@ -88,11 +89,11 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
       <ScreenHeader eyebrow={`Program · ${rules.title}`} title={`${copy.name} referral`} back />
 
       <Card tone="hero" style={styles.gap}>
-        <Text variant="label" color={colors.inkFaint}>
+        <Text variant="label" color={colors.textFaint}>
           Total earned · this program
         </Text>
         <Text style={styles.big}>{formatMoney(detail.earned.usdt)} USDT</Text>
-        <Text variant="mono" color={colors.inkFaint}>
+        <Text variant="data" color={colors.textFaint}>
           {detail.earned.alli ? `+ ${formatToken(detail.earned.alli)} ALLI from ALLI-seed purchases · ` : ''}
           Paid to your wallet
         </Text>
@@ -100,22 +101,22 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
 
       <View style={styles.stats}>
         <StatTile label="Team size" value={String(detail.teamSize)} sub={`Gen 1–${gens}`} />
-        <StatTile label="Commission" value={ratesLabel(rates, detail.program)} color={colors.redHot} sub={deeper ? `Gen 1 / ${deeper}` : 'Gen 1'} />
+        <StatTile label="Commission" value={ratesLabel(rates, detail.program)} color={colors.accent} sub={deeper ? `Gen 1 / ${deeper}` : 'Gen 1'} />
       </View>
 
       <Card style={[styles.rank, styles.block]}>
         <RankBadge level={rank.level} size={72} />
         <View style={[styles.flex, styles.gap]}>
           <View style={styles.rowBetween}>
-            <Text variant="label" color={colors.inkFaint}>
+            <Text variant="label" color={colors.textFaint}>
               Your rank
             </Text>
-            <Text variant="mono" color={colors.redHot}>
+            <Text variant="data" color={colors.accent}>
               Level {rank.level} / {MAX_RANK}
             </Text>
           </View>
           <ProgressBar progress={rank.progress} />
-          <Text variant="caption" color={colors.inkDim}>
+          <Text variant="caption" color={colors.textDim}>
             {rank.nextAt === null
               ? 'Top rank. Your team is 500 or more.'
               : `${rank.toNext} more in your team for Level ${rank.level + 1} (team of ${rank.nextAt}).`}
@@ -124,8 +125,8 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
       </Card>
 
       <Card style={[styles.gap, styles.block]}>
-        <Text variant="caption" color={colors.inkDim}>
-          <Text variant="bodyStrong" color={colors.redHot}>
+        <Text variant="caption" color={colors.textDim}>
+          <Text variant="bodyStrong" color={colors.accent}>
             ϟ{' '}
           </Text>
           {triggerOf(rates, detail.program)}
@@ -133,17 +134,17 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
       </Card>
 
       <Card style={[styles.gap, styles.block]}>
-        <Text variant="label" color={colors.inkFaint}>
+        <Text variant="label" color={colors.textFaint}>
           To qualify
         </Text>
         {detail.qualification.map((q) => (
           <View key={q.label} style={styles.check}>
             <View style={[styles.tick, { borderColor: q.met ? colors.ok : q.soft ? colors.warn : colors.danger }]}>
-              <Text variant="mono" color={q.met ? colors.ok : q.soft ? colors.warn : colors.danger}>
+              <Text variant="data" color={q.met ? colors.ok : q.soft ? colors.warn : colors.danger}>
                 {q.met ? '✓' : '!'}
               </Text>
             </View>
-            <Text variant="caption" color={q.met ? colors.ink : colors.warn} style={styles.flex}>
+            <Text variant="caption" color={q.met ? colors.text : colors.warn} style={styles.flex}>
               {q.label}
               {q.detail ? ` · ${q.detail}` : ''}
             </Text>
@@ -159,18 +160,18 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
 
       <Card style={[styles.gap, styles.block]}>
         <View style={styles.rowBetween}>
-          <Text variant="label" color={colors.redHot}>
+          <Text variant="label" color={colors.accent}>
             Roll-up
           </Text>
           <Text variant="figure" color={colors.ok} style={styles.fig}>
             +{formatMoney(rolledUp)} {detail.rolledUp.usdt ? 'USDT' : 'ALLI'}
           </Text>
         </View>
-        <Text variant="caption" color={colors.inkDim}>
+        <Text variant="caption" color={colors.textDim}>
           If someone between you and the buyer isn’t qualified, their share rolls up to the next
           qualified member above — that can be you.
         </Text>
-        <Text variant="caption" color={colors.inkFaint}>
+        <Text variant="caption" color={colors.textFaint}>
           If the buyer’s direct sponsor (Gen 1) isn’t qualified, that share goes to the ALLI
           treasury for project revenue or supply burn.
         </Text>
@@ -179,22 +180,22 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
       {detail.milestone ? (
         <Card style={[styles.gap, styles.block]}>
           <View style={styles.rowBetween}>
-            <Text variant="label" color={colors.inkFaint}>
+            <Text variant="label" color={colors.textFaint}>
               {detail.milestone.label}
             </Text>
-            <Text variant="mono" color={colors.redHot}>
+            <Text variant="data" color={colors.accent}>
               {detail.milestone.progress} / {detail.milestone.goal}
             </Text>
           </View>
           <ProgressBar progress={detail.milestone.progress / detail.milestone.goal} />
-          <Text variant="caption" color={colors.inkDim}>
+          <Text variant="caption" color={colors.textDim}>
             {detail.milestone.detail}
           </Text>
         </Card>
       ) : null}
 
       <Card style={[styles.gap, styles.block]}>
-        <Text variant="label" color={colors.inkFaint}>
+        <Text variant="label" color={colors.textFaint}>
           Your {rules.title} invite link
         </Text>
         <View style={styles.rowBetween}>
@@ -202,7 +203,7 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
             {detail.link}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Copy invite link" onPress={() => void copyLink()} hitSlop={8}>
-            <Pill label="Copy" color={colors.inkDim} />
+            <Pill label="Copy" color={colors.textDim} />
           </Pressable>
         </View>
       </Card>
@@ -213,7 +214,7 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
           {detail.teamByGeneration.map((n, i) => (
             <View key={i} style={styles.gen}>
               <Text variant="figure">{n}</Text>
-              <Text variant="mono" color={colors.inkFaint}>
+              <Text variant="data" color={colors.textFaint}>
                 Gen {i + 1}
               </Text>
             </View>
@@ -236,11 +237,11 @@ function Waitlist({ detail, onShare }: { detail: ProgramDetail; onShare: () => v
         right={<Pill label="Coming soon" color={colors.warn} />}
       />
       <Card tone="hero" style={styles.gap}>
-        <Text variant="label" color={colors.redHot}>
+        <Text variant="label" color={colors.accent}>
           Reserve your code now
         </Text>
         <Text style={styles.code}>{detail.code}</Text>
-        <Text variant="caption" color={colors.inkDim}>
+        <Text variant="caption" color={colors.textDim}>
           Friends who join the waitlist with your code are saved to your Card team and count once
           cards launch.
         </Text>
@@ -250,8 +251,8 @@ function Waitlist({ detail, onShare }: { detail: ProgramDetail; onShare: () => v
         <StatTile label="Your spot" value={`#${(detail.waitlist?.queuePosition ?? 0).toLocaleString('en-US')}`} sub="in the queue" />
       </View>
       <Card style={styles.block}>
-        <Text variant="caption" color={colors.inkDim}>
-          <Text variant="bodyStrong" color={colors.redHot}>
+        <Text variant="caption" color={colors.textDim}>
+          <Text variant="bodyStrong" color={colors.accent}>
             ϟ{' '}
           </Text>
           {rules.trigger}
@@ -262,19 +263,19 @@ function Waitlist({ detail, onShare }: { detail: ProgramDetail; onShare: () => v
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   flex: { flex: 1 },
   gap: { gap: spacing.md },
   block: { marginTop: 14 },
   rank: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  big: { fontFamily: fonts.display, fontSize: 34, lineHeight: 42, color: colors.ink, letterSpacing: -0.6 },
-  code: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, color: colors.ink },
+  big: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 42, color: colors.text, letterSpacing: -0.6 },
+  code: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 38, color: colors.text },
   stats: { flexDirection: 'row', gap: spacing.sm, marginTop: 14 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   fig: { fontSize: 15 },
   check: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   tick: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  link: { flex: 1, fontFamily: fonts.monoMedium, fontSize: 14, color: colors.ink },
+  link: { flex: 1, fontFamily: fonts.semiBold, fontSize: 14, color: colors.text },
   gens: { flexDirection: 'row', gap: spacing.sm },
   gen: {
     flex: 1,
@@ -283,7 +284,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-});
+}));
