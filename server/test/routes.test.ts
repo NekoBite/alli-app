@@ -55,12 +55,25 @@ describe('commerce routes', () => {
   it('serves the commission rates in force without a session, and follows a change', async () => {
     const before = await app.inject({ url: '/v1/referrals/rates' });
     assert.equal(before.statusCode, 200);
-    assert.deepEqual(before.json().run, [2000, 1000, 1000, 1000]);
-    assert.deepEqual(Object.keys(before.json()).sort(), ['card', 'garden', 'market', 'run']);
+    // ALLI RUN's levels come from the settings; they start at 0 until the client sets them.
+    assert.deepEqual(before.json().run, [0, 0, 0, 0]);
+    assert.equal(before.json().runLevels.length, 4);
+    assert.deepEqual(before.json().garden, [2000, 500, 500]);
 
     const { setRates } = await import('../src/referrals/rates.ts');
-    await setRates({ program: 'run', ratesBps: [4000, 1000, 1000, 1000], effectiveFrom: Date.now() - 1000 });
-    assert.deepEqual((await app.inject({ url: '/v1/referrals/rates' })).json().run, [4000, 1000, 1000, 1000]);
+    await setRates({ program: 'garden', ratesBps: [4000, 1000, 1000], effectiveFrom: Date.now() - 1000 });
+    assert.deepEqual((await app.inject({ url: '/v1/referrals/rates' })).json().garden, [4000, 1000, 1000]);
+
+    const { saveSettings, currentSettings } = await import('../src/custody/settings.ts');
+    const { transaction } = await import('../src/db/pool.ts');
+    const { config } = await currentSettings();
+    await transaction((db) => saveSettings(db, {
+      actor: null,
+      config: { ...config, commissionLevels: [{ type: 'percent', value: '20' }, { type: 'fixed', value: '1' }] },
+    }));
+    const after = (await app.inject({ url: '/v1/referrals/rates' })).json();
+    assert.deepEqual(after.run, [2000, 0]);
+    assert.deepEqual(after.runLevels, [{ type: 'percent', value: '20' }, { type: 'fixed', value: '1' }]);
   });
 
   it('answers 503 for purchases until the payment router is configured', async () => {

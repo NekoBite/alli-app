@@ -18,8 +18,16 @@ program:
 3. **Marketplace** — physical goods paid for in ALLI or USDT.
 4. **Wallet** — ALLI / USDT / BNB balances, send and receive, and a Visa card pairing flow.
 
-Plus **Invite & earn**: one referral link and team per feature, commissions with roll-up
-([`docs/referral-programs.md`](docs/referral-programs.md)). The contracts live in
+Plus **Invite & earn**: one referral link and team per feature
+([`docs/referral-programs.md`](docs/referral-programs.md)). ALLI RUN pays exactly as the live ALLI Run
+back end does: commission on every membership and on extra runs, per generation, credited to the
+sponsor's USDT balance at once, nothing for a sponsor whose membership has lapsed (§2a there). Garden
+and Market pay with roll-up.
+
+Plus the **USDT balance** from the live back end: a personal BEP-20 deposit address, memberships and
+extra runs bought from the balance, withdrawals reviewed by an admin and sent by a payout worker, a
+username that doubles as the invite link, and a password for signing in after the first emailed code.
+Staff run all of it from the back office the API serves at `/admin/` ([`server/README.md`](server/README.md)). The contracts live in
 [`contracts/`](contracts/README.md), the API in [`server/`](server/README.md).
 
 This is a **scaffold**: navigation, state, types, reward math and the service boundaries are real
@@ -83,7 +91,9 @@ app/                       expo-router routes (the file tree IS the navigation)
   run/active|summary       live run, then the reward breakdown
   run/credits|stars        buy run credits, renew membership, exchange stars
   run/report|history       all-time totals, the week as bars, a month of quest rings; every run
-  account/                 account page (from the avatar) and App appearance: System / Light / Dark
+  account/                 account page (from the avatar) and App appearance: System / Light / Dark;
+                           balance (USDT: deposit, buy membership / extra runs, withdraw),
+                           username, password, set-password (after a code sign-in)
   achievements             referral rank levels 1–10
   garden/shop, plot/[id]   seed shop and per-tree detail
   garden/minigame/[game]   the low-carbon minigames
@@ -227,6 +237,11 @@ These are decisions, not oversights. Each one is a fork in the road that changes
 and picking wrong costs more than the code saved.
 
 ### 1. Key custody — the biggest one
+
+**Decided for USDT (November 2026): custodial, as the live ALLI Run back end runs it.** Members hold a
+USDT balance on the server; deposits arrive at per-member addresses derived from an xpub (the seed stays
+offline), and withdrawals go out from a payout hot wallet with a small float. The server never holds the
+deposit keys. ALLI and the on-device wallet below are still undecided.
 
 `src/features/wallet/types.ts` defines `CustodyModel` with four options and commits to none.
 `EthersChainClient.transfer()` throws rather than pretend:

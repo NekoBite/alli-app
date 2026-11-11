@@ -17,8 +17,12 @@ export async function setupDb(): Promise<void> {
     `TRUNCATE users, auth_codes, sessions, identities, runs, star_ledger, redemptions,
              plots, gardens, quest_contributions, quest_weeks, quest_payouts,
              credit_ledger, memberships, payment_intents, orders, referral_codes,
-             sponsorships, commissions, referral_rates, admin_audit, app_settings CASCADE`,
+             sponsorships, commissions, referral_rates, admin_audit, app_settings,
+             usdt_balances, usdt_ledger, purchases, deposits, withdrawals, worker_state,
+             treasury_challenges, treasury_changes CASCADE`,
   );
+  // Back to the settings migration 010 seeds.
+  await pool.query('DELETE FROM settings_versions WHERE id > (SELECT min(id) FROM settings_versions)');
 }
 
 /**

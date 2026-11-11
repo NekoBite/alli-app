@@ -1,10 +1,10 @@
 # Referral programs — one per feature
 
-Product decisions for ALLI's referral system, agreed September 2026. The ALLI RUN
-mechanics come from the AURA RUN model recovered in
-`reference/aura-run-referral-model.md`; this file extends that model to every feature
-and records the rules that were open questions there. Nothing here is implemented
-yet.
+Product decisions for ALLI's referral system, agreed September 2026, revised November 2026.
+
+**ALLI RUN follows the live ALLI Run back end** (NekoBite/ALLIAPP-Current, the system members use today)
+exactly; see §2a. The Garden, Marketplace and Card programs keep the per-feature model below, including
+the roll-up rule in §3, which applies to them and **not** to ALLI RUN.
 
 Wireframes: Figma file "ALLI-App-Wireframe", section *06 · Referral programs*
 (screens 6.1–6.7). That section is not built yet because the Figma plan's tool-call limit was reached.
@@ -44,14 +44,45 @@ reads the live rates from `GET /v1/referrals/rates` and builds its on-screen tex
 
 | Program | Trigger (commissionable event) | Generations & rates | Paid in | Qualified to earn |
 |---|---|---|---|---|
-| ALLI RUN | Team member's first Silver shoe upgrade | Gen 1 20% · Gen 2–4 10% each | USDT | Silver tier or higher **and** active membership |
+| ALLI RUN | Team member buys or renews a **membership**; buys **extra runs** (percent levels only) | The settings' `commissionLevels`: percent or fixed USDT per generation, any depth up to 20. **Start at 0** until the client sets them | USDT, credited to the custodial balance at once | Active membership (when `requireActiveMembership` is on, the default). Shoe tier plays no part |
 | Garden | Team member buys seeds | Gen 1 20% · Gen 2–3 5% each | Same currency as the seed (ALLI or USDT) | Owns at least one growing tree **and** active membership |
 | Marketplace | Team member's completed order (after the return window), paid from the platform fee | Gen 1 1% · Gen 2 0.5% of order value | Currency of the order | Any tier; identity check for payouts over 100 USDT |
 | ALLI Card | Team member activates a card; share of their spend | Proposed: 5 USDT per activation + 0.2% of spend, Gen 1 only | USDT | TBD at launch (waitlist until then) |
 
 Gen 5 and deeper are tracked in each tree but never paid.
 
-## 3. Roll-up rule (compression)
+## 2a. ALLI RUN: the live model, rule for rule
+
+Implemented in `server/src/custody/purchases.ts` (`payRunCommissions`), ported from the live system's
+`src/services/purchase.js` and tested against the same scenarios (`server/test/commissions.test.ts`).
+
+1. **What pays.** A membership purchase or renewal pays every level. An extra-run purchase pays the
+   **percent** levels only, and only while `extraRunCommission` is on: a fixed 5 USDT level on a
+   0.83 USDT purchase would pay out more than the platform earned. A shoe upgrade pays nothing.
+2. **Whom.** Level g goes to the g-th sponsor above the buyer in the ALLI RUN tree, for as many levels
+   as the settings hold. percent = % of the price; fixed = that many USDT.
+3. **Lapsed sponsors.** With `requireActiveMembership` on, a sponsor whose membership has lapsed is
+   skipped. Their share is **not** passed up (no roll-up, no compression) and nothing is booked: it
+   stays with the platform. Turning the setting off pays every sponsor in the chain.
+4. **How.** Credited to the sponsor's USDT balance in the buyer's own transaction: the debit, the
+   membership, the run credits and every commission happen together or not at all. Members withdraw
+   from that balance (admin review, then the payout worker).
+5. **Never more than the price.** Settings validation refuses levels whose total exceeds the
+   membership price, or percent levels above 100% while extra runs pay commission; the purchase checks
+   again before it commits.
+6. **Rates are versioned settings.** Each purchase records the settings version it used and each
+   commission row records its rule (`percent:10`, `fixed:1`), so a later change never rewrites history.
+   They are edited in the back office (`PUT /v1/admin/settings/run`, permission `edit_commission`), not
+   through `referral_rates`, which now holds Garden, Market and Card only.
+7. **However the buyer paid.** A membership or extra runs paid on chain through PaymentRouter, in USDT
+   or ALLI, pays the same commission, on the USDT list price of the settings version the quote was
+   priced under.
+8. **Sponsor fixed at sign-up.** The invite (a `RUN-` code or a username, `/r/<username>`) places a new
+   account when it signs up. It can still be attached straight after (the app's deep link), but never
+   once the member has bought a membership or extra runs. With `referralRequired` on, a new account
+   needs a valid invite.
+
+## 3. Roll-up rule (compression) — Garden and Marketplace
 
 Decided: **roll-up with a Gen 1 exception.**
 
@@ -71,7 +102,7 @@ generation `g = 1 … G(p)`:
 Qualification is judged at payout time (when the purchase is confirmed), not at
 sign-up.
 
-### Worked example (ALLI RUN, 100 USDT Silver upgrade)
+### Worked example (100 USDT purchase, a program with four paid generations)
 
 Chain above the buyer: G1 Silver, active · G2 Leather · G3 Silver, active ·
 G4 Silver, membership lapsed · G5 Gold, active.

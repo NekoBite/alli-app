@@ -3,7 +3,9 @@ import { randomBytes } from 'node:crypto';
 import { getAddress, parseUnits } from 'ethers';
 
 import { signQuote, requirePayments, type PaymentsConfig } from '../chain/signer.ts';
-import { entitlement, grantPack, renewMembership } from '../credits/service.ts';
+import { currentSettings } from '../custody/settings.ts';
+import { assertExtraRunsAllowed, fulfilChainPurchase } from '../custody/purchases.ts';
+import { fromUnits, toUnits } from '../lib/money.ts';
 import { pool, transaction, type Db } from '../db/pool.ts';
 import { env } from '../config/env.ts';
 import { ApiError } from '../lib/errors.ts';
@@ -14,12 +16,9 @@ import {
   MARKET_RULES,
   MEMBERSHIP_PRICE_ALLI,
   PAYMENT_KIND,
-  RUN_CREDIT_RULES,
   RUN_PACKS,
   SHOE_ORDER,
   SHOE_PRICE_USDT,
-  extraRunsCost,
-  remainingPurchasableRuns,
   type PaymentKind,
   type ShoeTier,
 } from '../shared/commerce.ts';
@@ -45,23 +44,33 @@ export type IntentView = {
   signature: string;
 };
 
-type Quote = { symbol: 'ALLI' | 'USDT'; price: number; ref: Record<string, unknown> };
+/** `units`, when set, is the exact amount in token units (a settings price like 0.8333333 × n). */
+type Quote = { symbol: 'ALLI' | 'USDT'; price: number; units?: bigint; ref: Record<string, unknown> };
 
 /** Prices a purchase from the shared rules. The app shows the same numbers; this one binds. */
 export async function quote(db: Db, userId: string, input: IntentInput, now: number): Promise<Quote> {
   switch (input.kind) {
     case 'runs': {
-      const left = remainingPurchasableRuns((await entitlement(db, userId, now)).extraRunsBoughtThisMonth);
-      if (input.runs > left) throw ApiError.badRequest('run_cap', `You can buy ${left} more runs this month.`);
-      if (input.currency === 'USDT') return { symbol: 'USDT', price: extraRunsCost(input.runs), ref: { runs: input.runs } };
+      // Membership and extra runs are priced from the settings (custody/settings.ts), the same ones a
+      // purchase from the USDT balance uses. The quote carries the settings version and the USDT list
+      // price, which is what the ALLI RUN commission is paid on when the payment confirms.
+      const settings = await currentSettings(db);
+      await assertExtraRunsAllowed(db, userId, input.runs, settings.config, now);
+      const listUnits = toUnits(settings.config.extraRunPrice) * BigInt(input.runs);
+      const ref = { runs: input.runs, settingsVersion: settings.id, listPriceUsdt: fromUnits(listUnits) };
+      if (input.currency === 'USDT') return { symbol: 'USDT', price: Number(fromUnits(listUnits)), units: listUnits, ref };
       const pack = RUN_PACKS.find((p) => p.runs === input.runs);
       if (!pack) throw ApiError.badRequest('unknown_pack', 'In ALLI, runs are sold in packs of 5, 10 or 30.');
-      return { symbol: 'ALLI', price: pack.alli, ref: { runs: input.runs } };
+      return { symbol: 'ALLI', price: pack.alli, ref };
     }
-    case 'membership':
+    case 'membership': {
+      const settings = await currentSettings(db);
+      const listUnits = toUnits(settings.config.membershipPrice);
+      const ref = { settingsVersion: settings.id, listPriceUsdt: fromUnits(listUnits) };
       return input.currency === 'ALLI'
-        ? { symbol: 'ALLI', price: MEMBERSHIP_PRICE_ALLI, ref: {} }
-        : { symbol: 'USDT', price: RUN_CREDIT_RULES.membershipPriceUsdt, ref: {} };
+        ? { symbol: 'ALLI', price: MEMBERSHIP_PRICE_ALLI, ref }
+        : { symbol: 'USDT', price: Number(fromUnits(listUnits)), units: listUnits, ref };
+    }
     case 'seed': {
       const seed = findSeed(input.seedId);
       if (!seed) throw ApiError.badRequest('unknown_seed', 'That seed is not in the catalogue.');
@@ -116,7 +125,7 @@ export async function createIntent(userId: string, input: IntentInput, now = Dat
     const q = await quote(db, userId, input, now);
     const token = tokenFor(config, q.symbol);
     // 6 decimals of precision is plenty for a price; the token itself has 18.
-    const amount = parseUnits(q.price.toFixed(6), 18);
+    const amount = q.units ?? parseUnits(q.price.toFixed(6), 18);
     const id = `0x${randomBytes(32).toString('hex')}`;
     const deadline = Math.floor(now / 1000) + env.QUOTE_TTL_SECONDS;
     // Lowercased first: a stored address with a bad mixed-case checksum is still the same account.
@@ -135,7 +144,7 @@ export async function createIntent(userId: string, input: IntentInput, now = Dat
       symbol: q.symbol,
       token,
       amount: amount.toString(),
-      formatted: q.price.toString(),
+      formatted: q.units !== undefined ? fromUnits(q.units) : q.price.toString(),
       router: config.router,
       deadline,
       signature,
@@ -206,10 +215,9 @@ async function fulfil(db: Db, intent: IntentRow, event: PaidEvent, now: number):
   const amount = BigInt(intent.amount);
   switch (intent.kind) {
     case 'runs':
-      await grantPack(db, intent.user_id, Number(intent.ref.runs), intent.id, now);
-      return;
     case 'membership':
-      await renewMembership(db, intent.user_id, intent.id, now);
+      // Booked as a sale, with the ALLI RUN commission, exactly like a purchase from the balance.
+      await fulfilChainPurchase(db, { ...intent, kind: intent.kind }, now);
       return;
     case 'seed':
       // The tree is planted by POST /v1/garden/plots with this intent, which consumes it.
@@ -218,10 +226,8 @@ async function fulfil(db: Db, intent: IntentRow, event: PaidEvent, now: number):
     case 'shoe': {
       const tier = String(intent.ref.tier) as ShoeTier;
       await db.query('UPDATE users SET shoe_tier = $2 WHERE id = $1', [intent.user_id, tier]);
-      // The ALLI RUN program pays on a member's *first* Silver upgrade only (docs §2).
-      if (intent.ref.from === 'leather') {
-        await bookCommission(db, { program: 'run', buyerId: intent.user_id, symbol: 'USDT', amount, intentId: intent.id, now });
-      }
+      // No commission: ALLI RUN pays on memberships and extra runs (custody/purchases.ts), as the live
+      // system does, not on shoe upgrades.
       return;
     }
     case 'order': {

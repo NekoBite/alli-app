@@ -7,6 +7,8 @@ import { mailer } from './mailer.ts';
 import type { ProviderProfile } from './providers.ts';
 import { generateLoginCode, generateSessionToken, hashSecret, safeEqualHex } from './tokens.ts';
 import { grantCredits } from '../credits/service.ts';
+import { currentSettings } from '../custody/settings.ts';
+import { attributeWithin, resolveInvite } from '../referrals/service.ts';
 
 export type User = {
   id: string;
@@ -15,6 +17,12 @@ export type User = {
   displayName: string | null;
   walletAddress: string | null;
   createdAt: string;
+  /** Self-chosen, set once; also the member's invite link (/r/<username>). */
+  username: string | null;
+  /** Members sign in with a password after their first emailed code. Staff never have one. */
+  hasPassword: boolean;
+  /** Holds a back-office role. */
+  isStaff: boolean;
 };
 
 type UserRow = {
@@ -23,9 +31,13 @@ type UserRow = {
   display_name: string | null;
   wallet_address: string | null;
   created_at: string;
+  username: string | null;
+  has_password: boolean;
+  admin_role: string | null;
 };
 
-const USER_COLUMNS = 'id, email, display_name, wallet_address, created_at';
+const USER_COLUMNS =
+  'id, email, display_name, wallet_address, created_at, username, password_hash IS NOT NULL AS has_password, admin_role';
 
 function toUser(row: UserRow): User {
   return {
@@ -34,6 +46,9 @@ function toUser(row: UserRow): User {
     displayName: row.display_name,
     walletAddress: row.wallet_address,
     createdAt: row.created_at,
+    username: row.username,
+    hasPassword: row.has_password,
+    isStaff: row.admin_role !== null,
   };
 }
 
@@ -107,12 +122,46 @@ export async function requestLoginCode(email: string): Promise<void> {
   });
 }
 
-export type Session = { token: string; expiresAt: string; user: User; isNew: boolean };
+export type Session = {
+  token: string;
+  expiresAt: string;
+  user: User;
+  isNew: boolean;
+  /** The member has not chosen a username yet. */
+  needsUsername: boolean;
+  /** A member with no password yet: the app asks them to choose one now. */
+  needsPassword: boolean;
+};
+
+/**
+ * Sign-up through an invite, as the live system does it. A brand-new account (its first session) is
+ * placed under the invite's owner. With `referralRequired` on, a new account without a valid invite is
+ * refused before anything is consumed, so the person can open their invite link and try again. Staff
+ * accounts, made in the back office, are exempt.
+ */
+async function applySignupInvite(db: Db, userId: string, ref: string | undefined): Promise<void> {
+  const { rows: prior } = await db.query('SELECT 1 FROM sessions WHERE user_id = $1 LIMIT 1', [userId]);
+  if (prior.length > 0) return; // not a sign-up: the sponsor was fixed when the account joined
+  const invite = ref ? await resolveInvite(db, ref) : null;
+  if (!invite) {
+    const { rows } = await db.query<{ admin_role: string | null }>('SELECT admin_role FROM users WHERE id = $1', [userId]);
+    if (rows[0]?.admin_role == null && (await currentSettings(db)).config.referralRequired) {
+      throw ApiError.forbidden(
+        'invite_required',
+        'Sign-up is by invitation only. Open the invite link you were given and try again.',
+      );
+    }
+    return;
+  }
+  if (invite.ownerId === userId) return;
+  await attributeWithin(db, userId, invite);
+}
 
 export async function verifyLoginCode(
   email: string,
   code: string,
   userAgent?: string,
+  ref?: string,
 ): Promise<Session> {
   return transaction(async (db) => {
     const normalized = normalizeEmail(email);
@@ -148,14 +197,19 @@ export async function verifyLoginCode(
       throw invalid;
     }
 
+    const { rows: state } = await db.query<{ disabled_at: Date | null }>('SELECT disabled_at FROM users WHERE id = $1', [userId]);
+    if (state[0]?.disabled_at) throw ApiError.forbidden('account_disabled', 'This account is suspended. Contact support.');
+    // Before the code is used up: an invite-only refusal leaves it valid for a retry with the link.
+    await applySignupInvite(db, userId, ref);
+
     await db.query('UPDATE auth_codes SET consumed_at = now() WHERE id = $1', [row.id]);
 
-    return issueSession(db, userId, userAgent);
+    return issueSession(db, userId, userAgent, { otp: true });
   });
 }
 
 /** Mints a session for a user who has just proven who they are. */
-async function issueSession(db: Db, userId: string, userAgent?: string): Promise<Session> {
+export async function issueSession(db: Db, userId: string, userAgent?: string, opts: { otp?: boolean } = {}): Promise<Session> {
   // First session ever = the sign-in that created the account. The app shows its one-time
   // wallet-ready screen on that, and sign-up run credits are granted here, once.
   const { rows: prior } = await db.query('SELECT 1 FROM sessions WHERE user_id = $1 LIMIT 1', [userId]);
@@ -164,17 +218,26 @@ async function issueSession(db: Db, userId: string, userAgent?: string): Promise
 
   const token = generateSessionToken();
   const { rows: sessions } = await db.query<{ expires_at: string }>(
-    `INSERT INTO sessions (user_id, token_hash, expires_at, user_agent)
-     VALUES ($1, $2, now() + ($3 || ' hours')::interval, $4)
+    `INSERT INTO sessions (user_id, token_hash, expires_at, user_agent, otp_at)
+     VALUES ($1, $2, now() + ($3 || ' hours')::interval, $4, CASE WHEN $5 THEN now() END)
      RETURNING expires_at`,
-    [userId, hashSecret(token), String(env.SESSION_TTL_HOURS), userAgent ?? null],
+    [userId, hashSecret(token), String(env.SESSION_TTL_HOURS), userAgent ?? null, opts.otp === true],
   );
 
   const { rows } = await db.query<UserRow>(
     `SELECT ${USER_COLUMNS} FROM users WHERE id = $1`,
     [userId],
   );
-  return { token, expiresAt: sessions[0]!.expires_at, user: toUser(rows[0]!), isNew };
+  const user = toUser(rows[0]!);
+  return {
+    token,
+    expiresAt: sessions[0]!.expires_at,
+    user,
+    isNew,
+    needsUsername: !user.username,
+    // Only an account that signs in by email can have a password; an X-only account has no email.
+    needsPassword: !user.isStaff && !user.hasPassword && !!user.email,
+  };
 }
 
 /**
@@ -184,7 +247,7 @@ async function issueSession(db: Db, userId: string, userAgent?: string): Promise
  * account when the provider vouches for it as verified: an unverified email
  * from one provider must not open an account someone else signed up with.
  */
-export async function signInWithProvider(profile: ProviderProfile, userAgent?: string): Promise<Session> {
+export async function signInWithProvider(profile: ProviderProfile, userAgent?: string, ref?: string): Promise<Session> {
   return transaction(async (db) => {
     const { rows: known } = await db.query<{ user_id: string; disabled_at: string | null }>(
       `SELECT i.user_id, u.disabled_at FROM identities i
@@ -231,14 +294,16 @@ export async function signInWithProvider(profile: ProviderProfile, userAgent?: s
       );
     }
 
-    return issueSession(db, userId, userAgent);
+    await applySignupInvite(db, userId!, ref);
+    return issueSession(db, userId!, userAgent);
   });
 }
 
 /** Resolves a bearer token to a user, or null. Runs on every authed request. */
 export async function resolveSession(token: string): Promise<User | null> {
   const { rows } = await pool.query<UserRow>(
-    `SELECT u.id, u.email, u.display_name, u.wallet_address, u.created_at
+    `SELECT u.id, u.email, u.display_name, u.wallet_address, u.created_at, u.username,
+            u.password_hash IS NOT NULL AS has_password, u.admin_role
        FROM sessions s
        JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = $1

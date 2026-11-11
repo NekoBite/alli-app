@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pill, Text, type IconName } from '@/components';
 import type { ShoeTier } from '@/features/run/shoes';
 import { colors } from '@/theme';
-import { formatRates, triggerText, youGetText, type ReferralRates } from '../rules';
+import { formatLevels, formatRates, triggerText, youGetText, type ReferralRates } from '../rules';
 import { useReferralStore } from '../store';
 import type { ProgramStatus, ReferralProgramId } from '../types';
 
@@ -63,9 +63,11 @@ export function useRates(): ReferralRates {
   return useReferralStore((s) => s.rates);
 }
 
-export const ratesLabel = (rates: ReferralRates, program: ReferralProgramId): string => formatRates(rates[program]);
-export const youGet = (rates: ReferralRates, program: ReferralProgramId): string => youGetText(program, rates[program]);
-export const triggerOf = (rates: ReferralRates, program: ReferralProgramId): string => triggerText(program, rates[program]);
+// ALLI RUN reads its exact levels (a level can be a fixed USDT amount) once the server's have loaded.
+export const ratesLabel = (rates: ReferralRates, program: ReferralProgramId): string =>
+  program === 'run' && rates.runLevels ? formatLevels(rates.runLevels) : formatRates(rates[program]);
+export const youGet = (rates: ReferralRates, program: ReferralProgramId): string => youGetText(program, rates[program], rates.runLevels);
+export const triggerOf = (rates: ReferralRates, program: ReferralProgramId): string => triggerText(program, rates[program], rates.runLevels);
 
 /** "20% of their Silver upgrade" for a banner. */
 export function useYouGet(program: ReferralProgramId): string {

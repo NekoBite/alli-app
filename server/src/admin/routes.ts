@@ -5,7 +5,7 @@ import { currentUser } from '../auth/middleware.ts';
 import { PROGRAM_ORDER } from '../shared/commerce.ts';
 import { goldUnlockRequirement } from './settings.ts';
 import { requireAdmin } from './middleware.ts';
-import { ADMIN_ROLES, ROLE_PERMISSIONS, can, type AdminRole } from './permissions.ts';
+import { ADMIN_ROLES, PERMISSION_LABELS, type AdminRole } from './permissions.ts';
 import {
   adjustRunCredits, adjustSparkles, auditLog, changeGoldUnlock, changeRates, createAccount, getUser, listUsers,
   rateHistory, renameUser, sendSignIn, setRole,
@@ -28,7 +28,14 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
   // What the signed-in admin may do, so the dashboard can hide buttons it would only be refused.
   app.get('/v1/admin/me', { preHandler: requireAdmin('view') }, async (request) => {
     const role = request.adminRole!;
-    return { role, permissions: ROLE_PERMISSIONS[role], canChangeRates: can(role, 'change_rates') };
+    const permissions = request.adminPermissions!;
+    return {
+      role,
+      email: currentUser(request).email,
+      permissions,
+      permissionLabels: PERMISSION_LABELS,
+      canChangeRates: permissions.includes('change_rates'),
+    };
   });
 
   app.get('/v1/admin/users', { preHandler: requireAdmin('view') }, async (request) => {

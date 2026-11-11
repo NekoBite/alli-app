@@ -1,10 +1,7 @@
 import { pool, type Db } from '../db/pool.ts';
 import { ApiError } from '../lib/errors.ts';
-import { RUN_CREDIT_RULES } from '../shared/commerce.ts';
+import { currentSettings } from '../custody/settings.ts';
 
-const DAY_MS = 86_400_000;
-/** One membership period. Renewing early extends from the current end, never loses paid days. */
-export const MEMBERSHIP_PERIOD_MS = 30 * DAY_MS;
 
 export type Entitlement = {
   runsLeft: number;
@@ -24,7 +21,9 @@ export async function entitlement(db: Db | typeof pool, userId: string, now = Da
   const { rows } = await db.query<{ left: string | null; runs: string | null; bought: string | null }>(
     `SELECT sum(delta)::bigint AS left,
             -sum(delta) FILTER (WHERE reason = 'run' AND month = date_trunc('month', to_timestamp($2/1000.0))::date)::bigint AS runs,
-            sum(delta) FILTER (WHERE reason = 'pack' AND month = date_trunc('month', to_timestamp($2/1000.0))::date)::bigint AS bought
+            (SELECT COALESCE(sum(quantity), 0) FROM purchases
+              WHERE user_id = $1 AND kind = 'extra_runs'
+                AND created_at >= date_trunc('month', to_timestamp($2/1000.0) AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::bigint AS bought
        FROM credit_ledger WHERE user_id = $1`,
     [userId, now],
   );
@@ -33,6 +32,8 @@ export async function entitlement(db: Db | typeof pool, userId: string, now = Da
     [userId],
   );
   const until = m[0]?.active_until.getTime();
+  // Prices and the run credits a renewal grants are settings (custody/settings.ts), not constants.
+  const { config } = await currentSettings(db);
   return {
     runsLeft: Number(rows[0]?.left ?? 0),
     runsThisMonth: Number(rows[0]?.runs ?? 0),
@@ -40,8 +41,8 @@ export async function entitlement(db: Db | typeof pool, userId: string, now = Da
     membership: {
       status: until === undefined ? 'none' : until > now ? 'active' : 'expired',
       activeUntil: until,
-      runsPerRenewal: RUN_CREDIT_RULES.runsPerRenewal,
-      priceUsdt: RUN_CREDIT_RULES.membershipPriceUsdt,
+      runsPerRenewal: config.runCyclesPerMembership,
+      priceUsdt: Number(config.membershipPrice),
     },
     serverTime: now,
   };
@@ -79,35 +80,6 @@ export async function spendCredit(db: Db, userId: string, runId: string): Promis
     `INSERT INTO credit_ledger (user_id, delta, reason, run_id) VALUES ($1, -1, 'run', $2)
      ON CONFLICT (run_id) WHERE run_id IS NOT NULL DO NOTHING`,
     [userId, runId],
-  );
-}
-
-/** Credits bought as a pack. Idempotent per payment intent. */
-export async function grantPack(db: Db, userId: string, runs: number, intentId: string, now = Date.now()): Promise<void> {
-  // The monthly ceiling is checked at quote time. A payment that lands after the month turned is
-  // honoured anyway: refusing credits someone has paid for is worse than a few over the cap.
-  void now;
-  await db.query(
-    `INSERT INTO credit_ledger (user_id, delta, reason, intent_id) VALUES ($1, $2, 'pack', $3)
-     ON CONFLICT (intent_id) WHERE intent_id IS NOT NULL DO NOTHING`,
-    [userId, runs, intentId],
-  );
-}
-
-/** Extends the membership by one period from its current end (or now) and grants its credits. */
-export async function renewMembership(db: Db, userId: string, intentId: string, now = Date.now()): Promise<void> {
-  const { rowCount } = await db.query(
-    `INSERT INTO credit_ledger (user_id, delta, reason, intent_id) VALUES ($1, $2, 'membership', $3)
-     ON CONFLICT (intent_id) WHERE intent_id IS NOT NULL DO NOTHING`,
-    [userId, RUN_CREDIT_RULES.runsPerRenewal, intentId],
-  );
-  if (!rowCount) return; // already fulfilled
-  await db.query(
-    `INSERT INTO memberships (user_id, active_until) VALUES ($1, to_timestamp($2/1000.0))
-     ON CONFLICT (user_id) DO UPDATE
-       SET active_until = greatest(memberships.active_until, to_timestamp($3/1000.0)) + ($4 || ' milliseconds')::interval,
-           updated_at = now()`,
-    [userId, now + MEMBERSHIP_PERIOD_MS, now, String(MEMBERSHIP_PERIOD_MS)],
   );
 }
 

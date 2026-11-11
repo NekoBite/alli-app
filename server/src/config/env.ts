@@ -70,6 +70,34 @@ const Schema = z.object({
   SIGNUP_RUN_CREDITS: z.coerce.number().int().min(0).default(0),
 
   /**
+   * The back office's own hostname, e.g. admin.allicoin.io. When set, the back office (/admin/ and
+   * /v1/admin/*) answers only on that host, and that host serves only the back office, sign-in and
+   * health checks. Left empty (local work), the back office is at /admin/ on any host.
+   */
+  ADMIN_HOST: z.string().trim().toLowerCase().default(''),
+
+  /** Public address of the member site/app links, used to build invite links (/r/<username>). */
+  PUBLIC_URL: z.string().url().default('https://alliapp.io'),
+
+  /**
+   * Custodial USDT (custody/). The account-level extended PUBLIC key that member deposit addresses are
+   * derived from. Never the seed: whoever holds that controls every member's deposits.
+   */
+  DEPOSIT_XPUB: z.string().optional(),
+  DEPOSIT_CONFIRMATIONS: z.coerce.number().int().min(0).default(15),
+  DEPOSIT_START_BLOCK: z.coerce.number().int().min(0).default(0),
+  DEPOSIT_BLOCK_CHUNK: z.coerce.number().int().positive().default(1000),
+  /**
+   * A new treasury address takes effect only after this many hours. An env var on purpose, not a
+   * back-office setting, so a compromised admin account cannot shorten it.
+   */
+  TREASURY_CHANGE_DELAY_HOURS: z.coerce.number().int().min(1).default(24),
+  /** Treasury changes also need a session this fresh. */
+  RECENT_AUTH_MINUTES: z.coerce.number().int().positive().default(30),
+  /** Extra addresses (comma-separated) alerted about treasury changes, besides every super admin. */
+  TREASURY_ALERT_EMAILS: z.string().default(''),
+
+  /**
    * Device attestation. `off` accepts every submission and is for local work
    * only — it is the difference between anti-cheat and theatre.
    */

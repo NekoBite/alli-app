@@ -10,6 +10,11 @@ export type AuthUser = {
   displayName: string | null;
   walletAddress: string | null;
   createdAt: string;
+  /** Self-chosen, set once; it is also the member's invite link (alliapp.io/r/<username>). */
+  username?: string | null;
+  /** Members sign in with a password after their first emailed code. */
+  hasPassword?: boolean;
+  isStaff?: boolean;
 };
 
 export type AuthSession = {
@@ -18,7 +23,14 @@ export type AuthSession = {
   user: AuthUser;
   /** True when this sign-in created the account: the app shows the wallet-ready screen once. */
   isNew?: boolean;
+  /** The member has not chosen a username yet. */
+  needsUsername?: boolean;
+  /** The member has no password yet: the app asks for one now. */
+  needsPassword?: boolean;
 };
+
+/** Password sign-in either signs in, or (an account with no password yet) emails a code instead. */
+export type PasswordLoginResult = AuthSession | { needsPassword: true };
 
 /** What the phone hands the server after a provider's consent screen. */
 export type OAuthCode = {
@@ -37,8 +49,10 @@ export type OAuthCode = {
  */
 export interface AuthApi {
   requestCode(email: string): Promise<void>;
-  verifyCode(email: string, code: string): Promise<AuthSession>;
-  signInWithProvider(input: OAuthCode): Promise<AuthSession>;
+  /** `ref` is the invite (a code or a username) the account was opened through; used on sign-up only. */
+  verifyCode(email: string, code: string, ref?: string): Promise<AuthSession>;
+  signInWithProvider(input: OAuthCode, ref?: string): Promise<AuthSession>;
+  loginWithPassword(email: string, password: string): Promise<PasswordLoginResult>;
   me(): Promise<AuthUser>;
   logout(): Promise<void>;
 }
@@ -46,10 +60,12 @@ export interface AuthApi {
 const live: AuthApi = {
   requestCode: (email) =>
     request('/v1/auth/request-code', { method: 'POST', body: { email }, anonymous: true }),
-  verifyCode: (email, code) =>
-    request('/v1/auth/verify-code', { method: 'POST', body: { email, code }, anonymous: true }),
-  signInWithProvider: (input) =>
-    request('/v1/auth/oauth', { method: 'POST', body: input, anonymous: true }),
+  verifyCode: (email, code, ref) =>
+    request('/v1/auth/verify-code', { method: 'POST', body: { email, code, ref }, anonymous: true }),
+  signInWithProvider: (input, ref) =>
+    request('/v1/auth/oauth', { method: 'POST', body: { ...input, ref }, anonymous: true }),
+  loginWithPassword: (email, password) =>
+    request('/v1/auth/login', { method: 'POST', body: { email, password }, anonymous: true }),
   me: () => request('/v1/auth/me'),
   logout: () => request('/v1/auth/logout', { method: 'POST' }),
 };
@@ -68,7 +84,11 @@ function mockSession(email: string | null, displayName: string | null): AuthSess
       displayName,
       walletAddress: null,
       createdAt: new Date(Date.now() - 40 * 24 * HOUR).toISOString(),
+      username: null,
+      hasPassword: false,
     },
+    needsUsername: true,
+    needsPassword: email !== null,
   };
 }
 
@@ -92,6 +112,13 @@ const mock: AuthApi = {
     );
     mockUser = session.user;
     return delay(session, 600);
+  },
+
+  async loginWithPassword(email, password) {
+    if (password.length < 8) throw new Error('Incorrect email or password');
+    const session = mockSession(email.trim().toLowerCase(), null);
+    mockUser = { ...session.user, hasPassword: true };
+    return delay({ ...session, isNew: false, user: mockUser, needsPassword: false }, 600);
   },
 
   me: () => delay({ ...mockUser }),

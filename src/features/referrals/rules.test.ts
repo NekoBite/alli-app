@@ -1,6 +1,8 @@
 import {
   defaultRates,
+  describeLevels,
   describeRates,
+  formatLevels,
   formatRates,
   makeInviteCode,
   maskEmail,
@@ -104,11 +106,11 @@ describe('rates are data', () => {
   it('builds the screen copy from the rates, so it cannot drift from what is paid', () => {
     // The same program, two different rate sets: only the numbers move.
     expect(triggerText('run', [2000, 1000, 1000, 1000])).toBe(
-      'Paid when someone in your Run team upgrades their shoe to Silver. 20% to Gen 1, 10% each to Gen 2–4.',
+      `${REFERRAL_RULES.run.trigger} 20% to Gen 1, 10% each to Gen 2–4.`,
     );
     expect(triggerText('run', [4000, 1000, 1000, 1000])).toContain('40% to Gen 1');
-    expect(youGetText('run', [2000, 1000, 1000, 1000])).toBe('20% of their Silver upgrade');
-    expect(youGetText('run', [4000, 1000, 1000, 1000])).toBe('40% of their Silver upgrade');
+    expect(youGetText('run', [2000, 1000, 1000, 1000])).toBe('20% of every membership they buy');
+    expect(youGetText('run', [4000, 1000, 1000, 1000])).toBe('40% of every membership they buy');
     expect(youGetText('garden', [2000, 500, 500])).toBe('20% of their seed purchases');
     expect(youGetText('market', [100, 50])).toBe('1% of every order they place');
     // The card states its own proposal; the rates do not rewrite it.
@@ -116,7 +118,25 @@ describe('rates are data', () => {
   });
 
   it('every default is itself a valid rate set', () => {
-    for (const rates of Object.values(defaultRates())) expect(validateRates(rates)).toBeNull();
+    for (const rates of Object.values(defaultRates())) expect(validateRates(rates as readonly number[])).toBeNull();
+  });
+
+  it('describes ALLI RUN levels exactly, fixed USDT amounts included, and says when none are set', () => {
+    const levels = [
+      { type: 'percent', value: '10' },
+      { type: 'fixed', value: '1' },
+      { type: 'fixed', value: '1' },
+      { type: 'percent', value: '2.5' },
+    ] as const;
+    expect(describeLevels(levels)).toBe('10% to Gen 1, 1 USDT each to Gen 2–3, 2.5% to Gen 4');
+    expect(formatLevels(levels)).toBe('10% / 1 USDT / 2.5%');
+    expect(triggerText('run', [1000, 0, 0, 250], levels)).toBe(`${REFERRAL_RULES.run.trigger} ${describeLevels(levels)}.`);
+    expect(youGetText('run', [], levels)).toBe('10% of every membership they buy');
+    expect(youGetText('run', [], [{ type: 'fixed', value: '5' }])).toBe('5 USDT for every membership they buy');
+    const zero = [{ type: 'percent', value: '0' }] as const;
+    expect(triggerText('run', [0], zero)).toMatch(/not been set yet/);
+    expect(formatLevels(zero)).toBe('—');
+    expect(youGetText('run', [0], zero)).toBe('');
   });
 
   it('refuses rates that cannot be paid out of one purchase', () => {

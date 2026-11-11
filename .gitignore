@@ -12,6 +12,8 @@ expo-env.d.ts
 .env
 .env.local
 .env.*.local
+# The payout worker's private key (server/README.md). Never committed.
+.env.payout
 !.env.example
 
 *.jks

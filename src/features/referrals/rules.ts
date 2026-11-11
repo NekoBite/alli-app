@@ -32,7 +32,8 @@ export const REFERRAL_RULES: Record<ReferralProgramId, ProgramRules> = {
     program: 'run',
     codePrefix: 'RUN',
     title: 'ALLI RUN',
-    trigger: 'Paid when someone in your Run team upgrades their shoe to Silver.',
+    trigger:
+      'Paid in USDT to your balance the moment someone in your Run team buys or renews a membership, and on extra runs they buy (percent levels only).',
     ratesBps: [2000, 1000, 1000, 1000],
     currency: 'USDT',
     live: true,
@@ -71,8 +72,17 @@ export const REFERRAL_RULES: Record<ReferralProgramId, ProgramRules> = {
 
 export const PROGRAM_ORDER: ReferralProgramId[] = ['run', 'garden', 'market', 'card'];
 
-/** The rates in force, per program. */
-export type ReferralRates = Record<ReferralProgramId, readonly number[]>;
+/**
+ * One ALLI RUN commission level, as the server's settings hold it (server/src/custody/settings.ts):
+ * a percent of the purchase, or a fixed USDT amount. Level 1 is the direct sponsor.
+ */
+export type CommissionLevel = { type: 'percent' | 'fixed'; value: string };
+
+/**
+ * The rates in force, per program. ALLI RUN's commission is the settings' levels, which can be a
+ * fixed USDT amount; `runLevels` carries them exactly, and `run` is their percent part in basis points.
+ */
+export type ReferralRates = Record<ReferralProgramId, readonly number[]> & { runLevels?: readonly CommissionLevel[] };
 
 export function defaultRates(): ReferralRates {
   return {
@@ -118,20 +128,57 @@ export function describeRates(ratesBps: readonly number[]): string {
   return parts.join(', ');
 }
 
+const levelText = (l: CommissionLevel) =>
+  l.type === 'percent' ? pct(Number(l.value) * 100) : `${Number(l.value).toLocaleString('en-US', { maximumFractionDigits: 6 })} USDT`;
+
+/** "10% to Gen 1, 1 USDT each to Gen 2–3": ALLI RUN's levels in words, grouping neighbours that pay the same. */
+export function describeLevels(levels: readonly CommissionLevel[]): string {
+  const parts: string[] = [];
+  const same = (a: CommissionLevel, b: CommissionLevel) => a.type === b.type && Number(a.value) === Number(b.value);
+  for (let i = 0; i < levels.length; ) {
+    let j = i;
+    while (j + 1 < levels.length && same(levels[j + 1]!, levels[i]!)) j += 1;
+    const text = levelText(levels[i]!);
+    parts.push(i === j ? `${text} to Gen ${i + 1}` : `${text} each to Gen ${i + 1}–${j + 1}`);
+    i = j + 1;
+  }
+  return parts.join(', ');
+}
+
+const unset = (levels: readonly CommissionLevel[]) => levels.every((l) => Number(l.value) === 0);
+
+/** "10% / 5%", "1 USDT": Gen 1 then the deeper level(s), as the hub prints them. */
+export function formatLevels(levels: readonly CommissionLevel[]): string {
+  const [first, ...rest] = levels;
+  if (!first || unset(levels)) return '—';
+  return [levelText(first), ...new Set(rest.map(levelText))].join(' / ');
+}
+
 /** What pays, then how much, for the program screens. The card's proposal states its own terms. */
-export function triggerText(program: ReferralProgramId, ratesBps: readonly number[]): string {
+export function triggerText(program: ReferralProgramId, ratesBps: readonly number[], runLevels?: readonly CommissionLevel[]): string {
   const rules = REFERRAL_RULES[program];
+  if (program === 'run' && runLevels) {
+    if (runLevels.length === 0 || unset(runLevels)) return `${rules.trigger} Commission rates have not been set yet.`;
+    return `${rules.trigger} ${describeLevels(runLevels)}.`;
+  }
   if (program === 'card' || ratesBps.length === 0) return rules.trigger;
   return `${rules.trigger} ${describeRates(ratesBps)}.`;
 }
 
-/** "20% of their Silver upgrade": the one-line promise on banners and the share sheet. */
-export function youGetText(program: ReferralProgramId, ratesBps: readonly number[]): string {
+/** "20% of every membership they buy": the one-line promise on banners and the share sheet. */
+export function youGetText(program: ReferralProgramId, ratesBps: readonly number[], runLevels?: readonly CommissionLevel[]): string {
+  if (program === 'run' && runLevels) {
+    const level = runLevels[0];
+    if (!level || unset(runLevels)) return '';
+    return level.type === 'percent'
+      ? `${levelText(level)} of every membership they buy`
+      : `${levelText(level)} for every membership they buy`;
+  }
   const first = ratesBps[0];
   if (first === undefined) return '';
   switch (program) {
     case 'run':
-      return `${pct(first)} of their Silver upgrade`;
+      return `${pct(first)} of every membership they buy`;
     case 'garden':
       return `${pct(first)} of their seed purchases`;
     case 'market':

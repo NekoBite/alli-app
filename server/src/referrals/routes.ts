@@ -22,7 +22,8 @@ export async function referralRoutes(app: FastifyInstance): Promise<void> {
     preHandler: requireUser,
     config: { rateLimit: { max: 20, timeWindow: '1 hour' } },
     handler: async (request) => {
-      const { code } = z.object({ code: z.string().regex(/^[A-Za-z]{3}-[A-Za-z0-9]{6}$/) }).parse(request.body);
+      // An invite code (RUN-7KQ2XA) or a username, which invites into ALLI RUN.
+      const { code } = z.object({ code: z.string().regex(/^(?:[A-Za-z]{3}-[A-Za-z0-9]{6}|[A-Za-z0-9_]{3,20})$/) }).parse(request.body);
       return attribute(currentUser(request).id, code);
     },
   });
