@@ -55,7 +55,7 @@ describe('admin back office', () => {
     ['adjust_balances', 'adjust stars', 'POST', `/v1/admin/users/${target}/adjust-stars`, { sparkles: 100, reason: 'goodwill' }],
     ['adjust_balances', 'adjust rounds', 'POST', `/v1/admin/users/${target}/adjust-runs`, { rounds: 1, reason: 'goodwill' }],
     ['change_rates', 'change gold unlock', 'PUT', '/v1/admin/settings/gold-unlock', { required: 3, reason: 'client request' }],
-    ['change_rates', 'change rates', 'PUT', '/v1/admin/rates/run', { ratesBps: [2500, 1000, 1000, 1000], reason: 'test change' }],
+    ['change_rates', 'change rates', 'PUT', '/v1/admin/rates/garden', { ratesBps: [2500, 500, 500], reason: 'test change' }],
   ];
 
   it('allows exactly what the role matrix says, on every route, and nothing else', async () => {
@@ -98,44 +98,50 @@ describe('admin back office', () => {
     assert.equal(log[0].actorEmail, 'mod@x.io');
   });
 
-  describe('rates', () => {
+  describe('rates (Garden, Market, Card)', () => {
+    it('refuses ALLI RUN: its commission levels are part of the settings', async () => {
+      const res = await call('boss', 'PUT', '/v1/admin/rates/run', { ratesBps: [2000], reason: 'old way' });
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.json().code, 'run_rates_in_settings');
+    });
+
     it('applies from now, never back in time, and leaves booked commissions alone', async () => {
       const before = Date.now();
-      const res = await call('boss', 'PUT', '/v1/admin/rates/run', { ratesBps: [3000, 1000, 500, 500], reason: 'promo' });
+      const res = await call('boss', 'PUT', '/v1/admin/rates/garden', { ratesBps: [3000, 1000, 500], reason: 'promo' });
       assert.equal(res.statusCode, 204);
-      assert.deepEqual([...(await ratesAt(pool, 'run', Date.now()))], [3000, 1000, 500, 500]);
-      assert.deepEqual([...(await ratesAt(pool, 'run', before - 1000))], [2000, 1000, 1000, 1000], 'the past is unchanged');
-      const { rows } = await pool.query('SELECT effective_from FROM referral_rates WHERE program = $1 LIMIT 1', ['run']);
+      assert.deepEqual([...(await ratesAt(pool, 'garden', Date.now()))], [3000, 1000, 500]);
+      assert.deepEqual([...(await ratesAt(pool, 'garden', before - 1000))], [2000, 500, 500], 'the past is unchanged');
+      const { rows } = await pool.query('SELECT effective_from FROM referral_rates WHERE program = $1 LIMIT 1', ['garden']);
       assert.ok(rows[0].effective_from.getTime() >= before, 'effective_from comes from the server clock');
     });
 
     it('does not accept an effective date from the client', async () => {
-      const res = await call('boss', 'PUT', '/v1/admin/rates/run', { ratesBps: [2000], reason: 'sneaky', effectiveFrom: 1 });
+      const res = await call('boss', 'PUT', '/v1/admin/rates/garden', { ratesBps: [2000], reason: 'sneaky', effectiveFrom: 1 });
       assert.equal(res.statusCode, 400);
     });
 
     it('refuses rates that pay out more than 100%, and a missing reason', async () => {
-      assert.equal((await call('boss', 'PUT', '/v1/admin/rates/run', { ratesBps: [6000, 6000], reason: 'too much' })).statusCode, 400);
-      assert.equal((await call('boss', 'PUT', '/v1/admin/rates/run', { ratesBps: [2000], reason: '' })).statusCode, 400);
+      assert.equal((await call('boss', 'PUT', '/v1/admin/rates/garden', { ratesBps: [6000, 6000], reason: 'too much' })).statusCode, 400);
+      assert.equal((await call('boss', 'PUT', '/v1/admin/rates/garden', { ratesBps: [2000], reason: '' })).statusCode, 400);
       assert.equal((await pool.query('SELECT 1 FROM referral_rates')).rowCount, 0);
     });
 
     it('refuses a change made against stale rates', async () => {
-      await call('boss', 'PUT', '/v1/admin/rates/run', { ratesBps: [2500, 1000, 1000, 1000], reason: 'first' });
-      const stale = await call('boss', 'PUT', '/v1/admin/rates/run', {
-        ratesBps: [3000, 1000, 1000, 1000], reason: 'second', expectedCurrent: [2000, 1000, 1000, 1000],
+      await call('boss', 'PUT', '/v1/admin/rates/garden', { ratesBps: [2500, 500, 500], reason: 'first' });
+      const stale = await call('boss', 'PUT', '/v1/admin/rates/garden', {
+        ratesBps: [3000, 500, 500], reason: 'second', expectedCurrent: [2000, 500, 500],
       });
       assert.equal(stale.statusCode, 409);
       assert.equal(stale.json().code, 'rates_changed');
     });
 
     it('records who changed what, and why, in the audit log and the history', async () => {
-      await call('boss', 'PUT', '/v1/admin/rates/run', { ratesBps: [2500, 1000, 1000, 1000], reason: 'client request' });
+      await call('boss', 'PUT', '/v1/admin/rates/garden', { ratesBps: [2500, 500, 500], reason: 'client request' });
       const entry = (await call('viewer', 'GET', '/v1/admin/audit')).json().entries[0];
       assert.equal(entry.action, 'rates.change');
-      assert.deepEqual(entry.detail.from, [2000, 1000, 1000, 1000]);
-      assert.deepEqual(entry.detail.to, [2500, 1000, 1000, 1000]);
-      const hist = (await call('viewer', 'GET', '/v1/admin/rates/run/history')).json().history;
+      assert.deepEqual(entry.detail.from, [2000, 500, 500]);
+      assert.deepEqual(entry.detail.to, [2500, 500, 500]);
+      const hist = (await call('viewer', 'GET', '/v1/admin/rates/garden/history')).json().history;
       assert.equal(hist[0].setBy, 'boss@x.io');
       assert.equal(hist[0].note, 'client request');
     });
@@ -143,7 +149,7 @@ describe('admin back office', () => {
     it('writes nothing when the audit fails to commit with it (one transaction)', async () => {
       await pool.query('ALTER TABLE admin_audit RENAME TO admin_audit_x');
       try {
-        const res = await call('boss', 'PUT', '/v1/admin/rates/run', { ratesBps: [2500], reason: 'will fail' });
+        const res = await call('boss', 'PUT', '/v1/admin/rates/garden', { ratesBps: [2500], reason: 'will fail' });
         assert.equal(res.statusCode, 500);
         assert.equal((await pool.query('SELECT 1 FROM referral_rates')).rowCount, 0);
       } finally {

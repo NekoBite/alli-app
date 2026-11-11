@@ -6,6 +6,7 @@ import { env } from '../config/env.ts';
 import { membershipActive } from '../credits/service.ts';
 import { ApiError } from '../lib/errors.ts';
 import { ratesAt } from './rates.ts';
+import { currentSettings } from '../custody/settings.ts';
 import {
   PROGRAM_ORDER,
   REFERRAL_RULES,
@@ -53,33 +54,77 @@ export async function codeFor(db: Queryable, userId: string, program: ReferralPr
   throw new Error('Could not mint a referral code.');
 }
 
+export type Invite = { ownerId: string; program: ReferralProgramId };
+
+const CODE_RE = /^[A-Za-z]{3}-[A-Za-z0-9]{6}$/;
+const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
+
 /**
- * Binds `userId` to the owner of `code`, in that code's program only. First join wins: a later link
- * does not move anyone. Self-referral and cycles are refused.
+ * What an invite points at. Either a program code (RUN-7KQ2XA, GRD-…), or a username: the live
+ * system's invite links are /r/<username>, and a username invites into ALLI RUN.
  */
-export async function attribute(userId: string, rawCode: string): Promise<{ program: ReferralProgramId }> {
-  const code = rawCode.trim().toUpperCase();
-  return transaction(async (db) => {
+export async function resolveInvite(db: Queryable, rawRef: string): Promise<Invite | null> {
+  const ref = String(rawRef ?? '').trim();
+  if (CODE_RE.test(ref)) {
     const { rows } = await db.query<{ user_id: string; program: ReferralProgramId }>(
       'SELECT user_id, program FROM referral_codes WHERE code = $1',
-      [code],
+      [ref.toUpperCase()],
     );
-    const owner = rows[0];
-    if (!owner) throw ApiError.notFound('unknown_code', 'That invite code is not valid.');
-    if (owner.user_id === userId) throw ApiError.badRequest('self_referral', 'You cannot use your own invite code.');
+    return rows[0] ? { ownerId: rows[0].user_id, program: rows[0].program } : null;
+  }
+  if (USERNAME_RE.test(ref)) {
+    const { rows } = await db.query<{ id: string }>(
+      'SELECT id FROM users WHERE lower(username) = lower($1) AND disabled_at IS NULL',
+      [ref],
+    );
+    return rows[0] ? { ownerId: rows[0].id, program: 'run' } : null;
+  }
+  return null;
+}
 
-    // Serialise attributions in this program so two concurrent ones cannot close a cycle.
-    await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`sponsorship:${owner.program}`]);
-    const upline = await uplineOf(db, owner.user_id, owner.program);
-    if (upline.includes(userId)) {
-      throw ApiError.badRequest('referral_cycle', 'That invite would put you above yourself.');
-    }
-    await db.query(
-      `INSERT INTO sponsorships (user_id, program, sponsor_id) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, program) DO NOTHING`,
-      [userId, owner.program, owner.user_id],
+/**
+ * Binds `userId` under `invite.ownerId` in that program only, inside the caller's transaction.
+ * First join wins: a later link does not move anyone. Self-referral and cycles are refused.
+ *
+ * ALLI RUN's sponsor is fixed when the member joins, as in the live system: it can be set at sign-up
+ * or straight after (the app's invite deep link), but never once the member has bought a membership or
+ * extra runs, so nobody can attach a sponsor to collect commission on purchases already made.
+ * Returns true when a sponsor was written.
+ */
+export async function attributeWithin(db: Db, userId: string, invite: Invite): Promise<boolean> {
+  if (invite.ownerId === userId) throw ApiError.badRequest('self_referral', 'You cannot use your own invite code.');
+  // Serialise attributions in this program so two concurrent ones cannot close a cycle.
+  await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`sponsorship:${invite.program}`]);
+  const { rows: existing } = await db.query('SELECT 1 FROM sponsorships WHERE user_id = $1 AND program = $2', [userId, invite.program]);
+  if (existing[0]) return false;
+  const upline = await uplineOf(db, invite.ownerId, invite.program);
+  if (upline.includes(userId)) {
+    throw ApiError.badRequest('referral_cycle', 'That invite would put you above yourself.');
+  }
+  if (invite.program === 'run') {
+    const { rows: bought } = await db.query(
+      `SELECT 1 FROM purchases WHERE user_id = $1 UNION ALL SELECT 1 FROM memberships WHERE user_id = $1 LIMIT 1`,
+      [userId],
     );
-    return { program: owner.program };
+    if (bought[0]) {
+      throw ApiError.conflict('sponsor_fixed', 'Your ALLI RUN sponsor is set when you join, before your first membership.');
+    }
+  }
+  const { rowCount } = await db.query(
+    `INSERT INTO sponsorships (user_id, program, sponsor_id) VALUES ($1, $2, $3)
+     ON CONFLICT (user_id, program) DO NOTHING`,
+    [userId, invite.program, invite.ownerId],
+  );
+  return !!rowCount;
+}
+
+/** POST /v1/referrals/attribute: binds the signed-in member under an invite code or username. */
+export async function attribute(userId: string, rawCode: string): Promise<{ program: ReferralProgramId }> {
+  return transaction(async (db) => {
+    const invite = await resolveInvite(db, rawCode);
+    if (!invite) throw ApiError.notFound('unknown_code', 'That invite code is not valid.');
+    await attributeWithin(db, userId, invite);
+    return { program: invite.program };
   });
 }
 
@@ -97,11 +142,6 @@ export async function uplineOf(db: Queryable, userId: string, program: ReferralP
     [userId, program, MAX_UPLINE],
   );
   return rows.map((r) => r.sponsor_id);
-}
-
-async function shoeTier(db: Queryable, userId: string): Promise<ShoeTier> {
-  const { rows } = await db.query<{ shoe_tier: ShoeTier }>('SELECT shoe_tier FROM users WHERE id = $1', [userId]);
-  return rows[0]?.shoe_tier ?? 'leather';
 }
 
 async function hasGrowingTree(db: Queryable, userId: string, now: number): Promise<boolean> {
@@ -122,11 +162,11 @@ export type Check = { label: string; met: boolean; detail?: string; soft?: boole
 export async function qualification(db: Queryable, userId: string, program: ReferralProgramId, now = Date.now()): Promise<Check[]> {
   switch (program) {
     case 'run': {
-      const tier = await shoeTier(db, userId);
-      return [
-        { label: 'Silver tier or higher', met: tier === 'silver' || tier === 'gold' },
-        { label: 'Membership active', met: await membershipActive(db, userId, now) },
-      ];
+      // The live rule (custody/purchases.ts): with requireActiveMembership on, a sponsor earns only while
+      // their membership is active. Shoe tier plays no part.
+      const { config } = await currentSettings(db);
+      if (!config.requireActiveMembership) return [{ label: 'Every member earns', met: true }];
+      return [{ label: 'Membership active', met: await membershipActive(db, userId, now) }];
     }
     case 'garden':
       return [
@@ -167,6 +207,9 @@ export async function bookCommission(
 ): Promise<void> {
   const rules = REFERRAL_RULES[input.program];
   if (!rules.live) return;
+  // ALLI RUN is paid by its own model (custody/purchases.ts payRunCommissions): levels from the
+  // settings, no roll-up, credited to the USDT balance. Booking it here as well would pay twice.
+  if (input.program === 'run') throw new Error('ALLI RUN commissions are paid by payRunCommissions, not bookCommission.');
   const now = input.now ?? Date.now();
   // The rates in force at the moment the purchase is fulfilled: the same moment qualification is
   // judged. Each row records the rate it was booked at, so a later change never rewrites history.
@@ -197,6 +240,15 @@ export async function bookCommission(
       [input.program, r.beneficiary, input.buyerId, r.generation, input.symbol, r.amount.toString(), r.rolledFrom, input.intentId, input.payableAt ?? now, ratesBps[r.generation - 1] ?? null],
     );
   }
+}
+
+/**
+ * How many generations a program pays, and so how deep its team is shown: the settings' commission
+ * levels for ALLI RUN, the rate set in force for the others.
+ */
+export async function paidDepth(db: Queryable, program: ReferralProgramId, now = Date.now()): Promise<number> {
+  if (program === 'run') return Math.max(1, (await currentSettings(db)).config.commissionLevels.length);
+  return Math.max(1, (await ratesAt(db, program, now)).length);
 }
 
 async function earnings(db: Queryable, userId: string, program: ReferralProgramId | null, now: number) {
@@ -239,7 +291,7 @@ export async function hub(userId: string, now = Date.now()): Promise<ReferralHub
   for (const program of PROGRAM_ORDER) {
     const code = await codeFor(pool, userId, program);
     const { earned } = await earnings(pool, userId, program, now);
-    const team = await teamByGeneration(pool, userId, program, Math.max(1, (await ratesAt(pool, program, now)).length));
+    const team = await teamByGeneration(pool, userId, program, await paidDepth(pool, program, now));
     const status = !REFERRAL_RULES[program].live
       ? ('comingSoon' as const)
       : (await isQualified(pool, userId, program, now))
@@ -263,7 +315,7 @@ export async function programDetail(userId: string, program: ReferralProgramId, 
   const rules = REFERRAL_RULES[program];
   const code = await codeFor(pool, userId, program);
   const e = await earnings(pool, userId, program, now);
-  const gens = Math.max(1, (await ratesAt(pool, program, now)).length);
+  const gens = await paidDepth(pool, program, now);
   const team = await teamByGeneration(pool, userId, program, gens);
   const checks = await qualification(pool, userId, program, now);
   const qualified = rules.live && checks.every((c) => c.met || c.soft);
@@ -301,7 +353,7 @@ export async function programDetail(userId: string, program: ReferralProgramId, 
 
 /** The downline for the tree views (6.6 / 6.6b): masked handles, tiers, who rolls up. */
 export async function downline(userId: string, program: ReferralProgramId, now = Date.now()) {
-  const depth = Math.max(1, (await ratesAt(pool, program, now)).length);
+  const depth = await paidDepth(pool, program, now);
   const { rows } = await pool.query<{
     user_id: string;
     sponsor_id: string;
@@ -335,7 +387,8 @@ export async function downline(userId: string, program: ReferralProgramId, now =
       sponsorId: r.gen === 1 ? null : r.sponsor_id,
       tier: r.shoe_tier,
       qualified,
-      note: qualified ? `joined ${joined}` : 'not qualified · rolls up',
+      // ALLI RUN has no roll-up: an unqualified member's share stays with the platform.
+      note: qualified ? `joined ${joined}` : program === 'run' ? 'membership lapsed · not earning' : 'not qualified · rolls up',
     });
   }
   const total = (await teamByGeneration(pool, userId, program, depth)).reduce((a, b) => a + b, 0);

@@ -63,6 +63,13 @@ export const RequestCodeSchema = z.object({
 export const VerifyCodeSchema = z.object({
   email: z.string().email().max(320),
   code: z.string().regex(/^\d{6}$/),
+  /** The invite this person signed up through: a program code or a username. Used on sign-up only. */
+  ref: z.string().trim().max(64).optional(),
+});
+
+export const PasswordLoginSchema = z.object({
+  email: z.string().email().max(320),
+  password: z.string().max(128),
 });
 
 export const OAuthSchema = z.object({
@@ -70,6 +77,7 @@ export const OAuthSchema = z.object({
   code: z.string().min(1).max(2048),
   codeVerifier: z.string().min(43).max(128),
   redirectUri: z.string().min(1).max(512),
+  ref: z.string().trim().max(64).optional(),
 });
 
 export const WalletSchema = z.object({

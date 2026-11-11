@@ -47,7 +47,16 @@ export default function DownlineScreen() {
   const maxGen = Math.max(1, ...members.map((m) => m.generation));
 
   const detail = (m: DownlineMember) =>
-    Alert.alert(m.handle, `${SHOES[m.tier].name} · Gen ${m.generation}\n${m.note}${m.qualified ? '' : '\n\nNot qualified — their share rolls up to the next qualified member above.'}`);
+    Alert.alert(
+      m.handle,
+      `${SHOES[m.tier].name} · Gen ${m.generation}\n${m.note}${
+        m.qualified
+          ? ''
+          : program === 'run'
+            ? '\n\nMembership lapsed — their share stays with ALLI until they renew.'
+            : '\n\nNot qualified — their share rolls up to the next qualified member above.'
+      }`,
+    );
 
   return (
     <Screen>
@@ -96,7 +105,7 @@ export default function DownlineScreen() {
           </Text>
         </>
       ) : (
-        <OrgChart members={members} onNode={detail} />
+        <OrgChart members={members} onNode={detail} unqualified={program === 'run' ? 'not earning' : 'rolls up'} />
       )}
     </Screen>
   );
@@ -152,7 +161,7 @@ function buildTree(members: DownlineMember[]): Node[] {
 }
 
 /** The org chart: you on top, each generation one row down, elbow connectors, folded branches. */
-function OrgChart({ members, onNode }: { members: DownlineMember[]; onNode: (m: DownlineMember) => void }) {
+function OrgChart({ members, onNode, unqualified }: { members: DownlineMember[]; onNode: (m: DownlineMember) => void; unqualified: string }) {
   const roots = useMemo(() => buildTree(members), [members]);
   const [scale, setScale] = useState(1);
   const user = useAuthStore((s) => s.user);
@@ -172,7 +181,7 @@ function OrgChart({ members, onNode }: { members: DownlineMember[]; onNode: (m: 
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, styles.dashed]} />
           <Text variant="data" color={colors.textFaint}>
-            rolls up
+            {unqualified}
           </Text>
         </View>
       </View>
@@ -198,7 +207,7 @@ function OrgChart({ members, onNode }: { members: DownlineMember[]; onNode: (m: 
                   {user?.displayName ?? 'sponsor'}
                 </Text>
               </Gradient>
-              <Branch nodes={roots} onNode={onNode} />
+              <Branch nodes={roots} onNode={onNode} unqualified={unqualified} />
             </View>
           </View>
         </ScrollView>
@@ -210,7 +219,7 @@ function OrgChart({ members, onNode }: { members: DownlineMember[]; onNode: (m: 
   );
 }
 
-function Branch({ nodes, onNode }: { nodes: Node[]; onNode: (m: DownlineMember) => void }) {
+function Branch({ nodes, onNode, unqualified }: { nodes: Node[]; onNode: (m: DownlineMember) => void; unqualified: string }) {
   const [open, setOpen] = useState(false);
   if (nodes.length === 0) return null;
   const shown = open ? nodes : nodes.slice(0, FOLD);
@@ -229,7 +238,7 @@ function Branch({ nodes, onNode }: { nodes: Node[]; onNode: (m: DownlineMember) 
             <View style={styles.stem} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${n.handle}, ${n.tier}${n.qualified ? '' : ', rolls up'}`}
+              accessibilityLabel={`${n.handle}, ${n.tier}${n.qualified ? '' : `, ${unqualified}`}`}
               onPress={() => onNode(n)}
               style={[styles.node, !n.qualified && styles.unq, { borderColor: n.qualified ? TIER_COLOR[n.tier] : colors.warn }]}
             >
@@ -240,10 +249,10 @@ function Branch({ nodes, onNode }: { nodes: Node[]; onNode: (m: DownlineMember) 
                 </Text>
               </View>
               <Text variant="data" color={n.qualified ? TIER_COLOR[n.tier] : colors.warn} style={styles.small}>
-                {n.qualified ? SHOES[n.tier].name : `${SHOES[n.tier].name} · rolls up`}
+                {n.qualified ? SHOES[n.tier].name : `${SHOES[n.tier].name} · ${unqualified}`}
               </Text>
             </Pressable>
-            <Branch nodes={n.children} onNode={onNode} />
+            <Branch nodes={n.children} onNode={onNode} unqualified={unqualified} />
           </View>
         ))}
         {hidden > 0 ? (

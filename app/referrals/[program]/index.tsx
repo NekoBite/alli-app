@@ -153,12 +153,24 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
         ))}
         {detail.status === 'locked' ? (
           <Text variant="caption" color={colors.warn}>
-            Locked: shares that would reach you go to the next qualified member above until you
-            qualify again.
+            {detail.program === 'run'
+              ? 'Locked: while your membership has lapsed, shares that would reach you stay with ALLI. Renew to earn again.'
+              : 'Locked: shares that would reach you go to the next qualified member above until you qualify again.'}
           </Text>
         ) : null}
       </Card>
 
+      {detail.program === 'run' ? (
+        <Card style={[styles.gap, styles.block]}>
+          <Text variant="label" color={colors.accent}>
+            How ALLI RUN pays
+          </Text>
+          <Text variant="caption" color={colors.textDim}>
+            Each generation’s share goes straight to that sponsor’s USDT balance. A sponsor whose membership has
+            lapsed earns nothing on it, and their share is not passed further up: it stays with ALLI.
+          </Text>
+        </Card>
+      ) : (
       <Card style={[styles.gap, styles.block]}>
         <View style={styles.rowBetween}>
           <Text variant="label" color={colors.accent}>
@@ -177,6 +189,7 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
           treasury for project revenue or supply burn.
         </Text>
       </Card>
+      )}
 
       {detail.milestone ? (
         <Card style={[styles.gap, styles.block]}>

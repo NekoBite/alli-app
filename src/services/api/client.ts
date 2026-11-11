@@ -13,8 +13,10 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  /** Sent as Idempotency-Key: a retried purchase or withdrawal happens once. */
+  idempotencyKey?: string;
   /** Skip the Authorization header (sign-in, public catalogue). */
   anonymous?: boolean;
   signal?: AbortSignal;
@@ -25,10 +27,11 @@ type RequestOptions = {
  * and the base URL are defined once.
  */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, anonymous, signal } = options;
+  const { method = 'GET', body, anonymous, signal, idempotencyKey } = options;
 
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
 
   if (!anonymous) {
     const token = await secure.get(SECURE_KEYS.session);

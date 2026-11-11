@@ -35,6 +35,7 @@ const FONT_ASSETS = {
 export default function RootLayout() {
   const status = useAuthStore((state) => state.status);
   const isNewAccount = useAuthStore((state) => state.isNewAccount);
+  const needsPassword = useAuthStore((state) => state.needsPassword);
   const restore = useAuthStore((state) => state.restore);
   const settingsReady = useSettingsStore((state) => state.ready);
   const themePreference = useSettingsStore((state) => state.themePreference);
@@ -87,6 +88,10 @@ export default function RootLayout() {
           {/* 1.3 — shown once, straight after the sign-in that created the account. */}
           <Stack.Screen name="onboarding/wallet" options={{ gestureEnabled: false }} />
         </Stack.Protected>
+        <Stack.Protected guard={signedIn && !isNewAccount && needsPassword}>
+          {/* After a code sign-in for an account with no password: choose one (or "Later"). */}
+          <Stack.Screen name="account/set-password" options={{ gestureEnabled: false }} />
+        </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="run/active" options={{ gestureEnabled: false }} />
@@ -112,6 +117,9 @@ export default function RootLayout() {
           <Stack.Screen name="referrals/share" />
           <Stack.Screen name="account/index" />
           <Stack.Screen name="account/appearance" />
+          <Stack.Screen name="account/balance" />
+          <Stack.Screen name="account/username" />
+          <Stack.Screen name="account/password" />
           <Stack.Screen name="achievements" />
         </Stack.Protected>
         {/* Invite links work signed in or out; the screen redirects either way. Declared last so

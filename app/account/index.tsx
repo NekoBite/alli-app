@@ -49,6 +49,11 @@ export default function AccountScreen() {
 
   const groups: Link[][] = [
     [
+      { icon: 'dollar', label: 'USDT balance', href: '/account/balance' },
+      { icon: 'profile', label: 'Username', href: '/account/username', value: user?.username ?? 'Choose' },
+      { icon: 'password', label: 'Password', href: '/account/password', value: user?.hasPassword ? 'Set' : 'Not set' },
+    ],
+    [
       { icon: 'report', label: 'Report', href: '/run/report' },
       { icon: 'history', label: 'History', href: '/run/history' },
     ],
@@ -69,8 +74,13 @@ export default function AccountScreen() {
           <Avatar initials={initialsFor(user)} size={56} />
           <View style={styles.flex}>
             <Text variant="heading" numberOfLines={1}>
-              {user?.displayName ?? 'ALLI runner'}
+              {user?.displayName ?? user?.username ?? 'ALLI runner'}
             </Text>
+            {user?.username ? (
+              <Text variant="captionStrong" color={colors.textDim} numberOfLines={1}>
+                @{user.username}
+              </Text>
+            ) : null}
             {user?.email ? (
               <Text variant="caption" color={colors.textDim} numberOfLines={1} style={styles.email}>
                 {user.email}

@@ -118,10 +118,18 @@ export async function setRole(actor: Actor, id: string, role: AdminRole | null):
     if (!rows[0]) throw ApiError.notFound('user_not_found', 'No such account.');
     const before = rows[0].admin_role;
     if (before === 'super' && role !== 'super') {
-      const { rows: n } = await db.query<{ n: string }>(`SELECT count(*) AS n FROM users WHERE admin_role = 'super'`);
-      if (Number(n[0]!.n) <= 1) throw ApiError.conflict('last_super_admin', 'There must always be at least one super admin.');
+      // Another super admin who can still sign in must remain.
+      const { rows: n } = await db.query<{ n: string }>(
+        `SELECT count(*) AS n FROM users WHERE admin_role = 'super' AND disabled_at IS NULL AND id <> $1`,
+        [id],
+      );
+      if (Number(n[0]!.n) < 1) throw ApiError.conflict('last_super_admin', 'There must always be at least one super admin.');
     }
-    await db.query('UPDATE users SET admin_role = $2 WHERE id = $1', [id, role]);
+    // Individual grants belong to the admin role only; they do not survive a change of role.
+    await db.query(
+      `UPDATE users SET admin_role = $2, admin_permissions = CASE WHEN $2::text = 'admin' THEN admin_permissions ELSE '[]'::jsonb END WHERE id = $1`,
+      [id, role],
+    );
     await audit(db, actor, 'account.set_role', id, { from: before, to: role });
   });
 }

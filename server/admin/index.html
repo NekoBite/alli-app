@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ALLI Back Office</title>
+<!--
+  The ALLI back office: one file, no build step, served by the API at /admin/ (server/src/app.ts).
+  Ported from the live ALLI Run back office (ALLIAPP-Current, public/admin/index.html) onto this
+  server's API: staff sign in with an emailed code and the page holds the session token for the tab.
+  Colours are the variables just below; each page is one function listed in PAGES.
+-->
+<style>
+  :root {
+    --bg: #0B0E14; --side: #0E121A; --panel: #131824; --panel-2: #171D2B; --line: #232B3B;
+    --text: #E8ECF3; --muted: #8B95A7; --accent: #22C55E; --accent-hot: #4ADE80; --accent-soft: rgba(34,197,94,.14);
+    --green: #3FCB7E; --green-soft: rgba(63,203,126,.12); --red: #FF5C5C; --red-soft: rgba(255,92,92,.10);
+    --amber: #F2B441; --amber-soft: rgba(242,180,65,.12);
+    --radius: 12px; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent-hot); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  input, select, textarea { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 8px 14px; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #04120a; font-weight: 600; }
+  button.primary:hover { background: var(--accent-hot); }
+  button.danger { color: var(--red); }
+  button.link { background: none; border: 0; padding: 0; color: var(--accent-hot); }
+  button:disabled { opacity: .5; cursor: default; }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  [hidden] { display: none !important; }
+  .shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  aside { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+  .brand { padding: 20px; font-weight: 800; letter-spacing: .04em; }
+  .brand span { color: var(--accent); } .brand small { display: block; font-weight: 500; color: var(--muted); letter-spacing: .1em; font-size: 10px; }
+  nav { flex: 1; overflow-y: auto; padding: 0 12px; }
+  nav h6 { margin: 16px 8px 6px; font-size: 10px; letter-spacing: .12em; color: var(--muted); font-weight: 600; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; margin-bottom: 2px; border: 1px solid transparent; }
+  nav a:hover { background: var(--panel); }
+  nav a.on { background: var(--accent-soft); border-color: rgba(34,197,94,.35); color: var(--accent-hot); }
+  nav a .badge { margin-left: auto; background: var(--amber); color: #000; border-radius: 99px; font-size: 11px; padding: 0 7px; font-weight: 700; }
+  .me { border-top: 1px solid var(--line); padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  .me .who { flex: 1; min-width: 0; } .me .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .me .who small { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+  main { padding: 28px 32px 60px; min-width: 0; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .head h1 { margin: 0; font-size: 24px; } .head p { margin: 2px 0 0; color: var(--muted); }
+  .grid { display: grid; gap: 14px; } .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .card h3 { margin: 0 0 12px; font-size: 14px; }
+  .stat .label { color: var(--muted); font-size: 13px; } .stat .value { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; } .stat .sub { color: var(--muted); font-size: 12px; }
+  .stat.good { border-color: rgba(63,203,126,.35); background: linear-gradient(var(--green-soft), transparent); } .stat.good .value { color: var(--green); }
+  .stat.bad { border-color: rgba(255,92,92,.35); background: linear-gradient(var(--red-soft), transparent); } .stat.bad .value { color: var(--red); }
+  .section-title { margin: 26px 0 12px; font-size: 15px; display: flex; gap: 10px; align-items: baseline; } .section-title small { color: var(--muted); font-weight: 400; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
+  .table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; } tbody tr:hover { background: var(--panel-2); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.mono, .mono { font-family: var(--mono); font-size: 12px; }
+  .clickable { cursor: pointer; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+  .p-green { background: var(--green-soft); color: var(--green); } .p-amber { background: var(--amber-soft); color: var(--amber); }
+  .p-red { background: var(--red-soft); color: var(--red); } .p-grey { background: var(--panel-2); color: var(--muted); } .p-accent { background: var(--accent-soft); color: var(--accent-hot); }
+  .empty { padding: 28px; text-align: center; color: var(--muted); }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 12px 0; color: var(--muted); }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 2px; flex-wrap: wrap; }
+  .seg button { border: 0; background: none; padding: 5px 12px; } .seg button.on { background: var(--accent); color: #04120a; border-radius: 6px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 6px 16px; } .kv dt { color: var(--muted); } .kv dd { margin: 0; word-break: break-all; }
+  .note { color: var(--muted); font-size: 12px; } .warn { color: var(--amber); } .error { color: var(--red); }
+  .toggle { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .switch { position: relative; width: 44px; height: 24px; flex: none; } .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 99px; transition: .15s; cursor: pointer; }
+  .switch span::after { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .15s; }
+  .switch input:checked + span { background: var(--accent); } .switch input:checked + span::after { transform: translateX(20px); }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding-top: 8px; }
+  .bars div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+  .bars div:hover::after { content: attr(data-tip); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #000; padding: 4px 8px; border-radius: 6px; white-space: nowrap; font-size: 11px; z-index: 2; }
+  .perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .perm-grid input { flex: none; }
+  .perm-grid label { display: flex; gap: 8px; align-items: center; background: var(--panel-2); border: 1px solid var(--line); padding: 8px 10px; border-radius: 8px; }
+  .levels .lvl { display: grid; grid-template-columns: 70px 130px 1fr 110px 40px; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .drawer-bg, .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 20; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100vw); background: var(--bg); border-left: 1px solid var(--line); z-index: 21; overflow-y: auto; padding: 24px; }
+  .modal { position: fixed; z-index: 31; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .modal-bg { z-index: 30; } .modal h3 { margin-top: 0; } .modal .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  #toasts { position: fixed; bottom: 20px; right: 20px; z-index: 40; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  .toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--green); padding: 12px 16px; border-radius: 8px; max-width: 420px; }
+  .toast.err { border-left-color: var(--red); }
+  .auth { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+  .auth .card { width: min(400px, 100%); padding: 28px; } .auth h2 { margin: 0 0 4px; } .auth form { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+  @media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 820px) {
+    .shell { grid-template-columns: 1fr; } aside { position: static; height: auto; } nav { display: flex; flex-wrap: wrap; gap: 4px; } nav h6 { width: 100%; }
+    main { padding: 20px 16px; } .g3, .g2 { grid-template-columns: 1fr; } .kv { grid-template-columns: 1fr; } .levels .lvl { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="overlay"></div>
+<div id="toasts"></div>
+<script>
+'use strict';
+// ============================== helpers ==============================
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Referral rank from team size: the same ladder as the app (src/features/referrals/rank.ts). Keep the two in step.
+const RANK_THRESHOLDS = [0, 1, 3, 5, 10, 25, 50, 100, 250, 500];
+const rankOf = (size) => { let l = 1; for (let i = 1; i < RANK_THRESHOLDS.length; i++) if (size >= RANK_THRESHOLDS[i]) l = i + 1; return l; };
+const num = (n, d = 2) => Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: d });
+const usdt = (n) => `${num(n, 2)}`;
+const dt = (s) => (s ? new Date(s).toLocaleString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
+const day = (s) => (s ? new Date(s).toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' }) : '—');
+const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '—');
+const isoDay = (d) => d.toISOString().slice(0, 10);
+const BSCSCAN = 'https://bscscan.com';
+const txLink = (h) => (h ? `<a class="mono" href="${BSCSCAN}/tx/${esc(h)}" target="_blank" rel="noopener">${esc(short(h))}</a>` : '—');
+const addrLink = (a) => (a ? `<a class="mono" href="${BSCSCAN}/address/${esc(a)}" target="_blank" rel="noopener">${esc(a)}</a>` : '—');
+
+// The session token lives for this tab only (sessionStorage), never in a cookie the member app could share.
+const TOKEN_KEY = 'alli.admin.session';
+const token = { get: () => sessionStorage.getItem(TOKEN_KEY), set: (t) => sessionStorage.setItem(TOKEN_KEY, t), clear: () => sessionStorage.removeItem(TOKEN_KEY) };
+
+async function api(path, opts = {}) {
+  const headers = {};
+  if (opts.body) headers['content-type'] = 'application/json';
+  const t = token.get();
+  if (t) headers.authorization = `Bearer ${t}`;
+  const res = await fetch(`/v1${path}`, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if (res.status === 204) return null;
+  const isCsv = (res.headers.get('content-type') || '').includes('text/csv');
+  const data = isCsv ? await res.text() : await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (!opts.quiet && res.status === 401) { token.clear(); state.me = null; route(); }
+    throw Object.assign(new Error(data.message || `Request failed (${res.status})`), { status: res.status, data });
+  }
+  return data;
+}
+
+function toast(msg, isErr = false) {
+  const el = document.createElement('div');
+  el.className = `toast${isErr ? ' err' : ''}`; el.textContent = msg;
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), isErr ? 6000 : 3000);
+}
+const fail = (err) => toast(err.message || String(err), true);
+
+/** Small modal form. fields: [{ name, label, type, placeholder, value, options }] → resolves values or null. */
+function modal({ title, text = '', fields = [], confirm = 'Confirm' }) {
+  return new Promise((resolve) => {
+    const ov = $('#overlay');
+    ov.innerHTML = `<div class="modal-bg"></div><form class="modal">
+      <h3>${esc(title)}</h3>${text ? `<p class="note" style="font-size:13px">${text}</p>` : ''}
+      ${fields.map((f) => `<label class="field" style="margin-top:10px">${esc(f.label)}
+        ${f.type === 'textarea' ? `<textarea name="${f.name}" rows="3" placeholder="${esc(f.placeholder || '')}">${esc(f.value || '')}</textarea>`
+          : f.type === 'select' ? `<select name="${f.name}">${f.options.map((o) => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select>`
+          : `<input name="${f.name}" type="${f.type || 'text'}" placeholder="${esc(f.placeholder || '')}" value="${esc(f.value || '')}">`}
+      </label>`).join('')}
+      <div class="actions"><button type="button" data-x>Cancel</button><button class="primary">${esc(confirm)}</button></div>
+    </form>`;
+    const close = (v) => { ov.innerHTML = ''; resolve(v); };
+    $('.modal-bg', ov).onclick = () => close(null);
+    $('[data-x]', ov).onclick = () => close(null);
+    $('.modal', ov).onsubmit = (e) => { e.preventDefault(); close(Object.fromEntries(new FormData(e.target))); };
+    const first = $('input, textarea, select', ov); if (first) first.focus();
+  });
+}
+
+function pager(p, onGo) {
+  const pages = Math.max(1, Math.ceil(p.total / p.pageSize));
+  const div = document.createElement('div'); div.className = 'pager';
+  div.innerHTML = `<span>${num(p.total, 0)} total · page ${p.page} of ${pages}</span>
+    <button ${p.page <= 1 ? 'disabled' : ''} data-p="${p.page - 1}">Previous</button>
+    <button ${p.page >= pages ? 'disabled' : ''} data-p="${p.page + 1}">Next</button>`;
+  div.onclick = (e) => { const n = e.target.dataset?.p; if (n) onGo(Number(n)); };
+  return div;
+}
+
+function pill(status) {
+  const map = {
+    active: 'p-green', sent: 'p-green', applied: 'p-green', credited: 'p-green', inactive: 'p-grey', cancelled: 'p-grey',
+    pending_review: 'p-amber', approved: 'p-amber', sending: 'p-amber', pending: 'p-amber', treasury: 'p-amber',
+    rejected: 'p-red', failed: 'p-red', suspended: 'p-red', super: 'p-accent', admin: 'p-grey', readonly: 'p-grey',
+  };
+  return `<span class="pill ${map[status] || 'p-grey'}">${esc(String(status).replace('_', ' '))}</span>`;
+}
+const memberStatus = (m) => (m.suspendedAt ? 'suspended' : m.membershipExpiresAt && new Date(m.membershipExpiresAt) > new Date() ? 'active' : 'inactive');
+
+// ============================== state & routing ==============================
+const state = { me: null };
+const can = (p) => !!state.me && state.me.permissions.includes(p);
+const isSuper = () => state.me?.role === 'super';
+
+const PAGES = [
+  { group: 'Overview' },
+  { id: 'dashboard', label: 'Dashboard', icon: '◧', allow: () => can('view_finance'), render: pageDashboard },
+  { group: 'Operations' },
+  { id: 'members', label: 'Members', icon: '◉', allow: () => can('view'), render: pageMembers },
+  { id: 'withdrawals', label: 'Withdrawals', icon: '⇪', allow: () => can('process_withdrawals') || can('view_finance'), render: pageWithdrawals },
+  { id: 'commissions', label: 'Commissions', icon: '⑂', allow: () => can('view_finance'), render: pageCommissions },
+  { id: 'audit', label: 'Admin Logs', icon: '☰', allow: () => can('view'), render: pageAudit },
+  { group: 'Configuration' },
+  { id: 'commission-config', label: 'ALLI RUN Commission', icon: '%', allow: () => can('view'), render: pageCommissionConfig },
+  { id: 'programs', label: 'Garden · Market · Card', icon: '⑃', allow: () => can('view'), render: pagePrograms },
+  { id: 'settings', label: 'Settings', icon: '⚙', allow: () => can('view'), render: pageSettings },
+  { id: 'wallet', label: 'Wallet & Treasury', icon: '◈', allow: () => can('view_wallet'), render: pageWallet },
+  { id: 'staff', label: 'Staff & Roles', icon: '⛨', allow: () => can('manage_accounts'), render: pageStaff },
+];
+
+async function route() {
+  const app = $('#app');
+  if (!state.me && token.get()) {
+    try { state.me = await api('/admin/me', { quiet: true }); } catch { state.me = null; token.clear(); }
+  }
+  if (!state.me) return renderAuth(app);
+
+  const allowed = PAGES.filter((p) => p.id && p.allow());
+  const want = location.hash.replace(/^#\/?/, '').split('?')[0];
+  const page = allowed.find((p) => p.id === want) || allowed[0];
+  if (!page) { app.innerHTML = '<div class="auth"><div class="card">Your account has no back-office permissions yet. Ask a super admin.</div></div>'; return; }
+  if (want !== page.id) history.replaceState(null, '', `#/${page.id}`);
+
+  app.innerHTML = `<div class="shell">
+    <aside>
+      <div class="brand">ALLI <span>BACK OFFICE</span><small>ALLI RUN · GARDEN · MARKET</small></div>
+      <nav>${PAGES.map((p) => (p.group ? `<h6>${p.group.toUpperCase()}</h6>`
+        : p.allow() ? `<a href="#/${p.id}" class="${p.id === page.id ? 'on' : ''}"><span>${p.icon}</span>${p.label}${p.id === 'withdrawals' ? '<span class="badge" id="w-badge" hidden></span>' : ''}</a>` : '')).join('')}</nav>
+      <div class="me"><div class="who"><b>${esc(state.me.email)}</b><small>${esc(state.me.role)}</small></div>
+        <button class="link" id="logout" title="Sign out">Sign out</button></div>
+    </aside>
+    <main id="main"><div id="page"></div></main>
+  </div>`;
+  $('#logout').onclick = async () => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); token.clear(); state.me = null; location.hash = ''; route(); };
+  if (can('process_withdrawals') || can('view_finance')) {
+    api('/admin/withdrawals?status=pending_review').then((r) => { const b = $('#w-badge'); if (b && r.total) { b.hidden = false; b.textContent = r.total; } }).catch(() => {});
+  }
+  try { await page.render($('#page')); } catch (err) { $('#main').innerHTML = `<div class="card error">${esc(err.message)}</div>`; }
+}
+window.addEventListener('hashchange', route);
+
+function header(title, sub, actions = '') {
+  return `<div class="head"><div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div><div class="row">${actions}</div></div>`;
+}
+
+// ============================== sign-in ==============================
+function renderAuth(app) {
+  let email = '';
+  app.innerHTML = `<div class="auth"><div class="card">
+    <h2>ALLI <span style="color:var(--accent)">Back Office</span></h2>
+    <p class="note">Staff sign-in. Staff have no passwords: a code is emailed each time.</p>
+    <form id="f-email"><label class="field">Staff email<input id="a-email" type="email" autocomplete="email" required></label><button class="primary">Send sign-in code</button></form>
+    <form id="f-code" hidden><label class="field">6-digit code sent to <b id="a-to"></b><input id="a-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label><button class="primary">Continue</button></form>
+    <p class="error" id="a-err"></p>
+  </div></div>`;
+  const err = (m) => { $('#a-err').textContent = m || ''; };
+  $('#f-email').onsubmit = async (e) => {
+    e.preventDefault(); err();
+    email = $('#a-email').value.trim();
+    try { await api('/auth/request-code', { method: 'POST', body: { email }, quiet: true }); $('#a-to').textContent = email; $('#f-email').hidden = true; $('#f-code').hidden = false; $('#a-code').focus(); }
+    catch (x) { err(x.message); }
+  };
+  $('#f-code').onsubmit = async (e) => {
+    e.preventDefault(); err();
+    try {
+      const s = await api('/auth/verify-code', { method: 'POST', body: { email, code: $('#a-code').value.trim() }, quiet: true });
+      token.set(s.token);
+      state.me = await api('/admin/me', { quiet: true }).catch((x) => { token.clear(); throw new Error(x.status === 403 ? 'This account does not have back-office access.' : x.message); });
+      route();
+    } catch (x) { err(x.message); }
+  };
+}
+
+// ============================== Dashboard ==============================
+async function pageDashboard(el) {
+  const today = new Date();
+  let range = { days: 30 };
+  const draw = async () => {
+    const to = range.to || isoDay(today);
+    const from = range.from || isoDay(new Date(today.getTime() - (range.days - 1) * 86400000));
+    const d = await api(`/admin/dashboard?from=${from}&to=${to}`);
+    const t = d.totals, p = d.period, pay = d.payout || {};
+    const net = Number(p.net);
+    const max = Math.max(1, ...d.daily.map((x) => Number(x.revenue)));
+    el.innerHTML = header('Dashboard', 'Platform overview & financials', `
+      <div class="seg">${[7, 30, 90].map((n) => `<button data-days="${n}" class="${!range.from && range.days === n ? 'on' : ''}">${n}D</button>`).join('')}</div>
+      <input type="date" id="d-from" value="${from}"> → <input type="date" id="d-to" value="${to}">`) + `
+      <div class="grid g4">
+        <div class="card stat"><div class="label">Total members</div><div class="value">${num(t.members, 0)}</div><div class="sub">${num(t.suspended, 0)} suspended</div></div>
+        <div class="card stat"><div class="label">Active memberships</div><div class="value">${num(t.activeMembers, 0)}</div><div class="sub">${t.members ? num((t.activeMembers / t.members) * 100, 1) : 0}% of members</div></div>
+        <div class="card stat"><div class="label">Pending withdrawals</div><div class="value">${num(t.pendingWithdrawals, 0)}</div><div class="sub">${usdt(t.pendingWithdrawalsAmount)} USDT awaiting review</div></div>
+        <div class="card stat"><div class="label">Member balances</div><div class="value">${usdt(t.memberBalances)}</div><div class="sub">USDT owed to members</div></div>
+      </div>
+      <div class="section-title">Financials <small>${esc(d.range.from)} → ${esc(d.range.to)} · ALLI-paid sales counted at their USDT list price</small></div>
+      <div class="grid g4">
+        <div class="card stat good"><div class="label">Revenue (USDT)</div><div class="value">${usdt(p.revenue)}</div><div class="sub">memberships ${usdt(p.membershipRevenue)} · extra runs ${usdt(p.extraRunRevenue)} · fees ${usdt(p.withdrawalFees)}</div></div>
+        <div class="card stat ${Number(p.commissions) > 0 ? 'bad' : ''}"><div class="label">ALLI RUN commission paid (USDT)</div><div class="value">${usdt(p.commissions)}</div><div class="sub">${num(p.commissionPayouts, 0)} payouts</div></div>
+        <div class="card stat ${net >= 0 ? 'good' : 'bad'}"><div class="label">Net (USDT)</div><div class="value">${usdt(p.net)}</div><div class="sub">revenue − commissions</div></div>
+        <div class="card stat"><div class="label">Deposits (USDT)</div><div class="value">${usdt(p.deposits)}</div><div class="sub">${num(p.depositCount, 0)} deposits</div></div>
+      </div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card"><h3>Revenue per day</h3>${d.daily.length ? `<div class="bars">${d.daily.map((x) => `<div style="height:${(Number(x.revenue) / max) * 100}%" data-tip="${esc(x.day)}: ${usdt(x.revenue)} USDT · ${x.memberships} memberships · ${x.extraRuns} extra runs"></div>`).join('')}</div>` : '<div class="empty">No sales in this period</div>'}</div>
+        <div class="card"><h3>Activity</h3><div class="grid g4">
+          <div class="stat"><div class="value">${num(p.newMembers, 0)}</div><div class="sub">new members</div></div>
+          <div class="stat"><div class="value">${num(p.memberships, 0)}</div><div class="sub">memberships sold</div></div>
+          <div class="stat"><div class="value">${num(p.extraRunsSold, 0)}</div><div class="sub">extra runs sold</div></div>
+          <div class="stat"><div class="value">${usdt(p.withdrawalsPaid)}</div><div class="sub">USDT paid out (${num(p.withdrawalsPaidCount, 0)})</div></div>
+        </div></div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Payout wallet (now)</h3>${pay.address ? `<div class="grid g4">
+        <div class="stat"><div class="label">BNB (gas)</div><div class="value">${num(pay.bnb, 4)}</div></div>
+        <div class="stat"><div class="label">USDT float</div><div class="value">${usdt(pay.usdt)}</div></div>
+        <div class="stat"><div class="label">Worker</div><div class="sub" style="font-size:13px;color:var(--text)">${esc(pay.message)}</div><div class="sub">${dt(pay.at)}</div></div>
+        <div class="stat"><div class="label">Treasury</div><div class="mono" style="margin-top:6px">${d.treasury ? esc(short(d.treasury.address)) : '<span class="warn">not set</span>'}</div></div>
+      </div>` : '<p class="note">The payout worker has not reported yet. Start it on the server (server/README.md) and its balances appear here.</p>'}</div>`;
+    el.querySelectorAll('[data-days]').forEach((b) => b.onclick = () => { range = { days: Number(b.dataset.days) }; draw().catch(fail); });
+    $('#d-from', el).onchange = $('#d-to', el).onchange = () => { range = { from: $('#d-from', el).value, to: $('#d-to', el).value }; draw().catch(fail); };
+  };
+  await draw();
+}
+
+// ============================== Members ==============================
+async function pageMembers(el) {
+  const f = { q: '', status: '', from: '', to: '', page: 1 };
+  el.innerHTML = header('Members', 'Search, inspect and manage member accounts') + `
+    <form class="filters" id="mf">
+      <label class="field" style="flex:1;min-width:220px">Search<input name="q" placeholder="email, username or deposit address"></label>
+      <label class="field">Status<select name="status"><option value="">All</option><option value="active">Active membership</option><option value="inactive">No active membership</option><option value="suspended">Suspended</option></select></label>
+      <label class="field">Registered from<input type="date" name="from"></label>
+      <label class="field">Registered to<input type="date" name="to"></label>
+      <button class="primary">Search</button><button type="reset">Reset</button>
+    </form><div id="mt"></div>`;
+  const draw = async () => {
+    const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
+    const r = await api(`/admin/members?${qs}`);
+    const wrap = $('#mt', el);
+    wrap.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Email</th><th>Username</th><th>Sponsor</th><th>Status</th><th>Membership until</th><th class="num">Run credits</th><th class="num">Directs</th><th class="num">Balance (USDT)</th><th>Registered</th></tr></thead><tbody>
+      ${r.rows.map((m) => `<tr class="clickable" data-id="${esc(m.id)}"><td class="mono">${esc(m.email || '—')}</td><td>${esc(m.username || '—')}</td><td>${esc(m.sponsor || '—')}</td>
+        <td>${pill(memberStatus(m))}</td><td>${day(m.membershipExpiresAt)}</td><td class="num">${m.runCredits}</td><td class="num">${m.directs}</td>
+        <td class="num">${usdt(m.balance)}</td><td>${day(m.createdAt)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">No members match</td></tr>'}
+    </tbody></table></div>`;
+    wrap.appendChild(pager(r, (p) => { f.page = p; draw().catch(fail); }));
+    wrap.querySelectorAll('tr[data-id]').forEach((tr) => tr.onclick = () => memberDrawer(tr.dataset.id, draw));
+  };
+  $('#mf', el).onsubmit = (e) => { e.preventDefault(); Object.assign(f, Object.fromEntries(new FormData(e.target)), { page: 1 }); draw().catch(fail); };
+  $('#mf', el).onreset = () => { setTimeout(() => { Object.assign(f, { q: '', status: '', from: '', to: '', page: 1 }); draw().catch(fail); }); };
+  await draw();
+}
+
+async function memberDrawer(id, refresh) {
+  const ov = $('#overlay');
+  const d = await api(`/admin/members/${id}`).catch(fail);
+  if (!d) return;
+  const m = d.member, st = memberStatus(m);
+  const KIND = { deposit: 'Deposit', membership_purchase: 'Membership', extra_runs_purchase: 'Extra runs', commission: 'Commission', withdrawal: 'Withdrawal', withdrawal_reversal: 'Withdrawal refunded', adjustment: 'Adjustment' };
+  const team = d.generations.reduce((n, g) => n + Number(g.members), 0);
+  ov.innerHTML = `<div class="drawer-bg"></div><div class="drawer">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(m.username || m.email || m.id)}</h2><button data-close>Close</button></div>
+    <p>${pill(st)} ${m.role ? pill(m.role) : ''} <span class="pill p-grey">${esc(m.shoeTier)} shoe</span></p>
+    ${m.suspendedAt ? `<p class="error">Suspended ${dt(m.suspendedAt)}: ${esc(m.suspendedReason)}</p>` : ''}
+    <div class="grid g4" style="margin:14px 0">
+      <div class="card stat"><div class="label">Balance</div><div class="value">${usdt(m.balance)}</div></div>
+      <div class="card stat"><div class="label">Deposited</div><div class="value">${usdt(d.totals.deposited)}</div></div>
+      <div class="card stat"><div class="label">ALLI RUN commission</div><div class="value">${usdt(d.totals.commissionsEarned)}</div></div>
+      <div class="card stat"><div class="label">Withdrawn</div><div class="value">${usdt(d.totals.withdrawn)}</div></div>
+    </div>
+    <div class="card"><dl class="kv">
+      <dt>Email</dt><dd class="mono">${esc(m.email || '—')}</dd><dt>Username</dt><dd>${esc(m.username || '— (not chosen yet)')}</dd>
+      <dt>Membership until</dt><dd>${dt(m.membershipExpiresAt)} · ${d.totals.memberships} purchased · ${d.totals.extraRunsBought} extra runs bought</dd><dt>Run credits</dt><dd>${m.runCredits}</dd>
+      <dt>Deposit address</dt><dd>${addrLink(m.depositAddress)}</dd><dt>Wallet</dt><dd>${addrLink(m.walletAddress)}</dd><dt>Registered</dt><dd>${dt(m.createdAt)}</dd>
+      <dt>ALLI RUN upline</dt><dd>${d.upline.length ? d.upline.map((u) => `Gen ${u.generation}: ${esc(u.username || u.email || '(no username)')}`).join(' · ') : '— (no sponsor)'}</dd>
+      <dt>ALLI RUN downline</dt><dd>${d.generations.length ? d.generations.map((g) => `Gen ${g.generation}: ${g.members}`).join(' · ') : 'none'}</dd>
+      <dt>Rank</dt><dd>Level ${rankOf(team)} / ${RANK_THRESHOLDS.length} · team of ${team}</dd>
+    </dl></div>
+    <div class="row" style="margin:14px 0">
+      ${can('manage_members') ? (m.suspendedAt ? '<button data-restore>Restore account</button>' : '<button class="danger" data-suspend>Suspend account</button>') : ''}
+      ${can('adjust_balances') ? '<button data-adjust>Adjust USDT balance</button>' : ''}
+    </div>
+    <div class="section-title">USDT ledger <small>last 100 entries</small></div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th></tr></thead><tbody>
+      ${d.ledger.map((l) => `<tr><td>${dt(l.createdAt)}</td><td>${esc(KIND[l.kind] || l.kind)}</td><td class="num" style="color:${Number(l.amount) < 0 ? 'var(--red)' : 'var(--green)'}">${Number(l.amount) > 0 ? '+' : ''}${usdt(l.amount)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No transactions</td></tr>'}
+    </tbody></table></div>
+    <div class="section-title">Withdrawals</div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>To</th><th class="num">Net</th><th>Status</th><th>Tx</th></tr></thead><tbody>
+      ${d.withdrawals.map((w) => `<tr><td>${dt(w.createdAt)}</td><td class="mono">${esc(short(w.toAddress))}</td><td class="num">${usdt(w.netAmount)}</td><td>${pill(w.status)}</td><td>${txLink(w.txHash)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">None</td></tr>'}
+    </tbody></table></div>
+  </div>`;
+  const close = () => { ov.innerHTML = ''; };
+  $('.drawer-bg', ov).onclick = close; $('[data-close]', ov).onclick = close;
+  const reopen = async () => { await refresh?.(); memberDrawer(id, refresh); };
+  const sus = $('[data-suspend]', ov), res = $('[data-restore]', ov), adj = $('[data-adjust]', ov);
+  if (sus) sus.onclick = async () => {
+    const v = await modal({ title: 'Suspend account', text: 'They are signed out everywhere and cannot sign in, buy or withdraw until restored.', fields: [{ name: 'reason', label: 'Reason (kept in the audit log)', type: 'textarea' }], confirm: 'Suspend' });
+    if (v) api(`/admin/members/${id}/suspend`, { method: 'POST', body: v }).then(() => { toast('Account suspended'); reopen(); }).catch(fail);
+  };
+  if (res) res.onclick = () => api(`/admin/members/${id}/restore`, { method: 'POST' }).then(() => { toast('Account restored'); reopen(); }).catch(fail);
+  if (adj) adj.onclick = async () => {
+    const v = await modal({ title: 'Adjust USDT balance', text: 'Use a negative number to deduct. This is recorded in the member\'s ledger and the audit log.', fields: [{ name: 'amount', label: 'Amount (USDT)', placeholder: 'e.g. 10 or -10' }, { name: 'reason', label: 'Reason', type: 'textarea' }], confirm: 'Apply adjustment' });
+    if (v) api(`/admin/members/${id}/adjust-usdt`, { method: 'POST', body: { amount: v.amount, reason: v.reason } }).then(() => { toast('Balance adjusted'); reopen(); }).catch(fail);
+  };
+}
+
+// ============================== Withdrawals ==============================
+async function pageWithdrawals(el) {
+  const f = { status: 'pending_review', q: '', page: 1 };
+  const tabs = [['pending_review', 'Pending review'], ['approved', 'Approved'], ['sending', 'Sending'], ['sent', 'Sent'], ['failed', 'Failed'], ['rejected', 'Rejected'], ['cancelled', 'Cancelled']];
+  el.innerHTML = header('Withdrawals', 'Review requests; approved withdrawals are sent by the payout worker one at a time') + `
+    <div class="filters"><div class="seg" id="wt">${tabs.map(([k, l]) => `<button data-s="${k}">${l}</button>`).join('')}</div>
+      <form id="wf" class="row"><input name="q" placeholder="email, username, address or tx" style="min-width:260px"><button>Search</button></form>
+      <div style="margin-left:auto" class="row" id="wactions"></div></div>
+    <div id="wtab"></div>`;
+  const draw = async () => {
+    el.querySelectorAll('#wt button').forEach((b) => b.classList.toggle('on', b.dataset.s === f.status));
+    const r = await api(`/admin/withdrawals?${new URLSearchParams(f)}`);
+    const reviewable = can('process_withdrawals') && ['pending_review', 'approved'].includes(f.status);
+    const selectable = f.status === 'pending_review' && can('process_withdrawals');
+    const wrap = $('#wtab', el);
+    wrap.innerHTML = `<div class="table-wrap"><table><thead><tr>${selectable ? '<th><input type="checkbox" id="w-all"></th>' : ''}
+      <th>Requested</th><th>Member</th><th>To address</th><th class="num">Amount</th><th class="num">Fee</th><th class="num">Sends</th>
+      <th class="num">Deposited</th><th class="num">Commissions</th><th class="num">Balance now</th><th>Status</th><th>Tx / note</th>${reviewable ? '<th></th>' : ''}</tr></thead><tbody>
+      ${r.rows.map((w) => `<tr>${selectable ? `<td><input type="checkbox" class="w-sel" value="${esc(w.id)}"></td>` : ''}
+        <td>${dt(w.createdAt)}</td><td><button class="link" data-member="${esc(w.userId)}">${esc(w.username || w.email)}</button><div class="note mono">${esc(w.email)}</div></td>
+        <td>${addrLink(w.toAddress)}</td><td class="num">${usdt(w.amount)}</td><td class="num">${usdt(w.fee)}</td><td class="num"><b>${usdt(w.netAmount)}</b></td>
+        <td class="num">${usdt(w.totalDeposited)}</td><td class="num">${usdt(w.totalCommissions)}</td><td class="num">${usdt(w.balanceNow)}</td>
+        <td>${pill(w.status)}${w.reviewedBy ? `<div class="note">by ${esc(w.reviewedBy)}</div>` : ''}</td>
+        <td>${txLink(w.txHash)}${w.reason ? `<div class="note">${esc(w.reason)}</div>` : ''}${w.error ? `<div class="note error">${esc(w.error)}</div>` : ''}</td>
+        ${reviewable ? `<td><button class="danger" data-reject="${esc(w.id)}">Reject</button></td>` : ''}</tr>`).join('') || '<tr><td colspan="13" class="empty">Nothing here</td></tr>'}
+    </tbody></table></div>`;
+    wrap.appendChild(pager(r, (p) => { f.page = p; draw().catch(fail); }));
+    $('#wactions', el).innerHTML = selectable && r.rows.length ? '<button class="primary" id="w-approve">Approve selected</button>' : '';
+    const all = $('#w-all', wrap); if (all) all.onchange = () => wrap.querySelectorAll('.w-sel').forEach((c) => { c.checked = all.checked; });
+    wrap.querySelectorAll('[data-member]').forEach((b) => b.onclick = () => memberDrawer(b.dataset.member));
+    wrap.querySelectorAll('[data-reject]').forEach((b) => b.onclick = async () => {
+      const v = await modal({ title: 'Reject withdrawal', text: 'The amount goes back to the member\'s balance. They see the reason and get it by email.', fields: [{ name: 'reason', label: 'Reason', type: 'textarea' }], confirm: 'Reject and refund' });
+      if (v) api(`/admin/withdrawals/${b.dataset.reject}/reject`, { method: 'POST', body: v }).then(() => { toast('Rejected and refunded'); draw(); }).catch(fail);
+    });
+    const ap = $('#w-approve', el);
+    if (ap) ap.onclick = async () => {
+      const ids = [...wrap.querySelectorAll('.w-sel:checked')].map((c) => c.value);
+      if (!ids.length) return toast('Select withdrawals to approve first', true);
+      const total = r.rows.filter((w) => ids.includes(w.id)).reduce((s, w) => s + Number(w.netAmount), 0);
+      const v = await modal({ title: `Approve ${ids.length} withdrawal${ids.length > 1 ? 's' : ''}`, text: `<b>${usdt(total)} USDT</b> will be sent from the payout wallet. On-chain transfers cannot be reversed.`, confirm: 'Approve' });
+      if (v) api('/admin/withdrawals/approve', { method: 'POST', body: { ids } }).then((x) => { toast(`${x.approved} approved`); draw(); }).catch(fail);
+    };
+  };
+  $('#wt', el).onclick = (e) => { if (e.target.dataset.s) { f.status = e.target.dataset.s; f.page = 1; draw().catch(fail); } };
+  $('#wf', el).onsubmit = (e) => { e.preventDefault(); f.q = new FormData(e.target).get('q'); f.page = 1; draw().catch(fail); };
+  await draw();
+}
+
+// ============================== Commissions ==============================
+async function pageCommissions(el) {
+  const today = new Date();
+  const f = { program: 'run', generation: '', from: isoDay(new Date(today.getTime() - 29 * 86400000)), to: isoDay(today), q: '', page: 1 };
+  el.innerHTML = header('Commissions', 'Referral commission history: ALLI RUN is credited to balances at once; Garden and Market are booked for payout', '<a href="#/commission-config"><button>ALLI RUN commission ›</button></a>') + `
+    <form class="filters" id="cf">
+      <label class="field">Program<select name="program"><option value="run">ALLI RUN</option><option value="garden">Garden</option><option value="market">Marketplace</option><option value="">All</option></select></label>
+      <label class="field">Generation<select name="generation"><option value="">All</option>${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => `<option value="${g}">Gen ${g}</option>`).join('')}</select></label>
+      <label class="field">From<input type="date" name="from" value="${f.from}"></label><label class="field">To<input type="date" name="to" value="${f.to}"></label>
+      <label class="field" style="flex:1;min-width:220px">Search<input name="q" placeholder="upline or downline email / username"></label>
+      <button class="primary">Search</button></form><div id="ct"></div>`;
+  const rule = (c) => (c.rule ? (c.rule.startsWith('percent:') ? `${c.rule.slice(8)}%` : `${c.rule.replace('fixed:', '')} USDT`) : c.rateBps != null ? `${c.rateBps / 100}%` : '—');
+  const draw = async () => {
+    const r = await api(`/admin/commissions?${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`);
+    const wrap = $('#ct', el);
+    wrap.innerHTML = `<p class="note">${num(r.total, 0)} ${r.total === 1 ? "row" : "rows"} · <b style="color:var(--text)">${usdt(r.amountUsdt)} USDT</b> to members in this range</p>
+      <div class="table-wrap"><table><thead><tr><th>Date</th><th>Program</th><th>Beneficiary (upline)</th><th>Source (downline)</th><th>Purchase</th><th>Gen</th><th>Rule</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>
+      ${r.rows.map((c) => `<tr><td>${dt(c.createdAt)}</td><td>${esc(c.program)}</td>
+        <td>${c.beneficiaryId ? `<button class="link" data-member="${esc(c.beneficiaryId)}">${esc(c.beneficiary || c.beneficiaryEmail)}</button>` : '<span class="warn">ALLI treasury</span>'}${c.rolledUpFrom ? '<div class="note">rolled up</div>' : ''}</td>
+        <td>${esc(c.source || c.sourceEmail)}</td><td>${c.purchaseKind === 'extra_runs' ? `${c.quantity} extra runs` : c.purchaseKind === 'membership' ? 'Membership' : '—'} ${c.price ? `<span class="note">${usdt(c.price)}</span>` : ''}</td>
+        <td><span class="pill p-grey">Gen ${c.generation}</span></td><td class="mono">${esc(rule(c))}</td>
+        <td class="num">${usdt(c.amount)} ${esc(c.symbol)}</td><td>${c.credited ? pill('credited') : c.beneficiaryId ? pill('pending') : pill('treasury')}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">No commissions in this range</td></tr>'}
+      </tbody></table></div>`;
+    wrap.appendChild(pager(r, (p) => { f.page = p; draw().catch(fail); }));
+    wrap.querySelectorAll('[data-member]').forEach((b) => b.onclick = () => memberDrawer(b.dataset.member));
+  };
+  $('#cf', el).onsubmit = (e) => { e.preventDefault(); Object.assign(f, Object.fromEntries(new FormData(e.target)), { page: 1 }); draw().catch(fail); };
+  await draw();
+}
+
+// ============================== Admin logs ==============================
+async function pageAudit(el) {
+  const today = new Date();
+  const f = { actor: '', action: '', from: isoDay(new Date(today.getTime() - 89 * 86400000)), to: isoDay(today) };
+  let offset = 0;
+  const LIMIT = 50;
+  el.innerHTML = header('Admin Logs', 'Append-only record of every back-office action', can('view_audit') ? '<button id="csv">Export CSV</button>' : '') + `
+    <p class="note">Latest first. The CSV export takes the filters below.</p>
+    <form class="filters" id="af">
+      <label class="field">Admin email<input name="actor" placeholder="admin@example.com"></label>
+      <label class="field">Action<input name="action" placeholder="e.g. withdrawal, settings, staff"></label>
+      <label class="field">From<input type="date" name="from" value="${f.from}"></label><label class="field">To<input type="date" name="to" value="${f.to}"></label>
+    </form><div id="at"></div>`;
+  const draw = async () => {
+    const r = await api(`/admin/audit?limit=${LIMIT}&offset=${offset}`);
+    const wrap = $('#at', el);
+    wrap.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>Admin</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody>
+      ${r.entries.map((a) => { const det = JSON.stringify(a.detail || {}); return `<tr><td>${dt(a.createdAt)}</td><td class="mono">${esc(a.actorEmail || 'system')}</td><td><b class="mono">${esc(a.action)}</b></td>
+        <td class="mono">${a.targetId ? `<button class="link" data-member="${esc(a.targetId)}">${esc(short(a.targetId))}</button>` : '—'}</td>
+        <td class="mono" style="max-width:520px;word-break:break-all">${det !== '{}' ? `<details><summary>${esc(det.slice(0, 80))}${det.length > 80 ? '…' : ''}</summary><pre style="white-space:pre-wrap">${esc(JSON.stringify(a.detail, null, 2))}</pre></details>` : '—'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">No log entries</td></tr>'}
+      </tbody></table></div>
+      <div class="pager"><button ${offset === 0 ? 'disabled' : ''} data-prev>Newer</button><button ${r.entries.length < LIMIT ? 'disabled' : ''} data-next>Older</button></div>`;
+    wrap.querySelectorAll('[data-member]').forEach((b) => b.onclick = () => memberDrawer(b.dataset.member));
+    $('[data-prev]', wrap).onclick = () => { offset = Math.max(0, offset - LIMIT); draw().catch(fail); };
+    $('[data-next]', wrap).onclick = () => { offset += LIMIT; draw().catch(fail); };
+  };
+  const csv = $('#csv', el);
+  if (csv) csv.onclick = async () => {
+    Object.assign(f, Object.fromEntries(new FormData($('#af', el))));
+    try {
+      const text = await api(`/admin/audit.csv?${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'alli-audit.csv'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) { fail(e); }
+  };
+  await draw();
+}
+
+// ============================== ALLI RUN commission ==============================
+async function pageCommissionConfig(el) {
+  const { config } = await api('/admin/settings/run');
+  const editable = can('edit_commission');
+  let levels = config.commissionLevels.map((l) => ({ ...l }));
+  el.innerHTML = header('ALLI RUN Commission', 'Membership price and the commission paid up the ALLI RUN referral chain on each purchase') + `
+    <div class="grid g2">
+      <div class="card"><h3>Membership</h3>
+        <div class="grid g3">
+          <label class="field">Price (USDT)<input id="c-price" value="${esc(config.membershipPrice)}" inputmode="decimal"></label>
+          <label class="field">Duration (days)<input id="c-days" type="number" min="1" value="${config.membershipDays}"></label>
+          <label class="field">Run credits granted<input id="c-cycles" type="number" min="0" value="${config.runCyclesPerMembership}"></label>
+        </div>
+        <div class="toggle" style="margin-top:16px"><div><b>Uplines must be active members to earn</b><div class="note">When on, a sponsor whose membership has lapsed is skipped. Their share is not passed up the chain: it stays with the platform.</div></div>
+          <label class="switch"><input type="checkbox" id="c-active" ${config.requireActiveMembership ? 'checked' : ''}><span></span></label></div>
+      </div>
+      <div class="card"><h3>Per purchase</h3><div id="c-summary"></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Extra runs add-on</h3>
+      <p class="note">Run credits members can buy on top of an active membership. They never expire. Set the price to 0 to stop sales.</p>
+      <div class="grid g3">
+        <label class="field">Price per run (USDT)<input id="x-price" value="${esc(config.extraRunPrice)}" inputmode="decimal"></label>
+        <label class="field">Max per member per month (0 = no cap)<input id="x-max" type="number" min="0" value="${config.extraRunMaxPerMonth}"></label>
+        <div class="toggle"><div><b>Pays commission</b><div class="note">Percent levels only. Fixed-USDT levels apply to memberships.</div></div>
+          <label class="switch"><input type="checkbox" id="x-comm" ${config.extraRunCommission ? 'checked' : ''}><span></span></label></div>
+      </div>
+      <p class="note" id="x-eg"></p>
+    </div>
+    <div class="card levels" style="margin-top:14px"><h3>Commission per generation</h3>
+      <p class="note">Gen 1 is the direct sponsor. Add rows for deeper generations. The system refuses any setting that pays out more than the price. A membership paid in ALLI pays the same commission, on the USDT list price.</p>
+      <div id="c-levels"></div><button id="c-add">+ Add generation</button>
+    </div>
+    <div class="row" style="margin-top:16px"><input id="c-note" placeholder="Note for the audit log (optional)" style="flex:1"><button class="primary" id="c-save" ${editable ? '' : 'disabled title="Needs the commission permission"'}>Save changes</button></div>`;
+  const price = () => Number($('#c-price', el).value) || 0;
+  const drawLevels = () => {
+    $('#c-levels', el).innerHTML = levels.map((l, i) => `<div class="lvl"><b>Gen ${i + 1}</b>
+      <select data-i="${i}" data-k="type"><option value="percent" ${l.type === 'percent' ? 'selected' : ''}>% of price</option><option value="fixed" ${l.type === 'fixed' ? 'selected' : ''}>Fixed USDT</option></select>
+      <input data-i="${i}" data-k="value" value="${esc(l.value)}" inputmode="decimal">
+      <span class="note">= ${usdt(l.type === 'percent' ? (price() * Number(l.value || 0)) / 100 : Number(l.value || 0))} USDT</span>
+      <button class="danger" data-del="${i}" title="Remove">✕</button></div>`).join('') || '<p class="note">No commission is paid.</p>';
+    const total = levels.reduce((s, l) => s + (l.type === 'percent' ? (price() * Number(l.value || 0)) / 100 : Number(l.value || 0)), 0);
+    $('#c-summary', el).innerHTML = `<dl class="kv"><dt>Max commission per purchase</dt><dd><b style="color:${total > price() ? 'var(--red)' : 'var(--amber)'}">${usdt(total)} USDT</b> (${price() ? num((total / price()) * 100, 2) : 0}%)</dd>
+      <dt>Platform keeps at least</dt><dd><b style="color:var(--green)">${usdt(price() - total)} USDT</b></dd><dt>Generations paid</dt><dd>${levels.length}</dd></dl>
+      ${total > price() ? '<p class="error">Total commission is more than the price. Saving will be refused.</p>' : ''}`;
+    const xp = Number($('#x-price', el).value) || 0;
+    const pct = levels.filter((l) => l.type === 'percent').reduce((a, l) => a + Number(l.value || 0), 0);
+    $('#x-eg', el).textContent = xp > 0
+      ? `30 extra runs cost ${usdt(xp * 30)} USDT; ${$('#x-comm', el).checked ? `${num(pct, 2)}% (${usdt((xp * 30 * pct) / 100)} USDT) goes to uplines as commission.` : 'no commission is paid.'}`
+      : 'Extra runs are not on sale.';
+  };
+  $('#c-levels', el).oninput = (e) => { const { i, k } = e.target.dataset; if (i !== undefined) { levels[i][k] = e.target.value; drawLevels(); $(`[data-i="${i}"][data-k="${k}"]`, el)?.focus(); } };
+  $('#c-levels', el).onclick = (e) => { const i = e.target.dataset.del; if (i !== undefined) { levels.splice(Number(i), 1); drawLevels(); } };
+  $('#c-add', el).onclick = () => { levels.push({ type: 'percent', value: '0' }); drawLevels(); };
+  $('#c-price', el).oninput = drawLevels;
+  $('#x-price', el).oninput = $('#x-comm', el).onchange = drawLevels;
+  drawLevels();
+  $('#c-save', el).onclick = () => api('/admin/settings/run', { method: 'PUT', body: { note: $('#c-note', el).value || undefined, config: {
+    membershipPrice: $('#c-price', el).value.trim(), membershipDays: Number($('#c-days', el).value), runCyclesPerMembership: Number($('#c-cycles', el).value),
+    requireActiveMembership: $('#c-active', el).checked, commissionLevels: levels.map((l) => ({ type: l.type, value: String(l.value).trim() })),
+    extraRunPrice: $('#x-price', el).value.trim(), extraRunMaxPerMonth: Number($('#x-max', el).value), extraRunCommission: $('#x-comm', el).checked,
+  } } }).then(() => toast('Saved. New purchases use these rates.')).catch(fail);
+}
+
+// ============================== Garden / Market / Card rates ==============================
+async function pagePrograms(el) {
+  const [rates, s] = await Promise.all([api('/referrals/rates'), api('/admin/settings')]);
+  const editable = can('change_rates');
+  const PROGRAMS = [['garden', 'Garden', 'Seed purchases. Roll-up: an unqualified share passes to the next qualified sponsor; an unqualified Gen 1 share goes to the treasury.'],
+    ['market', 'Marketplace', 'Completed orders, held until the return window closes.'], ['card', 'ALLI Card', 'Waitlist until launch.']];
+  el.innerHTML = header('Garden · Market · Card', 'Rates in basis points (100 = 1%) of the purchase. A change applies from now; booked commissions keep their rate.') + `
+    ${PROGRAMS.map(([p, name, note]) => `<div class="card" style="margin-bottom:14px"><h3>${name}</h3><p class="note">${note}</p>
+      <div class="row"><input data-p="${p}" value="${esc(rates[p].join(', '))}" style="flex:1" ${editable ? '' : 'disabled'}><input data-r="${p}" placeholder="Reason (required)" style="flex:1" ${editable ? '' : 'disabled'}>
+      <button class="primary" data-save="${p}" ${editable ? '' : 'disabled'}>Save</button><button data-hist="${p}">History</button></div><div id="h-${p}"></div></div>`).join('')}
+    <div class="card"><h3>Path to Gold</h3><p class="note">Direct ALLI RUN referrals who must hold Silver or better before a member may buy Gold.</p>
+      <div class="row"><input id="g-n" type="number" min="0" max="100" value="${s.goldUnlockSilverDirects}" ${editable ? '' : 'disabled'}><input id="g-r" placeholder="Reason (required)" style="flex:1" ${editable ? '' : 'disabled'}>
+      <button class="primary" id="g-save" ${editable ? '' : 'disabled'}>Save</button></div></div>`;
+  el.querySelectorAll('[data-save]').forEach((b) => b.onclick = () => {
+    const p = b.dataset.save;
+    const ratesBps = $(`[data-p="${p}"]`, el).value.split(',').map((x) => Number(x.trim())).filter((x) => !Number.isNaN(x));
+    api(`/admin/rates/${p}`, { method: 'PUT', body: { ratesBps, reason: $(`[data-r="${p}"]`, el).value.trim(), expectedCurrent: rates[p] } })
+      .then(() => { toast('Rates saved'); pagePrograms(el); }).catch(fail);
+  });
+  el.querySelectorAll('[data-hist]').forEach((b) => b.onclick = async () => {
+    const p = b.dataset.hist;
+    const { history } = await api(`/admin/rates/${p}/history`).catch((e) => { fail(e); return { history: [] }; });
+    $(`#h-${p}`, el).innerHTML = history.length ? `<div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>From</th><th>Rates (bps)</th><th>By</th><th>Reason</th></tr></thead><tbody>
+      ${history.map((h) => `<tr><td>${dt(h.effectiveFrom)}</td><td class="mono">${esc(h.ratesBps.join(', '))}</td><td class="mono">${esc(h.setBy || '—')}</td><td>${esc(h.note || '')}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="note">No changes yet: the code defaults are in force.</p>';
+  });
+  $('#g-save', el).onclick = () => api('/admin/settings/gold-unlock', { method: 'PUT', body: { required: Number($('#g-n', el).value), reason: $('#g-r', el).value.trim() } })
+    .then(() => toast('Saved')).catch(fail);
+}
+
+// ============================== Settings ==============================
+async function pageSettings(el) {
+  const s = await api('/admin/settings/run');
+  const c = s.config;
+  const editable = can('edit_settings');
+  const sw = (id, on) => `<label class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${editable ? '' : 'disabled'}><span></span></label>`;
+  el.innerHTML = header('System Settings', 'Site switches and withdrawal rules. Every change is versioned and logged.') + `
+    <div class="grid" style="gap:14px">
+      <div class="card"><div class="toggle"><div><h3 style="margin:0">Maintenance mode</h3><p class="note">Closes the member API. Members see the message below; sign-in, staff and this back office stay open.</p>
+        <p class="note">Currently: <b style="color:${c.maintenanceMode ? 'var(--amber)' : 'var(--green)'}">${c.maintenanceMode ? 'IN MAINTENANCE' : 'LIVE, app open'}</b></p></div>${sw('s-maint', c.maintenanceMode)}</div>
+        <label class="field">Message shown to members<input id="s-msg" value="${esc(c.maintenanceMessage)}" ${editable ? '' : 'disabled'}></label></div>
+      <div class="card"><div class="toggle"><div><h3 style="margin:0">Invite-only sign-up</h3><p class="note">When on, new accounts can only be created through a valid invite (a code or a username). Existing members can always sign in.</p>
+        <p class="note">Currently: <b>${c.referralRequired ? 'REQUIRED' : 'OPTIONAL'}</b></p></div>${sw('s-ref', c.referralRequired)}</div></div>
+      <div class="card"><div class="toggle"><div><h3 style="margin:0">Withdrawals</h3><p class="note">When off, members cannot request withdrawals. Already-approved ones still go out.</p></div>${sw('s-wd', c.withdrawalsEnabled)}</div>
+        <div class="grid g4" style="margin-top:12px">
+          <label class="field">Minimum (USDT)<input id="s-min" value="${esc(c.minWithdrawal)}" ${editable ? '' : 'disabled'}></label>
+          <label class="field">Fee per withdrawal (USDT)<input id="s-fee" value="${esc(c.withdrawalFee)}" ${editable ? '' : 'disabled'}></label>
+          <label class="field">Limit per member per 24 h (USDT, 0 = none)<input id="s-limit" value="${esc(c.dailyWithdrawalLimit)}" ${editable ? '' : 'disabled'}></label>
+          <label class="field">Auto-approve up to (USDT, 0 = review all)<input id="s-auto" value="${esc(c.autoApproveBelow)}" ${editable ? '' : 'disabled'}></label>
+        </div></div>
+      <div class="row"><input id="s-note" placeholder="Note for the audit log (optional)" style="flex:1"><button class="primary" id="s-save" ${editable ? '' : 'disabled title="Needs the settings permission"'}>Save settings</button></div>
+      <div class="section-title">Change history <small>last 50 versions</small></div><div id="s-hist"></div>
+    </div>`;
+  $('#s-save', el).onclick = () => api('/admin/settings/run', { method: 'PUT', body: { note: $('#s-note', el).value || undefined, config: {
+    maintenanceMode: $('#s-maint', el).checked, maintenanceMessage: $('#s-msg', el).value, referralRequired: $('#s-ref', el).checked,
+    withdrawalsEnabled: $('#s-wd', el).checked, minWithdrawal: $('#s-min', el).value.trim(), withdrawalFee: $('#s-fee', el).value.trim(),
+    dailyWithdrawalLimit: $('#s-limit', el).value.trim(), autoApproveBelow: $('#s-auto', el).value.trim(),
+  } } }).then(() => { toast('Settings saved'); pageSettings(el); }).catch(fail);
+  if (can('view_finance')) {
+    const h = await api('/admin/settings/run/history').catch(() => []);
+    $('#s-hist', el).innerHTML = `<div class="table-wrap"><table><thead><tr><th>Version</th><th>When</th><th>By</th><th>Note</th></tr></thead><tbody>
+      ${h.map((v) => `<tr><td>#${esc(v.id)}</td><td>${dt(v.createdAt)}</td><td class="mono">${esc(v.createdBy || 'system')}</td><td>${esc(v.note || '')}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+}
+
+// ============================== Wallet & treasury ==============================
+async function pageWallet(el) {
+  const w = await api('/admin/wallet');
+  const p = w.payout || {};
+  el.innerHTML = header('Wallet & Treasury', 'Payout hot wallet, withdrawal queue and the treasury address', '<button id="w-ref">Refresh</button>') + `
+    <div class="card"><h3>Payout wallet (hot)</h3><p class="note">Sends approved withdrawals. Keep only a small USDT float here plus BNB for gas; top it up from the treasury.</p>
+      ${p.address ? `<p>${addrLink(p.address)}</p><div class="grid g4">
+        <div class="card stat"><div class="label">BNB (gas)</div><div class="value" style="color:${Number(p.bnb) < 0.01 ? 'var(--red)' : 'inherit'}">${num(p.bnb, 6)}</div></div>
+        <div class="card stat"><div class="label">USDT float</div><div class="value">${usdt(p.usdt)}</div></div>
+        <div class="card stat"><div class="label">Approved, waiting to send</div><div class="value">${usdt(w.queue.approvedTotal)}</div><div class="sub">${w.queue.approvedCount} withdrawals · ${w.queue.sendingCount} sending now</div></div>
+        <div class="card stat"><div class="label">Worker status</div><div class="sub" style="color:var(--text);font-size:13px">${esc(p.message)}</div><div class="sub">updated ${dt(p.at)}</div></div>
+      </div>${Number(p.usdt) < Number(w.queue.approvedTotal) ? '<p class="warn">The float is smaller than the approved queue. Top up the payout wallet.</p>' : ''}`
+      : '<p class="warn">The payout worker has not reported yet. Start it on the server to see balances here.</p>'}
+      <p class="note">Deposits not yet swept to the treasury: <b>${usdt(w.unsweptDeposits.amount)} USDT</b> (${w.unsweptDeposits.n}).</p>
+    </div>
+    <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Treasury <span class="pill p-grey">watch-only</span></h3>
+      ${can('treasury') ? '<button id="t-change">Change address</button>' : ''}</div>
+      <p class="note">Receives swept deposits and holds reserves. Only the address is stored, never a private key. Changes need a super admin, a signature from the new wallet, and wait ${w.treasuryDelayHours} hours before taking effect.</p>
+      <p>${w.treasury ? addrLink(w.treasury.address) : '<span class="warn">No treasury set. On the server run: npm run set-initial-treasury --workspace server -- 0x…</span>'}</p>
+      ${w.pendingTreasury.length ? `<div class="section-title">Pending changes</div><div class="table-wrap"><table><thead><tr><th>New address</th><th>Requested by</th><th>Takes effect</th><th></th></tr></thead><tbody>
+        ${w.pendingTreasury.map((t) => `<tr><td>${addrLink(t.address)}</td><td class="mono">${esc(t.requested_by_email)}</td><td>${dt(t.effective_at)}</td><td>${can('treasury') ? `<button class="danger" data-cancel="${esc(t.id)}">Cancel</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>` : ''}
+    </div>`;
+  $('#w-ref', el).onclick = () => pageWallet(el).catch(fail);
+  el.querySelectorAll('[data-cancel]').forEach((b) => b.onclick = () => api(`/admin/treasury/${b.dataset.cancel}/cancel`, { method: 'POST' }).then(() => { toast('Treasury change cancelled'); pageWallet(el); }).catch(fail));
+  const ch = $('#t-change', el);
+  if (ch) ch.onclick = () => treasuryChange(el);
+}
+
+async function treasuryChange(el) {
+  const a = await modal({ title: 'Change treasury address', text: 'Step 1 of 2. Enter the new BNB Chain address. You will sign a message with that wallet to prove you control it.', fields: [{ name: 'address', label: 'New treasury address', placeholder: '0x…' }], confirm: 'Next' });
+  if (!a) return;
+  let ch;
+  try { ch = await api('/admin/treasury/challenge', { method: 'POST', body: { address: a.address.trim() } }); } catch (e) { return fail(e); }
+  let signature = '';
+  if (window.ethereum) {
+    try {
+      const [acct] = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      if (acct.toLowerCase() !== ch.address.toLowerCase()) toast(`Your wallet is on ${short(acct)}. Switch to ${short(ch.address)} to sign.`, true);
+      else signature = await window.ethereum.request({ method: 'personal_sign', params: [ch.message, acct] });
+    } catch (e) { toast(`Wallet signing cancelled: ${e.message}`, true); }
+  }
+  const v = await modal({
+    title: 'Change treasury address', confirm: 'Schedule change',
+    text: `Step 2 of 2. ${signature ? 'Signed with your wallet.' : 'Sign this exact message with the new wallet (e.g. MetaMask, or BscScan\'s "Verify Signature" tool) and paste the signature.'}<pre class="mono" style="white-space:pre-wrap;background:var(--panel-2);padding:8px;border-radius:8px">${esc(ch.message)}</pre>`,
+    fields: [{ name: 'signature', label: 'Signature', type: 'textarea', value: signature }],
+  });
+  if (!v) return;
+  api('/admin/treasury/change', { method: 'POST', body: { nonce: ch.nonce, signature: v.signature.trim() } })
+    .then((r) => { toast(`Scheduled: takes effect ${dt(r.effective_at)}. All super admins have been emailed.`); pageWallet(el); }).catch(fail);
+}
+
+// ============================== Staff & roles ==============================
+async function pageStaff(el) {
+  const { staff, grantable, labels } = await api('/admin/staff');
+  const permBoxes = (sel = []) => `<div class="perm-grid">${grantable.map((k) => `<label><input type="checkbox" value="${esc(k)}" ${sel.includes(k) ? 'checked' : ''}>${esc(labels[k] || k)}</label>`).join('')}</div>`;
+  el.innerHTML = header('Staff & Roles', 'SUPER has full access including staff, balances and the treasury. ADMIN can rename members and send sign-in codes, plus the areas you grant. READONLY only views.') + `
+    <div class="card"><h3>Add staff</h3>
+      <div class="grid g3"><label class="field">Email<input id="n-email" type="email" placeholder="name@example.com"></label>
+        <label class="field">Name (optional)<input id="n-name"></label>
+        <label class="field">Role<select id="n-role"><option value="admin">ADMIN</option><option value="readonly">READONLY</option><option value="super">SUPER</option></select></label></div>
+      <p class="note" style="margin-top:12px">EXTRA PERMISSIONS (admin only)</p><div id="n-perms">${permBoxes()}</div>
+      <p class="note">They sign in at this address with an emailed code. Staff have no passwords. An existing member keeps their account and gains access.</p>
+      <button class="primary" id="n-add">Add staff member</button></div>
+    <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Access</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+      ${staff.map((s) => `<tr><td class="mono">${esc(s.email)}</td><td>${esc(s.name || '—')}</td><td>${pill(s.role)}</td>
+        <td>${s.role === 'super' ? '<span style="color:var(--amber)">Full access</span>' : `${s.permissions.length} permission(s)`}</td>
+        <td>${s.suspendedAt ? pill('suspended') : pill('active')}</td>
+        <td class="row" style="gap:12px">${s.email === state.me.email ? '<span class="note">you</span>' : `
+          ${s.role === 'admin' ? `<button class="link" data-perm="${esc(s.id)}">Permissions</button>` : ''}
+          <select data-role="${esc(s.id)}"><option value="">Change role…</option>${['super', 'admin', 'readonly'].filter((r) => r !== s.role).map((r) => `<option value="${r}">${r.toUpperCase()}</option>`).join('')}</select>
+          ${s.suspendedAt ? `<button class="link" data-restore="${esc(s.id)}">Restore</button>` : `<button class="link danger" data-suspend="${esc(s.id)}">Suspend</button>`}
+          <button class="link danger" data-remove="${esc(s.id)}">Remove access</button>`}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  const reload = () => pageStaff(el).catch(fail);
+  $('#n-role', el).onchange = () => { $('#n-perms', el).style.opacity = $('#n-role', el).value === 'admin' ? 1 : 0.4; };
+  $('#n-add', el).onclick = async () => {
+    const email = $('#n-email', el).value.trim();
+    const role = $('#n-role', el).value;
+    const perms = [...el.querySelectorAll('#n-perms input:checked')].map((c) => c.value);
+    try {
+      let id;
+      try {
+        ({ id } = await api('/admin/users', { method: 'POST', body: { email, displayName: $('#n-name', el).value.trim() || undefined, role } }));
+      } catch (e) {
+        if (e.status !== 409) throw e;
+        // Already a member: find them and grant the role.
+        const found = await api(`/admin/users?q=${encodeURIComponent(email)}`);
+        const u = found.users.find((x) => (x.email || '').toLowerCase() === email.toLowerCase());
+        if (!u) throw e;
+        id = u.id;
+        await api(`/admin/users/${id}/role`, { method: 'PUT', body: { role } });
+      }
+      if (role === 'admin' && perms.length) await api(`/admin/users/${id}/permissions`, { method: 'PUT', body: { permissions: perms } });
+      toast('Staff member added'); reload();
+    } catch (e) { fail(e); }
+  };
+  const byId = (id) => staff.find((s) => s.id === id);
+  el.querySelectorAll('[data-perm]').forEach((b) => b.onclick = async () => {
+    const s = byId(b.dataset.perm);
+    const ov = $('#overlay');
+    ov.innerHTML = `<div class="modal-bg"></div><div class="modal" style="width:min(640px,calc(100vw - 32px))"><h3>Permissions: ${esc(s.email)}</h3><div id="pp">${permBoxes(s.grants)}</div>
+      <div class="actions"><button data-x>Cancel</button><button class="primary" data-ok>Save</button></div></div>`;
+    $('[data-x]', ov).onclick = $('.modal-bg', ov).onclick = () => { ov.innerHTML = ''; };
+    $('[data-ok]', ov).onclick = () => api(`/admin/users/${s.id}/permissions`, { method: 'PUT', body: { permissions: [...ov.querySelectorAll('#pp input:checked')].map((c) => c.value) } })
+      .then(() => { ov.innerHTML = ''; toast('Permissions saved'); reload(); }).catch(fail);
+  });
+  el.querySelectorAll('[data-role]').forEach((sel) => sel.onchange = () => {
+    if (!sel.value) return;
+    api(`/admin/users/${sel.dataset.role}/role`, { method: 'PUT', body: { role: sel.value } }).then(() => { toast('Role changed'); reload(); }).catch(fail);
+  });
+  el.querySelectorAll('[data-suspend]').forEach((b) => b.onclick = async () => {
+    const v = await modal({ title: 'Suspend staff member', fields: [{ name: 'reason', label: 'Reason', type: 'textarea' }], confirm: 'Suspend' });
+    if (v) api(`/admin/members/${b.dataset.suspend}/suspend`, { method: 'POST', body: v }).then(() => { toast('Suspended'); reload(); }).catch(fail);
+  });
+  el.querySelectorAll('[data-restore]').forEach((b) => b.onclick = () => api(`/admin/members/${b.dataset.restore}/restore`, { method: 'POST' }).then(() => { toast('Restored'); reload(); }).catch(fail));
+  el.querySelectorAll('[data-remove]').forEach((b) => b.onclick = async () => {
+    const v = await modal({ title: 'Remove back-office access', text: 'They keep their member account but lose all back-office access.', confirm: 'Remove access' });
+    if (v) api(`/admin/users/${b.dataset.remove}/role`, { method: 'PUT', body: { role: null } }).then(() => { toast('Access removed'); reload(); }).catch(fail);
+  });
+}
+
+route();
+</script>
+</body>
+</html>

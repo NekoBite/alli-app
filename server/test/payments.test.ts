@@ -27,9 +27,11 @@ after(async () => pool.end());
 
 const PAYER = '0x7A3f9C21b4E8d05F6c1A8b2D3e4F5a6B7c8D9e01';
 
-async function member(credits = 0): Promise<string> {
+/** A member with a wallet and, unless `active` is false, an active membership (extra runs need one). */
+async function member(credits = 0, active = true): Promise<string> {
   const id = await createUser(undefined, credits);
   await pool.query('UPDATE users SET wallet_address = $2 WHERE id = $1', [id, PAYER]);
+  if (active) await pool.query(`INSERT INTO memberships (user_id, active_until) VALUES ($1, now() + interval '10 days')`, [id]);
   return id;
 }
 
@@ -64,8 +66,12 @@ describe('payment intents', () => {
     await assert.rejects(createIntent(noWallet, { kind: 'membership', currency: 'USDT' }), /wallet/i);
     const user = await member();
     await assert.rejects(createIntent(user, { kind: 'runs', runs: 7, currency: 'ALLI' }), /packs/);
+    // Priced from the settings exactly: 3 × 0.8333333 USDT, not rounded through a float.
     const usdt = await createIntent(user, { kind: 'runs', runs: 3, currency: 'USDT' });
-    assert.equal(usdt.amount, parseUnits((3 * 25 / 30).toFixed(6), 18).toString());
+    assert.equal(usdt.amount, parseUnits('2.4999999', 18).toString());
+    // Extra runs need an active membership, as in the live system.
+    const lapsed = await member(0, false);
+    await assert.rejects(createIntent(lapsed, { kind: 'runs', runs: 5, currency: 'ALLI' }), /active membership/);
   });
 
   it('grants the pack once on confirmation, however often the event is seen', async () => {
@@ -89,7 +95,7 @@ describe('payment intents', () => {
   });
 
   it('renews membership from the current end, not from now', async () => {
-    const user = await member();
+    const user = await member(0, false);
     const now = Date.now();
     const a = await createIntent(user, { kind: 'membership', currency: 'USDT' }, now);
     await confirmPayment(paid(a), now);

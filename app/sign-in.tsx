@@ -39,8 +39,12 @@ export default function SignInScreen() {
 }
 
 function EnterEmail() {
-  const { busy, error, requestCode, signInWithProvider, referralCode } = useAuthStore();
+  const { busy, error, requestCode, signInWithProvider, loginWithPassword, referralCode } = useAuthStore();
   const [email, setEmail] = useState('');
+  // Members sign in with a password after their first code; a new member (or a forgotten password)
+  // uses the emailed code.
+  const [withPassword, setWithPassword] = useState(false);
+  const [password, setPassword] = useState('');
 
   const onProvider = async (input: OAuthCode) => {
     try {
@@ -58,6 +62,16 @@ function EnterEmail() {
   const onSendCode = async () => {
     try {
       await requestCode(email);
+    } catch {
+      // The store holds the message; it renders under the field.
+    }
+  };
+
+  const onPassword = async () => {
+    try {
+      await loginWithPassword(email, password);
+      // An account with no password yet was emailed a code instead; the code screen is now up.
+      if (useAuthStore.getState().pendingEmail) toast('This account has no password yet. We emailed you a code.');
     } catch {
       // The store holds the message; it renders under the field.
     }
@@ -91,12 +105,44 @@ function EnterEmail() {
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="email"
-            returnKeyType="send"
-            onSubmitEditing={() => emailValid && void onSendCode()}
+            returnKeyType={withPassword ? 'next' : 'send'}
+            onSubmitEditing={() => !withPassword && emailValid && void onSendCode()}
             accessibilityLabel="Email address"
-            error={error}
+            error={withPassword ? undefined : error}
           />
-          <Button label="Send me a code" loading={busy} disabled={!emailValid} onPress={() => void onSendCode()} />
+          {withPassword ? (
+            <>
+              <Field
+                label="Password"
+                icon="password"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="current-password"
+                textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={() => emailValid && password && void onPassword()}
+                accessibilityLabel="Password"
+                error={error}
+              />
+              <Button label="Sign in" loading={busy} disabled={!emailValid || !password} onPress={() => void onPassword()} />
+              <Button
+                label="Forgot password? Email me a code"
+                variant="ghost"
+                disabled={!emailValid || busy}
+                onPress={() => void onSendCode()}
+              />
+            </>
+          ) : (
+            <Button label="Send me a code" loading={busy} disabled={!emailValid} onPress={() => void onSendCode()} />
+          )}
+          <Button
+            label={withPassword ? 'New here? Sign up with an emailed code' : 'I have a password'}
+            variant="ghost"
+            onPress={() => setWithPassword((v) => !v)}
+          />
         </View>
 
         <View style={styles.providers}>

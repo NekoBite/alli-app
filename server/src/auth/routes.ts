@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 
 import { ApiError } from '../lib/errors.ts';
-import { OAuthSchema, RequestCodeSchema, VerifyCodeSchema, WalletSchema } from '../run/schemas.ts';
+import { OAuthSchema, PasswordLoginSchema, RequestCodeSchema, VerifyCodeSchema, WalletSchema } from '../run/schemas.ts';
+import { passwordLogin } from '../account/passwords.ts';
 import { currentUser, requireUser } from './middleware.ts';
 import { providerClient } from './providers.ts';
 import {
@@ -34,8 +35,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post('/v1/auth/verify-code', {
     config: { rateLimit: { max: 20, timeWindow: '1 hour' } },
     handler: async (request) => {
-      const { email, code } = VerifyCodeSchema.parse(request.body);
-      const session = await verifyLoginCode(email, code, request.headers['user-agent']);
+      const { email, code, ref } = VerifyCodeSchema.parse(request.body);
+      const session = await verifyLoginCode(email, code, request.headers['user-agent'], ref);
       return session;
     },
   });
@@ -48,9 +49,21 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post('/v1/auth/oauth', {
     config: { rateLimit: { max: 20, timeWindow: '1 hour' } },
     handler: async (request) => {
-      const input = OAuthSchema.parse(request.body);
+      const { ref, ...input } = OAuthSchema.parse(request.body);
       const profile = await providerClient().exchange(input);
-      return signInWithProvider(profile, request.headers['user-agent']);
+      return signInWithProvider(profile, request.headers['user-agent'], ref);
+    },
+  });
+
+  /**
+   * Email and password: how members sign in after the first time. A member with no password yet is
+   * emailed a code instead (204 + needsPassword), and chooses one after signing in with it.
+   */
+  app.post('/v1/auth/login', {
+    config: { rateLimit: { max: 10, timeWindow: '10 minutes' } },
+    handler: async (request) => {
+      const { email, password } = PasswordLoginSchema.parse(request.body);
+      return passwordLogin(email, password, request.headers['user-agent']);
     },
   });
 

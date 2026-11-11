@@ -1,0 +1,398 @@
+import * as Clipboard from 'expo-clipboard';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
+
+import {
+  Button,
+  Card,
+  ConfirmSheet,
+  EmptyState,
+  Field,
+  KeyValueCard,
+  ListRow,
+  Screen,
+  ScreenHeader,
+  SectionHeader,
+  Segmented,
+  Stepper,
+  Text,
+  toast,
+} from '@/components';
+import { accountApi, type Account, type UsdtTransaction, type Withdrawal } from '@/services/api';
+import { colors, radius, spacing, themed, useTheme } from '@/theme';
+import { formatMoney } from '@/utils/format';
+
+type Tab = 'deposit' | 'buy' | 'withdraw';
+
+const KIND_LABEL: Record<UsdtTransaction['kind'], string> = {
+  deposit: 'Deposit',
+  membership_purchase: 'Membership',
+  extra_runs_purchase: 'Extra runs',
+  commission: 'Commission',
+  withdrawal: 'Withdrawal',
+  withdrawal_reversal: 'Withdrawal refunded',
+  adjustment: 'Adjustment',
+};
+
+const STATUS_LABEL: Record<Withdrawal['status'], string> = {
+  pending_review: 'Waiting for review',
+  approved: 'Approved, sending soon',
+  sending: 'Sending',
+  sent: 'Sent',
+  failed: 'Failed, refunded',
+  rejected: 'Not approved, refunded',
+  cancelled: 'Cancelled',
+};
+
+const usdt = (s: string) => `${formatMoney(Number(s))} USDT`;
+const key = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * Account › USDT balance: the member's custodial balance on ALLI. Deposit BEP-20 USDT to a personal
+ * address, buy a membership or extra runs from the balance (commission goes to your sponsors at once),
+ * and withdraw to your own wallet after an admin reviews it.
+ */
+export default function BalanceScreen() {
+  useTheme();
+  const [account, setAccount] = useState<Account | null>(null);
+  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const [txs, setTxs] = useState<UsdtTransaction[]>([]);
+  const [tab, setTab] = useState<Tab>('deposit');
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(
+    () =>
+      Promise.all([accountApi.get(), accountApi.withdrawals(), accountApi.transactions()]).then(
+        ([a, w, t]) => {
+          setAccount(a);
+          setWithdrawals(w);
+          setTxs(t);
+          setError(null);
+        },
+        (e: Error) => setError(e.message),
+      ),
+    [],
+  );
+
+  useEffect(() => {
+    let live = true;
+    Promise.all([accountApi.get(), accountApi.withdrawals(), accountApi.transactions()]).then(
+      ([a, w, t]) => {
+        if (!live) return;
+        setAccount(a);
+        setWithdrawals(w);
+        setTxs(t);
+      },
+      (e: Error) => live && setError(e.message),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  if (!account) {
+    return (
+      <Screen>
+        <ScreenHeader title="USDT balance" back />
+        {error ? <EmptyState title="Could not load your balance" body={error} actionLabel="Try again" onAction={() => void load()} /> : null}
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen onRefresh={() => void refresh()} refreshing={refreshing}>
+      <ScreenHeader eyebrow="BNB Smart Chain · BEP-20" title="USDT balance" back />
+      <View style={styles.stack}>
+        <Card style={styles.hero}>
+          <Text variant="caption" color={colors.textDim}>
+            Available
+          </Text>
+          <Text variant="hero">{formatMoney(Number(account.balance))}</Text>
+          <Text variant="captionStrong" color={colors.textDim}>
+            USDT · {account.runCredits} run credits ·{' '}
+            {account.membership.active && account.membership.expiresAt
+              ? `member until ${new Date(account.membership.expiresAt).toLocaleDateString()}`
+              : 'no active membership'}
+          </Text>
+        </Card>
+
+        <Segmented<Tab>
+          options={[
+            { value: 'deposit', label: 'Deposit' },
+            { value: 'buy', label: 'Buy' },
+            { value: 'withdraw', label: 'Withdraw' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+
+        {tab === 'deposit' ? <Deposit account={account} /> : null}
+        {tab === 'buy' ? <Buy account={account} onDone={load} /> : null}
+        {tab === 'withdraw' ? <Withdraw account={account} withdrawals={withdrawals} onDone={load} /> : null}
+
+        <SectionHeader title="Activity" />
+        {txs.length === 0 ? (
+          <Text variant="caption" color={colors.textDim}>
+            Nothing yet. Deposits, purchases, commissions and withdrawals show here.
+          </Text>
+        ) : (
+          <Card style={styles.list}>
+            {txs.map((t) => (
+              <ListRow
+                key={t.id}
+                icon={Number(t.amount) >= 0 ? 'arrowDownLeft' : 'arrowUpRight'}
+                title={KIND_LABEL[t.kind]}
+                subtitle={
+                  t.kind === 'commission' && t.generation
+                    ? `Gen ${t.generation}${t.fromUsername ? ` · from ${t.fromUsername}` : ''}`
+                    : new Date(t.createdAt).toLocaleString()
+                }
+                value={`${Number(t.amount) >= 0 ? '+' : ''}${formatMoney(Number(t.amount))}`}
+                valueColor={Number(t.amount) >= 0 ? colors.ok : colors.text}
+              />
+            ))}
+          </Card>
+        )}
+      </View>
+    </Screen>
+  );
+}
+
+function Deposit({ account }: { account: Account }) {
+  if (!account.depositAddress) {
+    return <EmptyState title="Deposits are not open yet" body="Your deposit address appears here once deposits are switched on." />;
+  }
+  const address = account.depositAddress;
+  return (
+    <View style={styles.stack}>
+      <Card style={styles.qr}>
+        <View style={styles.qrBox}>
+          <QRCode value={address} size={180} />
+        </View>
+        <Text variant="address" center selectable>
+          {address}
+        </Text>
+        <Button
+          label="Copy address"
+          variant="outline"
+          onPress={() => void Clipboard.setStringAsync(address).then(() => toast('Deposit address copied'))}
+        />
+      </Card>
+      <Text variant="caption" color={colors.textDim}>
+        Send only USDT on BNB Smart Chain (BEP-20) to this address. It is yours alone and is credited once the transfer has
+        enough confirmations, usually within a few minutes. Other tokens or networks are lost.
+      </Text>
+    </View>
+  );
+}
+
+function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void> }) {
+  const [runs, setRuns] = useState(10);
+  const [busy, setBusy] = useState<'membership' | 'runs' | null>(null);
+  const [confirm, setConfirm] = useState<'membership' | 'runs' | null>(null);
+  // One key per confirmation: a double tap or a retried request buys once.
+  const pendingKey = useRef(key());
+  const left = Math.max(0, account.extraRuns.maxPerMonth - account.extraRuns.boughtThisMonth);
+  const runsCost = (Number(account.extraRuns.price) * runs).toFixed(6);
+
+  const buy = async (what: 'membership' | 'runs') => {
+    setConfirm(null);
+    setBusy(what);
+    try {
+      const r = what === 'membership'
+        ? await accountApi.buyMembership(pendingKey.current)
+        : await accountApi.buyExtraRuns(runs, pendingKey.current);
+      toast(r.duplicate ? 'Already bought' : what === 'membership' ? 'Membership renewed' : `${runs} run credits added`);
+      pendingKey.current = key();
+      await onDone();
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <View style={styles.stack}>
+      <KeyValueCard
+        title="Membership"
+        lines={[
+          { label: 'Price', value: usdt(account.membershipPrice) },
+          { label: 'Adds', value: `${account.membershipDays} days · ${account.runCyclesPerMembership} run credits` },
+          { label: 'Status', value: account.membership.active ? 'Active — a renewal stacks on top' : 'Not active' },
+        ]}
+      />
+      <Button
+        label={account.membership.active ? 'Renew membership' : 'Buy membership'}
+        hint={usdt(account.membershipPrice)}
+        loading={busy === 'membership'}
+        disabled={busy !== null}
+        onPress={() => setConfirm('membership')}
+      />
+
+      <SectionHeader title="Extra runs" note={account.extraRuns.onSale ? `${left} left this month` : 'Not on sale'} />
+      {account.extraRuns.onSale ? (
+        <>
+          <Stepper value={runs} onChange={setRuns} min={1} max={Math.max(1, Math.min(left, 300))} label="Run credits" />
+          <Button
+            label={`Buy ${runs} run credits`}
+            hint={`${formatMoney(Number(runsCost))} USDT · ${account.extraRuns.price} each`}
+            variant="secondary"
+            loading={busy === 'runs'}
+            disabled={busy !== null || !account.membership.active || left < 1}
+            onPress={() => setConfirm('runs')}
+          />
+          {!account.membership.active ? (
+            <Text variant="caption" color={colors.textDim}>
+              Extra runs are added on top of an active membership.
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+
+      <ConfirmSheet
+        visible={confirm !== null}
+        eyebrow="From your USDT balance"
+        title={confirm === 'membership' ? 'Buy membership' : `Buy ${runs} run credits`}
+        lines={
+          confirm === 'membership'
+            ? [{ label: 'Adds', value: `${account.membershipDays} days · ${account.runCyclesPerMembership} run credits` }]
+            : [{ label: 'Price each', value: usdt(account.extraRuns.price) }]
+        }
+        total={{
+          label: 'You pay',
+          value: confirm === 'membership' ? usdt(account.membershipPrice) : `${formatMoney(Number(runsCost))} USDT`,
+        }}
+        note="Commission is paid to your sponsors from this purchase."
+        confirmLabel="Buy"
+        onConfirm={() => {
+          if (confirm) void buy(confirm);
+        }}
+        onCancel={() => setConfirm(null)}
+      />
+    </View>
+  );
+}
+
+function Withdraw({ account, withdrawals, onDone }: { account: Account; withdrawals: Withdrawal[]; onDone: () => Promise<void> }) {
+  const [address, setAddress] = useState('');
+  const [amount, setAmount] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const pendingKey = useRef(key());
+  const w = account.withdrawals;
+  const n = Number(amount);
+  const valid = /^0x[0-9a-fA-F]{40}$/.test(address.trim()) && Number.isFinite(n) && n >= Number(w.min) && n > Number(w.fee);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await accountApi.requestWithdrawal(address.trim(), amount.trim(), pendingKey.current);
+      pendingKey.current = key();
+      setAmount('');
+      toast('Withdrawal requested. It is reviewed before it is sent.');
+      await onDone();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cancel = async (id: string) => {
+    try {
+      await accountApi.cancelWithdrawal(id);
+      toast('Withdrawal cancelled and refunded');
+      await onDone();
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    }
+  };
+
+  return (
+    <View style={styles.stack}>
+      {!w.enabled ? (
+        <Text variant="body" color={colors.warn}>
+          Withdrawals are paused at the moment. Please try again later.
+        </Text>
+      ) : null}
+      <Field
+        label="To (your BNB Smart Chain address)"
+        icon="wallet"
+        mono
+        value={address}
+        onChangeText={setAddress}
+        autoCapitalize="none"
+        autoCorrect={false}
+        placeholder="0x…"
+      />
+      <Field
+        label="Amount (USDT)"
+        icon="dollar"
+        value={amount}
+        onChangeText={setAmount}
+        keyboardType="decimal-pad"
+        placeholder={`At least ${w.min}`}
+        error={error}
+        right={<Button label="Max" variant="ghost" size="sm" onPress={() => setAmount(account.balance)} />}
+      />
+      <KeyValueCard
+        lines={[
+          { label: 'Minimum', value: usdt(w.min) },
+          { label: 'Fee', value: usdt(w.fee) },
+          { label: 'Daily limit', value: Number(w.dailyLimit) > 0 ? usdt(w.dailyLimit) : 'None' },
+        ]}
+        total={{ label: 'You receive', value: valid ? usdt(String(n - Number(w.fee))) : '—' }}
+      />
+      <Button label="Request withdrawal" loading={busy} disabled={!w.enabled || !valid || busy} onPress={() => void submit()} />
+      <Text variant="caption" color={colors.textDim}>
+        The amount leaves your balance when you ask. An admin reviews each request, then it is sent on chain. You can
+        cancel while it waits for review; a rejected or failed withdrawal is refunded in full.
+      </Text>
+
+      {withdrawals.length ? (
+        <>
+          <SectionHeader title="Your withdrawals" />
+          <Card style={styles.list}>
+            {withdrawals.map((x) => (
+              <View key={x.id} style={styles.withdrawal}>
+                <ListRow
+                  icon="upload"
+                  title={`${formatMoney(Number(x.netAmount))} USDT`}
+                  subtitle={`${STATUS_LABEL[x.status]} · ${new Date(x.createdAt).toLocaleDateString()}`}
+                  value={`${x.toAddress.slice(0, 6)}…${x.toAddress.slice(-4)}`}
+                />
+                {x.reason ? (
+                  <Text variant="caption" color={colors.danger}>
+                    {x.reason}
+                  </Text>
+                ) : null}
+                {x.status === 'pending_review' ? (
+                  <Button label="Cancel" variant="ghost" size="sm" onPress={() => void cancel(x.id)} />
+                ) : null}
+              </View>
+            ))}
+          </Card>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = themed(() => ({
+  stack: { gap: spacing.lg },
+  hero: { gap: spacing.xs, alignItems: 'center', paddingVertical: spacing.xl },
+  qr: { alignItems: 'center', gap: spacing.lg },
+  qrBox: { padding: spacing.md, borderRadius: radius.lg, backgroundColor: '#FFFFFF' },
+  list: { gap: spacing.lg },
+  withdrawal: { gap: spacing.xs },
+}));

@@ -1,7 +1,11 @@
 # Alli server — ALLI RUN rewards
 
 Fastify + Postgres backend for the ALLI RUN loop: identity, run validation, the
-daily quest, the star ledger, and the ALLI payout.
+daily quest, the star ledger, and the ALLI payout. It also carries everything the live
+ALLI Run back end (NekoBite/ALLIAPP-Current) does: custodial USDT balances, memberships and
+extra runs bought from them, the ALLI RUN commission, deposits, withdrawals with a payout
+worker, a protected treasury, usernames, member passwords, versioned settings, maintenance
+mode, invite-only sign-up and the back office. See "Custodial USDT and the ALLI RUN commission".
 
 It lives in this repo rather than its own for one reason. The reward rules are
 in `src/features/run/{geo,steps,rewards}.ts`, written as pure functions, and this
@@ -108,6 +112,120 @@ effective date; `ratesAt` returns the set in force, else the code defaults. `set
 refused if it adds up to more than 100%, and never overwrites an existing moment. Each commission stores
 the `rate_bps` it was booked at. Until the admin dashboard calls `setRates`, an operator does.
 
+## Custodial USDT and the ALLI RUN commission
+
+Ported from the live ALLI Run back end, rule for rule (migration 010, `src/custody/`, `src/account/`).
+
+**Balances.** Each member has a USDT balance (`usdt_balances`) that always equals the sum of their
+`usdt_ledger` rows; a debit is a conditional `UPDATE`, so a balance never goes negative under
+concurrent requests, and the tests check the ledger against the balances. Amounts are NUMERIC(38,18):
+no floating point anywhere.
+
+**Deposits.** Every account has a unique `hd_index`; its deposit address is derived from
+`DEPOSIT_XPUB` at `0/<hd_index>` (m/44'/60'/0'/0/<hd_index>). The server holds only the extended
+PUBLIC key and refuses an xprv. `npm run worker:deposits` scans confirmed blocks for USDT transfers
+into those addresses and credits each log once (`deposits (tx_hash, log_index)` is unique). The
+sweeper that moves deposits to the treasury is not built yet; it needs the offline seed.
+
+**Buying.** `POST /v1/account/membership` and `/v1/account/extra-runs` debit the balance, extend the
+membership (stacking from its current end) or add run credits, and pay the commission, all in one
+transaction, once per `Idempotency-Key`. Extra runs need an active membership and are capped per
+calendar month. The same purchases paid on chain through PaymentRouter (USDT or ALLI) are booked as
+sales too and pay the same commission on the USDT list price.
+
+**The commission** (`payRunCommissions`, docs/referral-programs.md §2a): memberships pay every level,
+extra runs the percent levels only; level g goes to the g-th ALLI RUN sponsor; a sponsor whose
+membership has lapsed is skipped and their share is **not** passed up; commission is credited to the
+sponsor's balance at once; the total never exceeds the price. Levels live in the versioned settings
+(`settings_versions`), start at 0, and are set in the back office. Garden and Market keep their own
+roll-up model and `referral_rates`.
+
+**Withdrawals.** `POST /v1/account/withdrawals` takes the amount off the balance at once (so it cannot
+be spent twice) and checks the switch, the minimum, the fee, the 24-hour limit and the address (not
+the USDT contract, not one of our deposit addresses). An admin approves (up to 200 at a time) or
+rejects with a reason the member sees; requests at or below `autoApproveBelow` skip review. Rejected,
+cancelled and failed withdrawals are refunded in full.
+
+**The payout worker** (`npm run worker:payouts`) is the only process with `PAYOUT_PRIVATE_KEY`, read
+from `server/.env.payout`. It sends one withdrawal at a time from a hot wallet holding a small USDT
+float plus BNB for gas, **saves the signed transaction before broadcasting it** and re-broadcasts that
+same transaction after a crash, refunds a reverted or dropped transaction (after checking for a receipt
+one last time), and reports a short float at `GET /v1/admin/wallet`.
+
+**The treasury.** Set once from the shell (`npm run set-initial-treasury -- 0x…`). A change later needs
+a super admin with a session under `RECENT_AUTH_MINUTES` old, a signature from the NEW wallet over a
+one-time message, and `TREASURY_CHANGE_DELAY_HOURS` (default 24, an env var so an admin account cannot
+shorten it) before it applies; every super admin is emailed and any of them can cancel.
+
+**Accounts.** A member signs up with an emailed code, then chooses a password
+(`PUT /v1/account/password`) and signs in with `POST /v1/auth/login`. An account with no password is
+emailed a code instead. Ten wrong passwords pause the account for 15 minutes (the code still works);
+replacing a password needs a session from a code in the last 15 minutes and signs every other session
+out. Staff never have passwords. Usernames are chosen once (`PUT /v1/account/username`), unique ignoring
+case, and are also invite links. `verify-code` and `oauth` take `ref` (a program code or a username):
+a new account is placed under it at sign-up, and with `referralRequired` a new account needs one.
+
+**Settings and maintenance.** `GET/PUT /v1/admin/settings/run` (+ `/history`): membership price, days
+and run credits, commission levels, extra-run price/cap/commission, maintenance mode and message,
+invite-only sign-up, and the withdrawal rules. Every save is a new version, validated whole, audited.
+Maintenance mode answers 503 on the member API for everyone but staff; sign-in, `/v1/public/info`,
+`/v1/status`, health and the back office stay open.
+
+### Endpoints added
+
+```
+POST /v1/auth/login                 { email, password }   → session, or { needsPassword: true } (a code was emailed)
+GET  /v1/account                    profile, balance, deposit address, membership, run credits, invite link, prices, withdrawal rules
+PUT  /v1/account/username           { username }          set once
+PUT  /v1/account/password           { password }
+POST /v1/account/membership         Idempotency-Key       buy from the balance
+POST /v1/account/extra-runs         { quantity }, Idempotency-Key
+GET/POST /v1/account/withdrawals    { toAddress, amount }, Idempotency-Key
+POST /v1/account/withdrawals/:id/cancel
+GET  /v1/account/transactions       the USDT ledger, with commission generation and source
+GET  /v1/account/downline           ALLI RUN team by generation: usernames only
+GET  /v1/public/info · /v1/status   live price, levels, invite-only and maintenance state
+GET  /admin/                        the back office (server/admin/index.html)
+GET  /v1/admin/dashboard · members[/:id] · commissions · withdrawals · wallet · staff · audit.csv
+POST /v1/admin/members/:id/suspend|restore|adjust-usdt · withdrawals/approve · withdrawals/:id/reject
+PUT  /v1/admin/settings/run · users/:id/permissions
+POST /v1/admin/treasury/challenge · treasury/change · treasury/:id/cancel
+```
+
+### The back office
+
+`/admin/` serves one static page: staff sign in with an emailed code, and every page is gated by the
+same permissions the API checks. Roles stay `super`, `admin` and `readonly`; a super admin can grant an
+`admin` individual permissions (`view_finance`, `manage_members`, `process_withdrawals`,
+`edit_commission`, `edit_settings`, `view_wallet`, `view_audit`, `change_rates`). Staff management,
+balance adjustments and the treasury stay super-only. With `ADMIN_HOST` set, the back office and
+`/v1/admin` answer only on that host, and that host serves nothing else. Check it after deploying:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://admin.allicoin.io/admin/   # expect 200
+curl -s -o /dev/null -w "%{http_code}\n" https://api.alliapp.io/admin/      # expect 404
+```
+
+### Running it
+
+```bash
+npm run worker:deposits --workspace server          # needs BSC_RPC_URL, USDT_TOKEN_ADDRESS, DEPOSIT_XPUB
+install -m 600 /dev/null server/.env.payout && echo 'PAYOUT_PRIVATE_KEY=0x…' >> server/.env.payout
+npm run worker:payouts --workspace server           # its own process; the API never sees the key
+npm run set-initial-treasury --workspace server -- 0xTreasuryAddress
+npm run admin:bootstrap --workspace server -- you@example.com
+```
+
+Generate the deposit key offline, on a machine that is not connected, and put only the xpub on the server:
+
+```bash
+node -e "import('ethers').then(({HDNodeWallet})=>{const w=HDNodeWallet.createRandom(undefined,\"m/44'/60'/0'\");console.log('SEED (paper, offline):',w.mnemonic.phrase);console.log('DEPOSIT_XPUB:',w.neuter().extendedKey)})"
+```
+
+Before real money: run deposit → membership → commission → withdrawal end to end on BNB testnet
+(`CHAIN_ID=97`, a test token as `USDT_TOKEN_ADDRESS`), then with a small real deposit. Set the
+commission levels (they start at 0) and switch withdrawals on only once the payout wallet is funded.
+
 ## Correctness decisions worth knowing
 
 **The ledger is the truth.** Balance is `SUM(delta)`, not a column. A cached
@@ -184,16 +302,14 @@ migrator takes an advisory lock so two processes cannot apply the same file.
   preventing it, and the daily cap is the real backstop.
 - **No reconciler.** Redemptions stranded `pending` by a crash need a job to
   check the chain and settle or refund them. The index is there; the job is not.
-- **SMTP is unimplemented.** `MAILER=console` prints codes to stdout, and the
-  server refuses to boot in production with it selected. Wire a provider before
-  real users exist.
-- **No admin surface.** Reviewing outlier earners, disabling an account, issuing
-  an adjustment — all currently manual SQL. `users.disabled_at` and the
-  `adjustment` ledger reason exist for it.
+- **No sweeper.** Deposits land in per-member addresses derived from the xpub; moving them to the
+  treasury needs the offline seed and is a separate job, not written. `deposits.swept_at` and the
+  back office's "unswept deposits" figure are ready for it.
 - **No shoe minting job.** A `shoe` payment raises `users.shoe_tier` (the multiplier
   follows it), but nothing mints the matching `AlliShoes` NFT yet.
-- **No ReferralPayout publisher.** Commissions are booked in `commissions`; the job
-  that builds and publishes Merkle roots from it is not written.
+- **No ReferralPayout publisher.** Garden and Market commissions are booked in `commissions`; the job
+  that builds and publishes Merkle roots from them is not written. (ALLI RUN commissions are credited
+  to the USDT balance and withdrawn, so they do not need it.)
 - **Card endpoints.** No issuer is chosen, so `/v1/card/*` has no server side.
 - **Garden multiplier is not wired in.** Planted trees are meant to contribute to
   the reward (see `docs/architecture.md`); nothing reads that bonus.

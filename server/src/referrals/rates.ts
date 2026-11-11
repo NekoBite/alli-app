@@ -1,4 +1,5 @@
 import { pool, transaction, type Db } from '../db/pool.ts';
+import { currentSettings, type CommissionLevel } from '../custody/settings.ts';
 import { ApiError } from '../lib/errors.ts';
 import {
   PROGRAM_ORDER,
@@ -29,10 +30,26 @@ export async function ratesAt(db: Queryable, program: ReferralProgramId, at: num
   return rows.map((r) => r.rate_bps);
 }
 
-/** Every program's rates in force now, as `GET /v1/referrals/rates` serves them. */
-export async function allRates(db: Queryable = pool, at: number = Date.now()): Promise<ReferralRates> {
-  const entries = await Promise.all(PROGRAM_ORDER.map(async (p) => [p, await ratesAt(db, p, at)] as const));
-  return Object.fromEntries(entries) as ReferralRates;
+/**
+ * Every program's rates in force now, as `GET /v1/referrals/rates` serves them.
+ *
+ * ALLI RUN is the exception: its commission is the settings' `commissionLevels` (custody/settings.ts),
+ * which may be a percent or a fixed USDT amount. `runLevels` carries them exactly; `run` gives the
+ * percent levels in basis points (a fixed level reads 0) for screens that only know rates.
+ */
+export async function allRates(db: Queryable = pool, at: number = Date.now()): Promise<
+  ReferralRates & { runLevels: CommissionLevel[]; runExtraRunCommission: boolean; runRequiresActiveMembership: boolean }
+> {
+  const { config } = await currentSettings(db);
+  return {
+    run: config.commissionLevels.map((l) => (l.type === 'percent' ? Math.round(Number(l.value) * 100) : 0)),
+    garden: await ratesAt(db, 'garden', at),
+    market: await ratesAt(db, 'market', at),
+    card: await ratesAt(db, 'card', at),
+    runLevels: config.commissionLevels,
+    runExtraRunCommission: config.extraRunCommission,
+    runRequiresActiveMembership: config.requireActiveMembership,
+  };
 }
 
 export type SetRatesInput = {
@@ -54,6 +71,9 @@ export type SetRatesInput = {
  * stays true.
  */
 export async function setRates(input: SetRatesInput, within?: Db): Promise<void> {
+  if (input.program === 'run') {
+    throw ApiError.badRequest('run_rates_in_settings', 'ALLI RUN commission levels are part of the settings (PUT /v1/admin/settings/run).');
+  }
   const problem = validateRates(input.ratesBps);
   if (problem) throw ApiError.badRequest('invalid_rates', problem);
   if (!PROGRAM_ORDER.includes(input.program)) throw ApiError.badRequest('unknown_program', 'Unknown program.');

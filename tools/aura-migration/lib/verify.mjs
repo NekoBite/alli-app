@@ -31,7 +31,7 @@ export const CANDIDATES = [
   {
     name: 'rollup',
     description:
-      "ALLI's production rule: an unqualified ancestor's share rolls up to the nearest qualified member above; an unqualified Gen 1's share goes to the treasury.",
+      "The Garden/Market rule (splitCommission): an unqualified ancestor's share rolls up to the nearest qualified member above; an unqualified Gen 1's share goes to the treasury.",
     run: ({ base, ratesBps, chain, q }) => {
       const upline = chain.map((id, i) => ({ id, qualified: q[i] }));
       const split = splitCommission(base, ratesBps, upline);
@@ -54,7 +54,8 @@ export const CANDIDATES = [
   },
   {
     name: 'skip',
-    description: "No roll-up and no compression: an unqualified ancestor's share is simply not paid.",
+    description:
+      "ALLI RUN's rule, as the live ALLI Run back end pays it (server/src/custody/purchases.ts): no roll-up and no compression, an unqualified ancestor's share is simply not paid.",
     run: ({ base, ratesBps, chain, q }) => {
       const out = [];
       ratesBps.forEach((bps, g) => {

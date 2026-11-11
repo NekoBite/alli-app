@@ -1,4 +1,12 @@
-export { authApi, type AuthApi, type AuthSession, type AuthUser, type OAuthCode, type OAuthProvider } from './auth';
+export {
+  authApi,
+  type AuthApi,
+  type AuthSession,
+  type AuthUser,
+  type OAuthCode,
+  type OAuthProvider,
+  type PasswordLoginResult,
+} from './auth';
 export { ApiError, request } from './client';
 export { cardApi, type CardApi } from './card';
 export { gardenApi, type GardenApi } from './garden';
@@ -8,3 +16,13 @@ export { runApi, type RunApi, type RunProfile, type StarExchangeResult } from '.
 export { walletApi, type TokenPrices, type WalletApi } from './wallet';
 export { referralApi, type ReferralApi } from './referrals';
 export { payIntent, paymentsApi, type IntentRequest, type IntentStatus, type PaymentsApi } from './payments';
+export {
+  accountApi,
+  type Account,
+  type AccountApi,
+  type PurchaseResult,
+  type RunDownline,
+  type UsdtTransaction,
+  type Withdrawal,
+  type WithdrawalStatus,
+} from './account';
