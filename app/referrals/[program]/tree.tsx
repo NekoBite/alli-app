@@ -71,7 +71,7 @@ export default function DownlineScreen() {
       <Segmented options={PROGRAMS} value={program} onChange={setProgram} />
 
       {members.length === 0 ? (
-        <EmptyState glyph="·" title="No team yet" body="Share your invite link — people who join through it show up here." />
+        <EmptyState icon="users" title="No team yet" body="Share your invite link — people who join through it show up here." />
       ) : treeView === 'list' ? (
         <>
           <View style={styles.chips}>

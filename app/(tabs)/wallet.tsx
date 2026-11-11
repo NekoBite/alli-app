@@ -8,6 +8,8 @@ import {
   Avatar,
   Card,
   EmptyState,
+  Icon,
+  type IconName,
   IconTile,
   InviteBanner,
   ListRow,
@@ -100,11 +102,11 @@ export default function WalletScreen() {
     toast('Address copied', 'ok');
   };
 
-  const actions: { glyph: string; label: string; href?: Href; soon?: string }[] = [
-    { glyph: '↑', label: 'Send', href: '/wallet/send' },
-    { glyph: '↓', label: 'Receive', href: '/wallet/receive' },
-    { glyph: '⇄', label: 'Swap', soon: 'In-app ALLI ⇄ USDT swap is coming soon' },
-    { glyph: 'V', label: 'Card', href: '/wallet/card' },
+  const actions: { icon: IconName; label: string; href?: Href; soon?: string }[] = [
+    { icon: 'send', label: 'Send', href: '/wallet/send' },
+    { icon: 'download', label: 'Receive', href: '/wallet/receive' },
+    { icon: 'swap', label: 'Swap', soon: 'In-app ALLI ⇄ USDT swap is coming soon' },
+    { icon: 'creditCard', label: 'Card', href: '/wallet/card' },
   ];
 
   return (
@@ -148,7 +150,7 @@ export default function WalletScreen() {
               onPress={() => (a.href ? router.push(a.href) : toast(a.soon ?? ''))}
               style={({ pressed }) => [styles.action, pressed && styles.pressed]}
             >
-              <IconTile glyph={a.glyph} size={36} />
+              <IconTile icon={a.icon} size={44} />
               <Text variant="bodyStrong" style={styles.actionLabel}>
                 {a.label}
               </Text>
@@ -158,9 +160,7 @@ export default function WalletScreen() {
 
         {account && !account.backedUp ? (
           <Card tone="warn" style={styles.notice} onPress={backup} accessibilityLabel="Back up your wallet">
-            <Text variant="bodyStrong" color={colors.warn}>
-              !
-            </Text>
+            <Icon name="warning" size={20} color={colors.warn} />
             <Text variant="caption" color={colors.textDim} style={styles.flex}>
               Back up your wallet — write down your recovery phrase.
             </Text>
@@ -187,7 +187,7 @@ export default function WalletScreen() {
         <View>
           <SectionHeader title="Activity" />
           {activity.length === 0 ? (
-            <EmptyState glyph="·" title="No activity yet" body="Transfers, star exchanges, orders and credit purchases show up here." />
+            <EmptyState icon="receipt" title="No activity yet" body="Transfers, star exchanges, orders and credit purchases show up here." />
           ) : (
             <Card style={styles.tight}>
               {activity.slice(0, 20).map((row) => (

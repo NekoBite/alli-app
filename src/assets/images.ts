@@ -5,7 +5,7 @@ import type { ShoeTier } from '@/features/run/shoes';
 /**
  * Every raster image the app ships, in one place so a screen never reaches into `assets/` itself.
  *
- * The medals, level badges, confetti, figures and the Google, Facebook and Visa marks come from the
+ * The medals, level badges, confetti and the Google, Facebook and Visa marks come from the
  * licensed TrackFit UI kit (see assets/images/README.md). They are resized to what the app draws:
  * 288 px covers a 96 pt badge at 3x.
  */
@@ -35,11 +35,6 @@ export const brandMarks = {
   google: require('../../assets/images/brands/google.png') as ImageSourcePropType,
   facebook: require('../../assets/images/brands/facebook.png') as ImageSourcePropType,
   visa: require('../../assets/images/brands/visa.png') as ImageSourcePropType,
-};
-
-export const signInFigures = {
-  a: require('../../assets/images/sign-in/figure-a.png') as ImageSourcePropType,
-  b: require('../../assets/images/sign-in/figure-b.png') as ImageSourcePropType,
 };
 
 export const confetti: ImageSourcePropType = require('../../assets/images/fx/confetti.png');

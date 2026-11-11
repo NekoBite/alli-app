@@ -260,7 +260,7 @@ export function TreePage({ view, width }: { view: PlotView; width: number }) {
         <Button label="Open the seed shop" onPress={() => router.push('/garden/shop')} />
       )}
 
-      <Button label="Tree details →" variant="ghost" onPress={openDetail} />
+      <Button label="Tree details" variant="ghost" onPress={openDetail} />
     </ScrollView>
   );
 }

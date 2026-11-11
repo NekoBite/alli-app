@@ -3,10 +3,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
+  Burst,
   Button,
   Card,
   EmptyState,
-  Gradient,
+  IconTile,
   Pill,
   Row,
   Screen,
@@ -18,7 +19,7 @@ import {
 import { useMarketStore } from '@/features/market/store';
 import type { OrderStatus } from '@/features/market/types';
 import { explorerTxUrl } from '@/services/chain';
-import { colors, fonts, spacing, useTheme } from '@/theme';
+import { colors, spacing, useTheme } from '@/theme';
 import { formatStars, formatToken, shortAddress } from '@/utils/format';
 
 const STEP_INDEX: Record<OrderStatus, number> = {
@@ -76,11 +77,7 @@ export default function OrderScreen() {
       }
     >
       <View style={styles.hero}>
-        <Gradient style={[styles.check, awaiting && styles.checkWarn]}>
-          <Text style={styles.checkMark} color={colors.onPrimary}>
-            {awaiting ? '!' : '✓'}
-          </Text>
-        </Gradient>
+        {awaiting ? <IconTile icon="warning" size={96} tone="warn" /> : <Burst icon="check" size={96} />}
         <Text variant="title" center>
           {awaiting ? 'Awaiting payment' : 'Order placed'}
         </Text>
@@ -100,7 +97,7 @@ export default function OrderScreen() {
             order.txHash ? (
               <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(explorerTxUrl(order.txHash!))}>
                 <Text variant="dataStrong" color={colors.text}>
-                  {shortAddress(order.txHash, 6, 4)} ↗
+                  {shortAddress(order.txHash, 6, 4)}
                 </Text>
               </Pressable>
             ) : (
@@ -140,9 +137,6 @@ export default function OrderScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   hero: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.xxl, marginBottom: spacing.xl },
-  check: { width: 64, height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
-  checkWarn: { opacity: 0.7 },
-  checkMark: { fontSize: 32, lineHeight: 38, fontFamily: fonts.bold },
   block: { gap: 4, marginBottom: 14 },
   pair: { flexDirection: 'row', gap: 10 },
 });

@@ -1,34 +1,25 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
-import { Text } from '@/components';
+import { Icon, Text } from '@/components';
 import { colors, radius, themed } from '@/theme';
 
 /**
- * Placeholder for product photography: the wireframes' warm red block with a mono caption.
- * Swap for an <Image> once listings carry photos.
+ * Placeholder for product photography: a soft block with the kit's image icon. `label` is only
+ * drawn when it says something ("SOLD OUT"). Swap for an <Image> once listings carry photos.
  */
 export function ProductImage({ label = 'IMG', style }: { label?: string; style?: ViewStyle }) {
   return (
-    <LinearGradient
-      colors={['#6A2412', '#3A120A']}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[styles.root, style]}
-    >
-      <Text variant="label" color={colors.textFaint}>
-        {label}
-      </Text>
-    </LinearGradient>
+    <View style={[styles.root, style]}>
+      <Icon name="image" size={28} color={colors.placeholder} />
+      {label !== 'IMG' ? (
+        <Text variant="label" color={colors.textFaint}>
+          {label}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
 const styles = themed(() => ({
-  root: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+  root: { alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radius.md, backgroundColor: colors.surface2 },
 }));

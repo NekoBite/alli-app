@@ -32,7 +32,7 @@ export default function CartScreen() {
       <Screen>
         <ScreenHeader eyebrow="0 items" title="Cart" back />
         <EmptyState
-          glyph="∅"
+          icon="cart"
           title="Your cart is empty"
           body="Add something from the market and it shows up here."
           actionLabel="Browse the market"

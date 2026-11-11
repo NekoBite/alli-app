@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { Card, EmptyState, IconTile, Pill, RankBadge, Screen, ScreenHeader, StatTile, Text } from '@/components';
+import { Card, EmptyState, Icon, IconTile, Pill, RankBadge, Screen, ScreenHeader, StatTile, Text } from '@/components';
 import { rankForTeamSize } from '@/features/referrals/rank';
 import { PROGRAM_ORDER } from '@/features/referrals/rules';
 import { useReferralStore } from '@/features/referrals/store';
@@ -78,7 +78,7 @@ function ProgramCard({ p, onPress }: { p: ProgramSummary; onPress: () => void })
   return (
     <Card onPress={onPress} style={styles.program} accessibilityLabel={`${copy.name} referral program`}>
       <View style={styles.head}>
-        <IconTile glyph={copy.glyph} size={40} />
+        <IconTile icon={copy.icon} size={44} />
         <View style={styles.flex}>
           <Text variant="bodyStrong" style={styles.name}>
             {copy.name}
@@ -88,9 +88,7 @@ function ProgramCard({ p, onPress }: { p: ProgramSummary; onPress: () => void })
           </Text>
         </View>
         {p.status === 'comingSoon' ? null : <RankBadge level={rank.level} size={44} />}
-        <Text variant="bodyStrong" color={colors.textDim}>
-          →
-        </Text>
+        <Icon name="chevronRight" size={20} color={colors.textFaint} />
       </View>
       {p.status === 'comingSoon' ? null : (
         <View style={styles.stats}>

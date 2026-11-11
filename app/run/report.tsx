@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { BarChart, Card, Chips, Divider, Icon, Metrics, Screen, ScreenHeader, Text } from '@/components';
-import { allTimeTotals, monthGoals, weekGoals, type DayGoal } from '@/features/run/goals';
+import { allTimeTotals, GOAL_RULES, monthGoals, weekGoals, type DayGoal } from '@/features/run/goals';
 import { useRunStore } from '@/features/run/store';
 import { MonthRings } from '@/features/run/ui/MonthRings';
 import { colors, palette, spacing, themed, useTheme } from '@/theme';
@@ -84,6 +84,7 @@ export default function ReportScreen() {
             bars={week.map((d) => ({ key: d.day, label: String(Number(d.day.slice(-2))), value: read.of(d) }))}
             selected={day}
             onSelect={setDay}
+            max={measure === 'steps' ? GOAL_RULES.dailyStepGoal : undefined}
             format={read.format}
             unit={read.unit}
             axis={measure === 'steps' || measure === 'stars'}

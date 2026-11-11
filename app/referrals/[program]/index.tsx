@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Icon,
   Pill,
   ProgressBar,
   RankBadge,
@@ -139,11 +140,11 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
         </Text>
         {detail.qualification.map((q) => (
           <View key={q.label} style={styles.check}>
-            <View style={[styles.tick, { borderColor: q.met ? colors.ok : q.soft ? colors.warn : colors.danger }]}>
-              <Text variant="data" color={q.met ? colors.ok : q.soft ? colors.warn : colors.danger}>
-                {q.met ? '✓' : '!'}
-              </Text>
-            </View>
+            <Icon
+              name={q.met ? 'checkCircle' : 'dangerCircle'}
+              size={22}
+              color={q.met ? colors.ok : q.soft ? colors.warn : colors.danger}
+            />
             <Text variant="caption" color={q.met ? colors.text : colors.warn} style={styles.flex}>
               {q.label}
               {q.detail ? ` · ${q.detail}` : ''}
