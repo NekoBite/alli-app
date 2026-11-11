@@ -28,7 +28,8 @@ const short = (value: number) => (value >= 1000 ? `${Math.round(value / 100) / 1
  * with its figure in a ring above it, the rest held back.
  */
 export function BarChart({ bars, selected, onSelect, max, format = short, unit, height = 180, axis }: Props) {
-  const top = Math.max(1, max ?? 0, ...bars.map((b) => b.value));
+  // An all-zero week still needs a scale to draw against.
+  const top = Math.max(4, max ?? 0, ...bars.map((b) => b.value));
   const marks = [1, 0.75, 0.5, 0.25];
   return (
     <View style={styles.root}>

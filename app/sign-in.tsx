@@ -3,7 +3,6 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import {
   Animated,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,15 +14,14 @@ import {
   BrandMark,
   Button,
   Divider,
-  Eyebrow,
   Field,
+  Icon,
   Logo,
   Pill,
   Screen,
   Text,
   toast,
 } from '@/components';
-import { signInFigures } from '@/assets/images';
 import { isMock } from '@/config/env';
 import { useOAuth } from '@/features/auth/oauth';
 import { useAuthStore } from '@/features/auth/store';
@@ -67,32 +65,25 @@ function EnterEmail() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-      <Screen>
-        <View style={styles.logo}>
-          <Logo size={56} />
-        </View>
-        <View style={styles.figures} aria-hidden>
-          <Image source={signInFigures.a} style={styles.figure} resizeMode="contain" />
-          <Image source={signInFigures.b} style={styles.figure} resizeMode="contain" />
-        </View>
-        <View style={styles.hero}>
-          <Eyebrow label="Welcome to ALLI" />
-          <Text variant="hero" style={styles.headline}>
-            Walk. <Text variant="hero" color="#F6B49E" style={styles.headline}>Grow.</Text>{' '}
-            <Text variant="hero" color={colors.accent} style={styles.headline}>Earn.</Text>
+      <Screen plain>
+        <View style={styles.top}>
+          <Logo size={72} />
+          <Text variant="titleLarge" center>
+            Let’s get started!
           </Text>
-          <Text variant="body" color={colors.textDim}>
+          <Text variant="subtitle" color={colors.textDim} center>
             Walk 6,000 steps a day, grow a tree, and earn ALLI on BNB Smart Chain.
           </Text>
-          <Pill kind="status" color={colors.ok} label="Free wallet + Leather NFT shoe on sign-up" />
+          <Pill kind="status" color={colors.ok} label="Free wallet + Leather NFT shoe on sign-up" style={styles.centered} />
           {referralCode ? (
-            <Pill kind="status" color={colors.accent} label={`Invited with ${referralCode}`} />
+            <Pill kind="status" color={colors.accent} label={`Invited with ${referralCode}`} style={styles.centered} />
           ) : null}
         </View>
 
         <View style={styles.form}>
           <Field
-            label="Sign in with email"
+            label="Email"
+            icon="message"
             value={email}
             onChangeText={setEmail}
             placeholder="you@example.com"
@@ -105,41 +96,24 @@ function EnterEmail() {
             accessibilityLabel="Email address"
             error={error}
           />
-          <Button
-            label="Send me a code"
-            loading={busy}
-            disabled={!emailValid}
-            onPress={() => void onSendCode()}
-          />
+          <Button label="Send me a code" loading={busy} disabled={!emailValid} onPress={() => void onSendCode()} />
         </View>
 
         <View style={styles.providers}>
-          <Divider label="or continue with" />
-          <Button
-            label={`Continue with ${google.label}`}
-            variant="secondary"
-            size="lg"
-            disabled={busy || !google.available}
-            onPress={() => void google.prompt()}
-            icon={<BrandMark brand="google" />}
-          />
-          <View style={styles.pair}>
-            {([[facebook, 'facebook'], [x, 'x']] as const).map(([provider, brand]) => (
-              <Button
-                key={provider.label}
-                label={provider.label}
-                variant="secondary"
-                size="lg"
-                disabled={busy || !provider.available}
-                onPress={() => void provider.prompt()}
-                icon={<BrandMark brand={brand} size={18} />}
-                style={styles.flex}
-              />
-            ))}
-          </View>
-          <Text variant="caption" color={colors.textFaint} center style={styles.small}>
-            Provider buttons grey out when their client ID is not configured. Your session token
-            lives in the device keychain.
+          <Divider label="or" />
+          {([[google, 'google'], [facebook, 'facebook'], [x, 'x']] as const).map(([provider, brand]) => (
+            <Button
+              key={provider.label}
+              label={`Continue with ${provider.label}`}
+              variant="outline"
+              disabled={busy || !provider.available}
+              onPress={() => void provider.prompt()}
+              icon={<BrandMark brand={brand} size={22} />}
+            />
+          ))}
+          <Text variant="label" color={colors.textFaint} center>
+            A provider is greyed out until its client ID is configured. Your session token lives in the
+            device keychain.
           </Text>
         </View>
       </Screen>
@@ -203,6 +177,7 @@ function VerifyCode({ email }: { email: string }) {
 
   return (
     <Screen
+      plain
       footer={
         <View style={styles.keypad}>
           {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((key, i) =>
@@ -214,7 +189,7 @@ function VerifyCode({ email }: { email: string }) {
                 onPress={() => press(key)}
                 style={({ pressed }) => [styles.key, pressed && styles.keyPressed]}
               >
-                <Text style={styles.keyText}>{key === '⌫' ? '←' : key}</Text>
+                {key === '⌫' ? <Icon name="back" size={24} /> : <Text style={styles.keyText}>{key}</Text>}
               </Pressable>
             ) : (
               <View key={`gap-${i}`} style={[styles.key, styles.keyGap]} />
@@ -226,10 +201,9 @@ function VerifyCode({ email }: { email: string }) {
       <View style={styles.back}>
         <BackButton onPress={cancelCode} />
       </View>
-      <View style={styles.hero}>
-        <Eyebrow label="Step 2 of 2" />
-        <Text variant="title">Check your email</Text>
-        <Text variant="body" color={colors.textDim}>
+      <View style={styles.intro}>
+        <Text variant="titleLarge">Enter the code</Text>
+        <Text variant="subtitle" color={colors.textDim}>
           We sent a 6-digit code to {email}. It expires in 10 minutes.
           {isMock ? ' Mock mode: any six digits will do.' : ''}
         </Text>
@@ -244,42 +218,38 @@ function VerifyCode({ email }: { email: string }) {
             const active = i === code.length;
             return (
               <View key={i} style={[styles.box, active && styles.boxActive, !!error && styles.boxError]}>
-                <Text style={styles.digit}>{code[i] ?? (active ? '|' : '')}</Text>
+                <Text style={styles.digit}>{code[i] ?? ''}</Text>
               </View>
             );
           })}
         </Animated.View>
       </Pressable>
       {error ? (
-        <Text variant="caption" color={colors.danger} style={styles.error}>
+        <Text variant="caption" color={colors.danger} center style={styles.error}>
           {error}
         </Text>
       ) : null}
 
-      <View style={styles.form}>
-        <Button
-          label="Sign in"
-          loading={busy}
-          disabled={code.length !== 6}
-          onPress={() => void submit(code)}
-        />
-        <View style={styles.resend}>
-          <Text variant="caption" color={colors.textDim}>
-            Didn&apos;t get it?
+      <View style={styles.resend}>
+        {wait > 0 ? (
+          <Text variant="body" color={colors.textDim} center>
+            You can resend the code in {mm}:{ss}
           </Text>
-          {wait > 0 ? (
-            <Text variant="data" color={colors.textFaint}>
-              Resend in {mm}:{ss}
-            </Text>
-          ) : (
-            <Pressable accessibilityRole="button" onPress={() => void resend()} hitSlop={8}>
-              <Text variant="data" color={colors.accent}>
-                Resend code
-              </Text>
-            </Pressable>
-          )}
-        </View>
-        <Button label="Use a different email" variant="secondary" onPress={cancelCode} />
+        ) : (
+          <Text variant="body" color={colors.textDim} center>
+            Didn’t get it?
+          </Text>
+        )}
+        <Pressable accessibilityRole="button" disabled={wait > 0} onPress={() => void resend()} hitSlop={8}>
+          <Text variant="bodyStrong" color={wait > 0 ? colors.placeholder : colors.accent} center>
+            Resend code
+          </Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.form}>
+        <Button label="Sign in" loading={busy} disabled={code.length !== 6} onPress={() => void submit(code)} />
+        <Button label="Use a different email" variant="ghost" onPress={cancelCode} />
       </View>
     </Screen>
   );
@@ -287,43 +257,39 @@ function VerifyCode({ email }: { email: string }) {
 
 const styles = themed(() => ({
   flex: { flex: 1 },
-  logo: { marginTop: spacing.xl, marginBottom: spacing.md },
-  figures: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xl, marginBottom: spacing.lg },
-  figure: { width: 120, height: 180 },
-  hero: { gap: spacing.md, marginBottom: spacing.xl },
-  headline: { fontSize: 40, lineHeight: 48, letterSpacing: -0.6 },
-  form: { gap: spacing.md },
-  providers: { gap: spacing.md, marginTop: spacing.xl },
-  pair: { flexDirection: 'row', gap: 10 },
-  small: { fontSize: 12, marginTop: spacing.xs },
-  back: { marginTop: spacing.xl, marginBottom: spacing.xxl },
-  boxes: { flexDirection: 'row', gap: 10, marginBottom: spacing.sm },
+  top: { alignItems: 'center', gap: spacing.md, marginTop: spacing.xxl, marginBottom: spacing.xxl },
+  centered: { alignSelf: 'center' },
+  form: { gap: spacing.lg },
+  providers: { gap: spacing.lg, marginTop: spacing.xl },
+  back: { minHeight: 72, justifyContent: 'center' },
+  intro: { gap: spacing.sm, marginBottom: spacing.xxl },
+  boxes: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
+  // The kit's PIN box: 12 pt corners, and a green outline on a soft green fill for the one in focus.
   box: {
     flex: 1,
-    aspectRatio: 0.82,
-    maxHeight: 58,
-    borderRadius: radius.md,
+    height: 64,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  boxActive: { borderColor: colors.accent },
+  boxActive: { borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.primarySoft },
   boxError: { borderColor: colors.danger },
-  digit: { fontFamily: fonts.bold, fontSize: 24, color: colors.text },
+  digit: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 32, color: colors.text },
   error: { marginBottom: spacing.sm },
-  resend: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
-  keypad: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, justifyContent: 'space-between' },
+  resend: { gap: spacing.sm, marginVertical: spacing.lg },
+  keypad: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.sm, justifyContent: 'space-between' },
   key: {
     width: '31.5%',
-    height: 48,
-    borderRadius: 10,
-    backgroundColor: colors.surface,
+    height: 56,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  keyPressed: { backgroundColor: colors.surface2 },
+  keyPressed: { backgroundColor: colors.track },
   keyGap: { backgroundColor: 'transparent' },
-  keyText: { fontFamily: fonts.semiBold, fontSize: 22, color: colors.text },
+  keyText: { fontFamily: fonts.medium, fontSize: 24, lineHeight: 32, color: colors.text },
 }));

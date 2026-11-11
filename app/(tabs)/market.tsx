@@ -102,7 +102,7 @@ export default function MarketScreen() {
         ) : null}
 
         {products.length === 0 ? (
-          <EmptyState glyph="?" title="Nothing matches" body="Try another word or category." />
+          <EmptyState icon="search" title="Nothing matches" body="Try another word or category." />
         ) : (
           <View style={styles.grid}>
             {products.map((product) => (

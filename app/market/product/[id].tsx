@@ -7,6 +7,7 @@ import {
   Button,
   Chips,
   EmptyState,
+  Icon,
   Pill,
   Row,
   Screen,
@@ -83,7 +84,7 @@ export default function ProductScreen() {
       <View style={styles.top}>
         <BackButton onPress={() => router.back()} />
         <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={share} style={styles.share}>
-          <Text variant="bodyStrong">↗</Text>
+          <Icon name="share" size={24} />
         </Pressable>
       </View>
 

@@ -1,4 +1,4 @@
-import { GOAL_RULES, weekGoals, weekTotals } from './goals';
+import { allTimeTotals, GOAL_RULES, monthGoals, weekGoals, weekTotals } from './goals';
 import type { RunSummary } from './types';
 
 const DAY = 86_400_000;
@@ -74,5 +74,40 @@ describe('weekTotals', () => {
     expect(totals.questDays).toBe(2);
     expect(totals.steps).toBe(GOAL * 2 + 100);
     expect(totals.stars).toBe(4);
+  });
+});
+
+describe('monthGoals', () => {
+  it('returns every day of the month, first to last', () => {
+    const days = monthGoals([], 2026, 1, NOW);
+    expect(days).toHaveLength(28);
+    expect(days[0]!.day).toBe('2026-02-01');
+    expect(days[27]!.day).toBe('2026-02-28');
+  });
+
+  it('marks the real today only inside its own month', () => {
+    expect(monthGoals([], 2026, 8, NOW).filter((d) => d.isToday).map((d) => d.day)).toEqual(['2026-09-17']);
+    expect(monthGoals([], 2026, 7, NOW).some((d) => d.isToday)).toBe(false);
+  });
+
+  it('puts a run on the day it started', () => {
+    const days = monthGoals([run(2, GOAL)], 2026, 8, NOW);
+    expect(days.find((d) => d.day === '2026-09-15')).toMatchObject({ steps: GOAL, questMet: true });
+  });
+});
+
+describe('allTimeTotals', () => {
+  it('adds up every run, however old', () => {
+    expect(allTimeTotals([run(0, 1000, 2), run(40, 3000, 5)])).toEqual({
+      runs: 2,
+      metres: 3200,
+      movingSeconds: 1200,
+      steps: 4000,
+      stars: 7,
+    });
+  });
+
+  it('is zero with no runs', () => {
+    expect(allTimeTotals([])).toEqual({ runs: 0, metres: 0, movingSeconds: 0, steps: 0, stars: 0 });
   });
 });

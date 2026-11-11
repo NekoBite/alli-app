@@ -149,7 +149,7 @@ export default function ActiveRunScreen() {
         </Text>
         <Pressable accessibilityRole="button" onPress={() => setMapOpen((o) => !o)} hitSlop={8}>
           <Text variant="data" color={colors.accent}>
-            {mapOpen ? 'Collapse ↙' : 'Expand ↗'}
+            {mapOpen ? 'Collapse' : 'Expand'}
           </Text>
         </Pressable>
       </View>

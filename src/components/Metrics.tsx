@@ -46,7 +46,7 @@ export function Metrics({ items, bare }: Props) {
 }
 
 const styles = themed(() => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: spacing.lg },
   cell: { flex: 1, alignItems: 'center' },
   rule: { width: 1, alignSelf: 'stretch', marginVertical: spacing.sm, backgroundColor: colors.border },
   value: { marginTop: 4 },

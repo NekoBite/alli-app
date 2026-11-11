@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Button, Card, Gradient, IconTile, Pill, Screen, Text, toast } from '@/components';
+import { Burst, Button, Card, Icon, Pill, Screen, ShoeMedal, Text, toast } from '@/components';
 import { useAuthStore } from '@/features/auth/store';
 import { SHOE_ORDER, SHOES } from '@/features/run/shoes';
 import { useWalletStore } from '@/features/wallet/store';
@@ -47,15 +47,11 @@ export default function WalletReadyScreen() {
       }
     >
       <View style={styles.hero}>
-        <Gradient style={styles.check}>
-          <Text style={styles.checkMark} color={colors.onPrimary}>
-            ✓
-          </Text>
-        </Gradient>
-        <Text variant="title" center>
+        <Burst icon="check" size={96} />
+        <Text variant="titleLarge" center>
           Your wallet is ready
         </Text>
-        <Text variant="body" color={colors.textDim} center>
+        <Text variant="subtitle" color={colors.textDim} center>
           We created a BNB Smart Chain wallet for you. Keys are held in this device’s secure
           keychain.
         </Text>
@@ -77,11 +73,11 @@ export default function WalletReadyScreen() {
       </Card>
 
       <Card tone="hero" style={styles.block}>
-        <Text variant="label" color={colors.accent}>
+        <Text variant="label" color={colors.textFaint}>
           Welcome gift
         </Text>
         <View style={styles.gift}>
-          <IconTile glyph="L" size={48} />
+          <ShoeMedal tier="leather" size={56} />
           <View style={styles.flex}>
             <Text variant="bodyStrong" style={styles.giftTitle}>
               {leather.name} NFT shoe
@@ -98,9 +94,7 @@ export default function WalletReadyScreen() {
       </Card>
 
       <Card tone="warn" style={styles.notice}>
-        <Text variant="bodyStrong" color={colors.warn}>
-          !
-        </Text>
+        <Icon name="warning" size={20} color={colors.warn} />
         <Text variant="caption" color={colors.textDim} style={styles.flex}>
           Back up your recovery phrase before you hold real value. Lose the phone, lose the wallet.
         </Text>
@@ -111,9 +105,7 @@ export default function WalletReadyScreen() {
 
 const styles = themed(() => ({
   flex: { flex: 1 },
-  hero: { alignItems: 'center', gap: spacing.md, marginTop: spacing.xxl, marginBottom: spacing.xl },
-  check: { width: 76, height: 76, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
-  checkMark: { fontSize: 38, lineHeight: 44, fontFamily: fonts.bold },
+  hero: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg, marginBottom: spacing.xl },
   block: { gap: spacing.sm, marginBottom: spacing.md },
   addressRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   address: { fontFamily: fonts.semiBold, fontSize: 17, color: colors.text },

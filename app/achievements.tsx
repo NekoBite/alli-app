@@ -64,7 +64,7 @@ export default function AchievementsScreen() {
               </View>
               <Text variant="captionStrong">Level {level}</Text>
               <Text variant="label" color={current ? colors.accent : colors.textFaint} center style={styles.note}>
-                {passed ? 'You’ve passed this level' : current ? 'Your current level' : `Team of ${need}`}
+                {passed ? 'Passed' : current ? 'Your level' : `Team of ${need}`}
               </Text>
             </View>
           );

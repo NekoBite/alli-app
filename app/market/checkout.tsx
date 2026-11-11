@@ -8,6 +8,7 @@ import {
   ConfirmSheet,
   EmptyState,
   Field,
+  Icon,
   IconTile,
   KeyValueCard,
   Screen,
@@ -199,9 +200,7 @@ export default function CheckoutScreen() {
       </View>
 
       <Card tone="warn" style={styles.notice}>
-        <Text variant="bodyStrong" color={colors.warn}>
-          i
-        </Text>
+        <Icon name="info" size={20} color={colors.warn} />
         <Text variant="caption" color={colors.textDim} style={styles.flex}>
           You’ll sign a BEP-20 payment. Orders can be cancelled until they ship.
         </Text>

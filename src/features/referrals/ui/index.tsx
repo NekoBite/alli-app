@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Pill, Text } from '@/components';
+import { Pill, Text, type IconName } from '@/components';
 import type { ShoeTier } from '@/features/run/shoes';
 import { colors } from '@/theme';
 import { formatRates, triggerText, youGetText, type ReferralRates } from '../rules';
@@ -27,28 +27,28 @@ export const STATUS_PILL: Record<ProgramStatus, { label: string; color: string }
 /** Short program copy for cards, the share sheet and the per-feature banners. */
 export const PROGRAM_COPY: Record<
   ReferralProgramId,
-  { glyph: string; name: string; tagline: string; friendGets: string }
+  { icon: IconName; name: string; tagline: string; friendGets: string }
 > = {
   run: {
-    glyph: 'R',
+    icon: 'run',
     name: 'ALLI RUN',
     tagline: 'Earn when your team upgrades to Silver',
     friendGets: 'Free wallet + Leather NFT shoe',
   },
   garden: {
-    glyph: 'G',
+    icon: 'garden',
     name: 'Garden',
     tagline: 'Earn when your team buys seeds',
     friendGets: 'Free wallet + a place in your Garden team',
   },
   market: {
-    glyph: 'M',
+    icon: 'market',
     name: 'Marketplace',
     tagline: 'Earn from fees on your team’s orders',
     friendGets: 'Free wallet + 10% back in stars on ALLI orders',
   },
   card: {
-    glyph: 'C',
+    icon: 'creditCard',
     name: 'ALLI Card',
     tagline: 'Reserve your code · waitlist',
     friendGets: 'A place on the card waitlist',

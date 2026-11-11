@@ -333,7 +333,8 @@ each add a full compliance surface on top.
 
 ## 8. Wireframe vs rules
 
-The screens follow `design/wireframes/` (v0.1, Sep 2026) for layout, copy and flow. The wireframe's
+The screens follow `design/wireframes/` (v0.1, Sep 2026) for layout, copy and flow, drawn in the
+TrackFit kit's look (`design/trackfit/`). The wireframe's
 sample numbers are illustrations, and where they disagree with the rules already in code the
 screens read the code's numbers. These are open product decisions, not bugs:
 

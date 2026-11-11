@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from '
 import { colors, radius, spacing, themed, type } from '@/theme';
 import { Text } from './Text';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
 type Props = {
@@ -25,13 +25,15 @@ type Props = {
 function labelColor(variant: Variant): string {
   if (variant === 'primary') return colors.onPrimary;
   if (variant === 'secondary') return colors.secondaryText;
+  if (variant === 'outline') return colors.text;
   if (variant === 'danger') return colors.danger;
   return colors.accent;
 }
 
 /**
  * The kit's pill button. Primary is the filled brand pill; secondary the soft pill it is paired
- * with (Cancel / OK, Pause / Finish); ghost is text only; danger is the destructive one.
+ * with (Cancel / OK, Pause / Finish); outline the bordered one that carries a provider's mark;
+ * ghost is text only; danger is the destructive one.
  */
 export function Button({
   label,
@@ -101,6 +103,7 @@ const styles = themed(() => ({
   primary: { backgroundColor: colors.primary },
   primaryPressed: { backgroundColor: colors.primaryDeep },
   secondary: { backgroundColor: colors.secondaryFill },
+  outline: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   ghost: { backgroundColor: 'transparent' },
   danger: { backgroundColor: colors.dangerFill },
   labels: { alignItems: 'center' },

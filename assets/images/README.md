@@ -7,8 +7,10 @@ Everything here is drawn through `src/assets/images.ts`; screens do not `require
 | `tiers/` | Shoe tier medals: `leather`, `silver`, `gold` | ALLI RUN tab ("Your shoes"), run summary |
 | `ranks/` | Referral rank badges `level-1` … `level-10` | Referral hub, program page |
 | `fx/confetti.png` | Confetti overlay | Run summary, when the daily quest pays |
-| `sign-in/` | The two figures | Sign-in screen |
 | `brands/` | Google, Facebook, Visa marks | Sign-in buttons, ALLI Card |
+
+Icons are not files here: they are the kit's outlines, generated into `src/assets/icons.generated.ts`
+by `tools/wireframes/icons.js` (see `design/trackfit/README.md`).
 
 ## Source and licence
 

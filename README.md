@@ -3,7 +3,9 @@
 [![CI](https://github.com/NekoBite/alli-app/actions/workflows/ci.yml/badge.svg)](https://github.com/NekoBite/alli-app/actions/workflows/ci.yml)
 
 React Native (Expo SDK 57) app for Android and iOS, built to the ALLI App wireframes in
-[`design/wireframes/`](design/wireframes/README.md). Four features, each with its own referral
+[`design/wireframes/`](design/wireframes/README.md) and drawn in the TrackFit UI kit's design
+language in ALLI green, with a light and a dark theme
+([`design/trackfit/`](design/trackfit/README.md)). Four features, each with its own referral
 program:
 
 1. **ALLI RUN** — a daily quest of 6,000 steps pays **stars**, exchangeable for
@@ -74,11 +76,15 @@ npx eas build -p android     # or use EAS (run `eas init` first)
 
 ```
 app/                       expo-router routes (the file tree IS the navigation)
-  _layout.tsx              root stack, fonts, toast + polyfills
+  _layout.tsx              root stack, fonts, theme, toast + polyfills
+  welcome                  splash + walkthrough, once per device before the first sign-in
   (tabs)/                  Today · ALLI RUN · Garden · Market · Wallet
   onboarding/wallet        1.3 wallet ready — once, after the sign-in that creates the account
   run/active|summary       live run, then the reward breakdown
   run/credits|stars        buy run credits, renew membership, exchange stars
+  run/report|history       all-time totals, the week as bars, a month of quest rings; every run
+  account/                 account page (from the avatar) and App appearance: System / Light / Dark
+  achievements             referral rank levels 1–10
   garden/shop, plot/[id]   seed shop and per-tree detail
   garden/minigame/[game]   the low-carbon minigames
   quests/weekly            the community's weekly quest
@@ -88,8 +94,10 @@ app/                       expo-router routes (the file tree IS the navigation)
   referrals/               hub, [program], [program]/tree (list + org chart), share
   r/[code]                 invite deep link — held through sign-in, then attributed
 src/
-  theme/                   design tokens from the wireframes — colors, gradient, spacing, type scale
-  components/              UI primitives (Screen, ScreenHeader, Button, Card, ConfirmSheet, …)
+  theme/                   light and dark themes from the TrackFit kit, the theme switch
+                           (colors, themed(), useTheme()), spacing, Urbanist type scale
+  components/              UI primitives (Screen, ScreenHeader, Button, Card, Icon, Dialog, …)
+  assets/icons.generated   the kit's icons as vector paths (tools/wireframes/icons.js)
   config/env.ts            typed EXPO_PUBLIC_* access
   features/
     run/                   geo filtering, step credit, quest rules, shoe tiers,
@@ -103,6 +111,7 @@ src/
     market/                product catalogue, pricing rules, cart, orders
     referrals/             program rules + commission split (shared with the server), store, UI
     wallet/                balances, transfers, card state
+    settings/              theme preference and walkthrough flag, kept on the device
   services/
     api/                   typed backend client — each module has a live and a mock impl
     api/payments.ts        payment intents: quote → pay on chain → wait for the server
@@ -295,8 +304,6 @@ the app (approve + pay, send) waits on the custody decision above.
 
 ### 7. Smaller gaps
 
-- **Icons** — the wireframes use letter tiles and rounded-square tab glyphs; swap in brand icons
-  when they exist.
 - **Maps** — the live run draws the route as a schematic (no map tiles).
 - **Card program** — the card referral is a waitlist and the card endpoints have no server side
   until an issuer is chosen.

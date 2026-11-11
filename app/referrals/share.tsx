@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { Card, IconTile, Logo, Row, Screen, ScreenHeader, Segmented, Text, toast } from '@/components';
+import { Card, type IconName, IconTile, Logo, Row, Screen, ScreenHeader, Segmented, Text, toast } from '@/components';
 import { PROGRAM_ORDER } from '@/features/referrals/rules';
 import { useReferralStore } from '@/features/referrals/store';
 import type { ReferralProgramId } from '@/features/referrals/types';
@@ -33,12 +33,12 @@ export default function ShareInviteScreen() {
   const youGet = useYouGet(program);
   const message = `Join me on ALLI — ${copy.friendGets.toLowerCase()}. ${url}`;
 
-  const targets: { glyph: string; label: string; go: () => void }[] = [
+  const targets: { glyph?: string; icon?: IconName; label: string; go: () => void }[] = [
     { glyph: 'L', label: 'LINE', go: () => void Linking.openURL(`https://line.me/R/share?text=${encodeURIComponent(message)}`) },
     { glyph: 'F', label: 'Facebook', go: () => void Linking.openURL(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`) },
     { glyph: 'X', label: 'X', go: () => void Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(message)}`) },
     {
-      glyph: 'C',
+      icon: 'copy',
       label: 'Copy',
       go: () =>
         void Clipboard.setStringAsync(url).then(() => toast('Invite link copied', 'ok')),
@@ -72,7 +72,7 @@ export default function ShareInviteScreen() {
       <View style={styles.targets}>
         {targets.map((t) => (
           <Pressable key={t.label} accessibilityRole="button" accessibilityLabel={`Share on ${t.label}`} disabled={!url} onPress={t.go} style={styles.target}>
-            <IconTile glyph={t.glyph} size={34} />
+            <IconTile glyph={t.glyph} icon={t.icon} size={40} />
             <Text variant="bodyStrong" style={styles.targetLabel}>
               {t.label}
             </Text>
