@@ -9,7 +9,7 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=1 --import tsx test/*.test.ts",
-    "migrate": "tsx src/db/migrate.ts",
+    "migrate": "tsx src/db/migrate-cli.ts",
     "admin:bootstrap": "tsx src/admin/bootstrap.ts",
     "worker:deposits": "tsx src/workers/deposits.ts",
     "worker:payouts": "tsx --env-file=.env.payout src/workers/payouts.ts",

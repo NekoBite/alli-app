@@ -1,10 +1,32 @@
+import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { pool, transaction } from './pool.ts';
 
-const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../migrations');
+/**
+ * Where server/migrations is depends on how the code runs: from source this file is
+ * server/src/db/migrate.ts (two levels down), but `npm run build` bundles it into
+ * server/dist/server.js (one level down), where import.meta.url is the bundle. Try both, and let
+ * MIGRATIONS_DIR (relative to the working directory) override for a deployment that ships the
+ * bundle somewhere else. Resolved on first use, so importing this module never touches the disk.
+ */
+export function resolveMigrationsDir(): string {
+  const override = process.env.MIGRATIONS_DIR;
+  if (override) {
+    const dir = resolve(override);
+    if (!existsSync(dir)) throw new Error(`MIGRATIONS_DIR does not exist: ${dir}`);
+    return dir;
+  }
+  const here = dirname(fileURLToPath(import.meta.url));
+  const candidates = [join(here, '../../migrations'), join(here, '../migrations')];
+  const found = candidates.find((dir) => existsSync(dir));
+  if (!found) {
+    throw new Error(`migrations folder not found; tried ${candidates.join(', ')}. Set MIGRATIONS_DIR to point at it.`);
+  }
+  return found;
+}
 
 /**
  * Plain numbered .sql files, applied in order, recorded in a table. No DSL to
@@ -34,14 +56,15 @@ async function migrateLocked(): Promise<string[]> {
     )
   `);
 
-  const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith('.sql')).sort();
+  const migrationsDir = resolveMigrationsDir();
+  const files = (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql')).sort();
   const { rows } = await pool.query<{ name: string }>('SELECT name FROM schema_migrations');
   const applied = new Set(rows.map((r) => r.name));
 
   const ran: string[] = [];
   for (const file of files) {
     if (applied.has(file)) continue;
-    const sql = await readFile(join(MIGRATIONS_DIR, file), 'utf8');
+    const sql = await readFile(join(migrationsDir, file), 'utf8');
 
     // Each migration is its own transaction, so a failure half-way leaves the
     // schema at the last good migration rather than somewhere in between.
@@ -56,14 +79,4 @@ async function migrateLocked(): Promise<string[]> {
 
   if (ran.length === 0) console.log('[migrate] up to date');
   return ran;
-}
-
-// Run directly: `npm run migrate`
-if (import.meta.url === `file://${process.argv[1]}`) {
-  migrate()
-    .then(() => pool.end())
-    .catch((error) => {
-      console.error('[migrate] failed', error);
-      process.exit(1);
-    });
 }
