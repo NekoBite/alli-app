@@ -104,6 +104,34 @@ jobs:
       - name: Test
         run: npm test --workspace server
 
+      # The tests run from source; production runs the esbuild bundle, where import.meta.url and
+      # relative paths differ (the migrations folder once resolved outside server/ and the server
+      # exited at boot). Boot the real bundle once against a fresh database: it must apply the
+      # migrations, serve /health, and still have a working pool for a route that reads Postgres.
+      - name: Build bundle
+        run: npm run build --workspace server
+
+      - name: Boot bundle
+        working-directory: server
+        env:
+          DATABASE_URL: postgres://alli:alli@localhost:5432/alli_boot
+          PORT: 8098
+        run: |
+          PGPASSWORD=alli psql -h localhost -U alli -d alli_test -c 'CREATE DATABASE alli_boot'
+          node dist/server.js > boot.log 2>&1 &
+          pid=$!
+          trap 'cat boot.log' EXIT
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:8098/health > /dev/null && break
+            kill -0 "$pid" 2> /dev/null || { echo 'server exited during boot'; exit 1; }
+            sleep 0.5
+          done
+          curl -sf http://localhost:8098/health
+          curl -sf http://localhost:8098/v1/public/info > /dev/null
+          grep -q '\[migrate\] applied 001_init.sql' boot.log
+          kill "$pid"
+          wait "$pid" || true
+
   contracts:
     name: Contracts (compile & test)
     runs-on: ubuntu-latest
