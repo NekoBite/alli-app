@@ -1,4 +1,5 @@
-import { isMock } from '@/config/env';
+import { isAllirun, isMock } from '@/config/env';
+import { allirunAuth } from './allirun';
 import { delay, request } from './client';
 
 export type OAuthProvider = 'google' | 'facebook' | 'x';
@@ -125,4 +126,4 @@ const mock: AuthApi = {
   logout: () => delay(undefined, 200),
 };
 
-export const authApi: AuthApi = isMock ? mock : live;
+export const authApi: AuthApi = isMock ? mock : isAllirun ? allirunAuth : live;

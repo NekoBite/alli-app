@@ -1,4 +1,4 @@
-import { isMock } from '@/config/env';
+import { usePreviewData } from '@/config/env';
 import { findProduct, PRODUCTS, stockOf } from '@/features/market/catalog';
 import { cartTotals } from '@/features/market/rules';
 import type {
@@ -92,4 +92,4 @@ const mock: MarketApi = {
   },
 };
 
-export const marketApi: MarketApi = isMock ? mock : live;
+export const marketApi: MarketApi = usePreviewData ? mock : live;

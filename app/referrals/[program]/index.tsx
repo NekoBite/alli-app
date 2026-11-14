@@ -17,7 +17,9 @@ import {
   StatTile,
   Text,
   toast,
+  comingSoon,
 } from '@/components';
+import { isAllirun } from '@/config/env';
 import { MAX_RANK, rankForTeamSize } from '@/features/referrals/rank';
 import { REFERRAL_RULES } from '@/features/referrals/rules';
 import { useReferralStore } from '@/features/referrals/store';
@@ -30,7 +32,7 @@ const isProgram = (v: string | undefined): v is ReferralProgramId =>
   v === 'run' || v === 'garden' || v === 'market' || v === 'card';
 
 /** 6.2–6.5 Program detail — earned, team, trigger, qualification, roll-up, invite link. */
-export default function ProgramScreen() {
+function ProgramScreen() {
   useTheme();
   const router = useRouter();
   const { program } = useLocalSearchParams<{ program: string }>();
@@ -302,3 +304,14 @@ const styles = themed(() => ({
     backgroundColor: colors.surface,
   },
 }));
+
+/** On the live site only the ALLI RUN program pays today; the others open with their feature. */
+const ProgramScreenSoon = comingSoon(ProgramScreen, {
+  title: 'Referral program',
+  blurb: 'This program opens when its feature launches. Your ALLI RUN referrals already pay, in USDT, the moment your team buys.',
+});
+
+export default function ProgramScreenRoute() {
+  const { program } = useLocalSearchParams<{ program: string }>();
+  return isAllirun && program !== 'run' ? <ProgramScreenSoon /> : <ProgramScreen />;
+}

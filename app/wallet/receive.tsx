@@ -13,13 +13,14 @@ import {
   Segmented,
   Text,
   toast,
+  comingSoon,
 } from '@/components';
 import { useWalletStore } from '@/features/wallet/store';
 import { chain, tokenMeta, type TokenSymbol } from '@/services/chain';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 
 /** 5.3 Receive — one address for every BEP-20 token; the token picker only changes the hint. */
-export default function ReceiveScreen() {
+function ReceiveScreen() {
   useTheme();
   const account = useWalletStore((state) => state.account);
   const load = useWalletStore((state) => state.load);
@@ -131,3 +132,8 @@ const styles = themed(() => ({
   notice: { marginTop: 14 },
   helper: { gap: spacing.sm, marginTop: 14 },
 }));
+
+export default comingSoon(ReceiveScreen, {
+  title: 'ALLI wallet',
+  blurb: 'Send and receive ALLI, USDT and BNB on BNB Smart Chain from your own wallet.',
+});

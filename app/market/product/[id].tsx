@@ -15,6 +15,7 @@ import {
   Stepper,
   Text,
   toast,
+  comingSoon,
 } from '@/components';
 import { findProduct, stockOf } from '@/features/market/catalog';
 import { useMarketStore } from '@/features/market/store';
@@ -26,7 +27,7 @@ import { formatToken } from '@/utils/format';
 const GALLERY = 3;
 
 /** 4.2 Product detail — gallery, variant, quantity; Add to cart or Buy now. */
-export default function ProductScreen() {
+function ProductScreen() {
   useTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -177,3 +178,8 @@ const styles = themed(() => ({
   qty: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
   pair: { flexDirection: 'row', gap: 10 },
 }));
+
+export default comingSoon(ProductScreen, {
+  title: 'Marketplace',
+  blurb: 'Physical goods paid for in ALLI or USDT, delivered to your door.',
+});

@@ -201,8 +201,51 @@ binary and is public** — no secrets, ever.
 | `EXPO_PUBLIC_CHAIN` | `mainnet` (chain 56) or `testnet` (chain 97) |
 | `EXPO_PUBLIC_BSC_RPC_URL` | Override the default RPC — use a dedicated node in production |
 | `EXPO_PUBLIC_ALLI_ADDRESS` | ALLI BEP-20 address, blank until deployed |
-| `EXPO_PUBLIC_DATA_SOURCE` | `mock` (default) or `live` |
+| `EXPO_PUBLIC_DATA_SOURCE` | `mock` (default), `live` (this repo's server) or `allirun` (the live ALLI Run site, web only; see below) |
 | `EXPO_PUBLIC_MOCK_SENSORS` | `on` (default under `mock`) or `off` — synthesised GPS and steps |
+| `EXPO_PUBLIC_DEMO` | `on` puts a "DEMO · sample data" tag on every screen and keeps the demo's browser storage apart |
+| `EXPO_BASE_URL` | Path a web build is served under (`/demo` for the demo). Read by `app.config.js` |
+
+## The web app on allirun.allicoin.io
+
+Until the store releases, the live ALLI Run site serves this app to members in the browser. The
+same code builds for the web, so a screen added here appears on the site too.
+[NekoBite/ALLIAPP-Current](https://github.com/NekoBite/ALLIAPP-Current) builds two web versions
+with its `scripts/build-web.sh`, commits them, and serves them:
+
+| Path | Build | Data |
+|---|---|---|
+| `/` | `EXPO_PUBLIC_DATA_SOURCE=allirun` | The live back end, same origin, its httpOnly session cookie |
+| `/demo/` | `EXPO_PUBLIC_DEMO=on EXPO_BASE_URL=/demo` | Sample data, tagged DEMO, for investor pitches |
+
+What the `allirun` source does (`src/services/api/allirun.ts`):
+
+- **Live:** sign-in (emailed code, password, Google through the server's redirect), the
+  "wallet is ready" screen (the wallet is made in the browser and only its address is sent), the
+  USDT balance, deposits, memberships and extra run cycles bought from it, withdrawals, username,
+  password, the ALLI RUN team and its commission, the stars balance, and runs. **Starting a run uses
+  one run cycle** (`POST /api/me/runs`, the run id as the idempotency key), before recording begins,
+  as the live back end defines it. What the run measured stays in that browser, per account: the
+  live back end has nowhere to store it yet, and pays no stars for runs.
+- **Coming soon:** Garden, Market, the weekly quest, the ALLI token wallet, stars exchange, NFT
+  shoes, the card and the Garden/Market/Card referral programs. Their designed screens draw from
+  sample data behind a blurred, untouchable "Coming soon" cover (`src/components/ComingSoon.tsx`),
+  so no sample figure can be read as the member's own. The cover exists only in the `allirun` build.
+
+**Steps in a browser.** A browser cannot reach the phone's step counter, so the web build counts
+steps itself from the accelerometer (`devicemotion`): `src/features/run/motionSteps.ts` (pure,
+tested) finds the bounce of each step, and `src/features/run/pedometer.web.ts` feeds it and holds a
+screen wake lock while counting. It counts walking on the spot or round a room; GPS plays no part.
+A lone bump is not a step (a step counts once another follows within 2 s) and nothing faster than
+4 steps a second counts. On iPhone, Safari asks for "Motion & Orientation" access when Start run is
+tapped; a computer has no motion sensor and the run screen says so. The page must stay open and
+the screen on: a browser stops sending motion when the phone locks.
+
+To try the live build locally, run ALLIAPP-Current on port 3000 and open it there after building:
+
+```bash
+../ALLIAPP-Current/scripts/build-web.sh .
+```
 
 ## The economics, in one place
 

@@ -1,4 +1,5 @@
-import { isMock } from '@/config/env';
+import { isAllirun, isMock } from '@/config/env';
+import { allirunRun } from './allirun';
 import { RUN_CREDIT_RULES, extraRunsCost, type PayCurrency } from '@/features/run/credits';
 import { calculateReward, starsToAlli } from '@/features/run/rewards';
 import { DEFAULT_SHOE_TIER, type ShoeTier } from '@/features/run/shoes';
@@ -46,6 +47,11 @@ export interface RunApi {
    * Accepting the run is also what spends a run credit.
    */
   submitRun(session: RunSession): Promise<RunSummary>;
+  /**
+   * Only where the back end books the run cycle when a run starts rather than when it is submitted
+   * (the live ALLI Run site). Absent elsewhere: there the cycle is spent by `submitRun`.
+   */
+  startRun?(runId: string): Promise<{ runsLeft: number }>;
   /**
    * Burns stars and sends the matching ALLI on-chain.
    *
@@ -264,4 +270,4 @@ const mock: RunApi = {
   },
 };
 
-export const runApi: RunApi = isMock ? mock : live;
+export const runApi: RunApi = isMock ? mock : isAllirun ? allirunRun : live;

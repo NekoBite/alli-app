@@ -1,4 +1,4 @@
-import { isMock } from '@/config/env';
+import { isMock, usePreviewData } from '@/config/env';
 import { chain, chainClient, tokenMeta, type PaymentIntent } from '@/services/chain';
 import { delay, request } from './client';
 
@@ -71,7 +71,7 @@ const mock: PaymentsApi = {
   getIntent: (id) => delay(mockStatus.get(id) ?? { id, status: 'failed' as const }, 300),
 };
 
-export const paymentsApi: PaymentsApi = isMock ? mock : live;
+export const paymentsApi: PaymentsApi = usePreviewData ? mock : live;
 
 /** How long to wait for the server's chain watcher before giving up on this screen. BSC blocks are ~3 s. */
 const CONFIRM_TIMEOUT_MS = 90_000;

@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import {
   Card,
@@ -11,13 +11,16 @@ import {
   ScreenHeader,
   Segmented,
   Text,
+  comingSoon,
 } from '@/components';
+import { isAllirun } from '@/config/env';
 import { useAuthStore } from '@/features/auth/store';
 import { useReferralStore } from '@/features/referrals/store';
 import type { DownlineMember, ReferralProgramId } from '@/features/referrals/types';
 import { TIER_COLOR, TierBadge } from '@/features/referrals/ui';
 import { SHOES, type ShoeTier } from '@/features/run/shoes';
 import { colors, fonts, radius, themed, useTheme } from '@/theme';
+import { showAlert } from '@/utils/alert';
 
 type TreeProgram = Exclude<ReferralProgramId, 'card'>;
 const PROGRAMS: { value: TreeProgram; label: string }[] = [
@@ -29,7 +32,7 @@ const PROGRAMS: { value: TreeProgram; label: string }[] = [
 const FOLD = 2;
 
 /** 6.6 Downline (list) and 6.6b (org chart) — one tree per program. */
-export default function DownlineScreen() {
+function DownlineScreen() {
   useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ program: string }>();
@@ -47,7 +50,7 @@ export default function DownlineScreen() {
   const maxGen = Math.max(1, ...members.map((m) => m.generation));
 
   const detail = (m: DownlineMember) =>
-    Alert.alert(
+    showAlert(
       m.handle,
       `${SHOES[m.tier].name} · Gen ${m.generation}\n${m.note}${
         m.qualified
@@ -336,3 +339,14 @@ const styles = themed(() => ({
   nodeHandle: { fontFamily: fonts.semiBold, fontSize: 11, color: colors.text },
   small: { fontSize: 10 },
 }));
+
+/** On the live site only the ALLI RUN program pays today; the others open with their feature. */
+const DownlineScreenSoon = comingSoon(DownlineScreen, {
+  title: 'Referral program',
+  blurb: 'This program opens when its feature launches. Your ALLI RUN referrals already pay, in USDT, the moment your team buys.',
+});
+
+export default function DownlineScreenRoute() {
+  const { program } = useLocalSearchParams<{ program: string }>();
+  return isAllirun && program !== 'run' ? <DownlineScreenSoon /> : <DownlineScreen />;
+}

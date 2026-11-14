@@ -15,6 +15,7 @@ import {
   ScreenHeader,
   Text,
   toast,
+  comingSoon,
 } from '@/components';
 import { unitPrice } from '@/features/market/rules';
 import { useMarketStore } from '@/features/market/store';
@@ -43,7 +44,7 @@ const FIELDS: { key: keyof ShippingAddress; label: string; phone?: boolean }[] =
 ];
 
 /** 4.4 Checkout — address, payment source, itemised total; Pay opens the signature sheet. */
-export default function CheckoutScreen() {
+function CheckoutScreen() {
   useTheme();
   const router = useRouter();
   const { entries, totals, currency, setAddress, checkout, pay, placing, address } = useMarketStore();
@@ -235,4 +236,9 @@ const styles = StyleSheet.create({
   bal: { fontSize: 15 },
   notice: { flexDirection: 'row', gap: spacing.md },
   fee: { fontSize: 11 },
+});
+
+export default comingSoon(CheckoutScreen, {
+  title: 'Marketplace',
+  blurb: 'Physical goods paid for in ALLI or USDT, delivered to your door.',
 });

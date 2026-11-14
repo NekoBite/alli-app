@@ -1,4 +1,5 @@
-import { isMock } from '@/config/env';
+import { isAllirun, isMock } from '@/config/env';
+import { allirunWallet } from './allirun';
 import type { WalletAccount } from '@/features/wallet/types';
 import type { Address, ChainTx } from '@/services/chain';
 import { delay, request } from './client';
@@ -77,4 +78,4 @@ const mock: WalletApi = {
     ]),
 };
 
-export const walletApi: WalletApi = isMock ? mock : live;
+export const walletApi: WalletApi = isMock ? mock : isAllirun ? allirunWallet : live;

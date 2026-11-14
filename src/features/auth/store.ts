@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 
-import { isMock } from '@/config/env';
+import { isAllirun, isMock } from '@/config/env';
 import { ApiError, authApi, referralApi, type AuthSession, type AuthUser, type OAuthCode } from '@/services/api';
+import { allirunAuth, GOOGLE_ERRORS } from '@/services/api/allirun';
 import { secure, SECURE_KEYS } from '@/services/storage/secure';
 
 /**
@@ -63,6 +64,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   needsPassword: false,
 
   async restore() {
+    if (isAllirun) {
+      await restoreCookieSession(set);
+      return;
+    }
     let token: string | null = null;
     try {
       token = await secure.get(SECURE_KEYS.session);
@@ -188,9 +193,39 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 }));
 
+/**
+ * The live ALLI Run site: the session is that server's httpOnly cookie, which this code cannot see,
+ * so the only way to know is to ask. A Google sign-in that did not complete comes back as ?e=<key>.
+ */
+async function restoreCookieSession(set: (partial: Partial<AuthState>) => void): Promise<void> {
+  const loc = (globalThis as unknown as { location?: { search: string; pathname: string; hash: string } }).location;
+  const failed = loc ? new URLSearchParams(loc.search).get('e') : null;
+  if (failed && loc) {
+    const h = (globalThis as unknown as { history?: { replaceState: (a: unknown, b: string, c: string) => void } }).history;
+    h?.replaceState(null, '', loc.pathname);
+  }
+  try {
+    const me = await allirunAuth.loadMe();
+    set({
+      status: 'signedIn',
+      user: await authApi.me(),
+      isNewAccount: !me.onboarded,
+      needsPassword: false,
+      error: undefined,
+    });
+  } catch (error) {
+    set({
+      status: 'signedOut',
+      user: undefined,
+      error: failed ? GOOGLE_ERRORS[failed] ?? GOOGLE_ERRORS.google_failed : error instanceof ApiError && error.status !== 401 ? (error as Error).message : undefined,
+    });
+  }
+}
+
 /** Stores the session and enters the signed-in state. */
 async function signedIn(session: AuthSession, set: (partial: Partial<AuthState>) => void): Promise<void> {
-  await secure.set(SECURE_KEYS.session, session.token);
+  // On the live site the session is a cookie the server set; there is nothing for the app to store.
+  if (!isAllirun) await secure.set(SECURE_KEYS.session, session.token);
   set({
     busy: false,
     status: 'signedIn',

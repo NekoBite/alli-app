@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Location from 'expo-location';
-import { Pedometer } from 'expo-sensors';
+import { Pedometer, type StepSubscription } from './pedometer';
 
 import { useMockSensors } from '@/config/env';
 import {
@@ -150,7 +150,7 @@ function toDraft(state: RunSessionState): RunDraft {
 export function useRunSession() {
   const [state, setState] = useState<RunSessionState>(INITIAL);
   const subscription = useRef<Location.LocationSubscription | null>(null);
-  const stepSubscription = useRef<Pedometer.Subscription | null>(null);
+  const stepSubscription = useRef<StepSubscription | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const mockTicker = useRef<ReturnType<typeof setInterval> | null>(null);
   /** Cumulative steps already consumed from the current pedometer subscription. */

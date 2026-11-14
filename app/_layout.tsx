@@ -18,7 +18,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import { useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { ToastHost } from '@/components';
+import { DemoRibbon, ToastHost } from '@/components';
 import { useAuthStore } from '@/features/auth/store';
 import { resolveScheme, useSettingsStore } from '@/features/settings/store';
 import { colors, setScheme, useTheme } from '@/theme';
@@ -62,7 +62,9 @@ export default function RootLayout() {
   const signedIn = status === 'signedIn';
   const signedOut = status === 'signedOut';
 
-  if ((!fontsLoaded && !fontError) || !settingsReady) {
+  // Also wait for the session check: until it answers no route is reachable, and the router would
+  // send the address someone opened (a /wallet bookmark, a reload on /run) to the first screen.
+  if ((!fontsLoaded && !fontError) || !settingsReady || status === 'unknown') {
     return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
 
@@ -127,6 +129,7 @@ export default function RootLayout() {
         <Stack.Screen name="r/[code]" />
       </Stack>
       <ToastHost />
+      <DemoRibbon />
     </SafeAreaProvider>
   );
 }

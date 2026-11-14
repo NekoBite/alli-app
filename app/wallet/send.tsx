@@ -15,6 +15,7 @@ import {
   ScreenHeader,
   Text,
   toast,
+  comingSoon,
 } from '@/components';
 import { useWalletStore } from '@/features/wallet/store';
 import { chain, chainClient, type FeeEstimate, type TokenSymbol } from '@/services/chain';
@@ -36,7 +37,7 @@ function checkAddress(value: string): 'ok' | 'bad-checksum' | 'invalid' {
 }
 
 /** 5.2 Send — token, address, amount; review sheet; pending tx lands in Activity. */
-export default function SendScreen() {
+function SendScreen() {
   useTheme();
   const router = useRouter();
   const { send, sending, balanceOf, prices, transactions, balances, load } = useWalletStore();
@@ -224,3 +225,8 @@ const styles = themed(() => ({
   amount: { fontFamily: fonts.bold, fontSize: 44, lineHeight: 52, color: colors.text, padding: 0 },
   notice: { paddingVertical: 14 },
 }));
+
+export default comingSoon(SendScreen, {
+  title: 'ALLI wallet',
+  blurb: 'Send and receive ALLI, USDT and BNB on BNB Smart Chain from your own wallet.',
+});

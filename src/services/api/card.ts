@@ -1,4 +1,4 @@
-import { isMock } from '@/config/env';
+import { usePreviewData } from '@/config/env';
 import type { CardTransaction, VisaCard } from '@/features/wallet/types';
 import { delay, request } from './client';
 
@@ -107,4 +107,4 @@ const mock: CardApi = {
   },
 };
 
-export const cardApi: CardApi = isMock ? mock : live;
+export const cardApi: CardApi = usePreviewData ? mock : live;

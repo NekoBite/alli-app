@@ -12,6 +12,7 @@ import {
   ScreenHeader,
   Text,
   toast,
+  comingSoon,
 } from '@/components';
 import { starsToAlli } from '@/features/run/rewards';
 import { useRunStore } from '@/features/run/store';
@@ -22,7 +23,7 @@ import { formatStars, formatToken } from '@/utils/format';
 type Preset = '25' | '50' | 'max';
 
 /** 2.6 Exchange stars — stars to ALLI at the published rate; the server signs the payout. */
-export default function StarsScreen() {
+function StarsScreen() {
   useTheme();
   const { profile, exchanging, exchangeStars } = useRunStore();
   const account = useWalletStore((state) => state.account);
@@ -178,3 +179,8 @@ const styles = themed(() => ({
   details: { marginTop: 14 },
   note: { marginTop: spacing.md },
 }));
+
+export default comingSoon(StarsScreen, {
+  title: 'Exchange stars',
+  blurb: 'Swap your stars for ALLI on BNB Smart Chain.',
+});

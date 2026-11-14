@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { Button, Card, Pill, Row, Text } from '@/components';
 import { colors, radius, spacing, themed } from '@/theme';
 import { formatStars, formatToken } from '@/utils/format';
 import { countdown } from '@/utils/time';
+import { showAlert } from '@/utils/alert';
 import { hasMinigame } from '../minigames';
 import { CONDITIONS, FERTILISERS, PRACTICES } from '../rules';
 import { TreeStage } from '../scene';
@@ -70,17 +71,17 @@ export function TreePage({ view, width }: { view: PlotView; width: number }) {
       });
   };
 
-  const onWater = () => water(view.id).catch((error: Error) => Alert.alert('Could not water', error.message));
+  const onWater = () => water(view.id).catch((error: Error) => showAlert('Could not water', error.message));
 
   const onFertilise = () => {
     if (!lowCarbon) {
       const rule = FERTILISERS.stars;
-      Alert.alert('Fertilise', `${rule.blurb}`, [
+      showAlert('Fertilise', `${rule.blurb}`, [
         {
           text: `Fertiliser · ${formatStars(rule.priceStars ?? 0)} ★`,
           onPress: () =>
             fertilise(view.id, 'stars').catch((error: Error) =>
-              Alert.alert('Could not fertilise', error.message),
+              showAlert('Could not fertilise', error.message),
             ),
         },
         { text: 'Cancel', style: 'cancel' },
@@ -89,19 +90,19 @@ export function TreePage({ view, width }: { view: PlotView; width: number }) {
     }
     const compost = FERTILISERS.compost;
     const synthetic = FERTILISERS.synthetic;
-    Alert.alert('Fertilise', 'Compost is free and lowers your carbon score. Synthetic is instant and raises it.', [
+    showAlert('Fertilise', 'Compost is free and lowers your carbon score. Synthetic is instant and raises it.', [
       {
         text: `Compost · ${view.compost.ready} ready`,
         onPress: () =>
           fertilise(view.id, 'compost').catch((error: Error) =>
-            Alert.alert(compost.label, `${error.message} ${compost.blurb}`),
+            showAlert(compost.label, `${error.message} ${compost.blurb}`),
           ),
       },
       {
         text: `Synthetic · ${formatToken(synthetic.priceAlli ?? 0, 'ALLI')}`,
         onPress: () =>
           fertilise(view.id, 'synthetic').catch((error: Error) =>
-            Alert.alert('Could not fertilise', error.message),
+            showAlert('Could not fertilise', error.message),
           ),
       },
       { text: 'Cancel', style: 'cancel' },

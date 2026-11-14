@@ -1,8 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
-import { useRouter, type Href } from 'expo-router';
-import { useEffect, useMemo } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import {
   Avatar,
@@ -19,15 +19,20 @@ import {
   SectionHeader,
   Text,
   toast,
+  Button,
+  SoonCover,
 } from '@/components';
+import { isAllirun } from '@/config/env';
 import { useAuthStore } from '@/features/auth/store';
 import { useMarketStore } from '@/features/market/store';
 import { initialsFor } from '@/features/profile/menu';
 import { useWalletStore } from '@/features/wallet/store';
+import { accountApi, type Account } from '@/services/api';
 import { explorerTxUrl, tokenMeta, type TokenSymbol } from '@/services/chain';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
-import { formatFiat, formatToken, shortAddress } from '@/utils/format';
+import { formatFiat, formatMoney, formatToken, shortAddress } from '@/utils/format';
 import { relativeTime } from '@/utils/time';
+import { showAlert } from '@/utils/alert';
 
 const TOKENS: { symbol: TokenSymbol; glyph: string; label: (address?: string) => string }[] = [
   { symbol: 'ALLI', glyph: 'A', label: (a) => `BEP-20${a ? ` · ${shortAddress(a, 6, 4)}` : ''}` },
@@ -87,7 +92,7 @@ export default function WalletScreen() {
   // The recovery flow depends on the custody model (README §1), which is not decided yet. Until
   // then this only records that the member has been shown the reminder and acted on it.
   const backup = () =>
-    Alert.alert(
+    showAlert(
       'Back up your wallet',
       'Write your recovery phrase on paper and keep it offline. Anyone with it controls this wallet.',
       [
@@ -124,6 +129,9 @@ export default function WalletScreen() {
           href="/referrals/card"
         />
 
+        {isAllirun ? <LiveBalances address={account?.address} onCopy={() => void copy()} /> : null}
+
+        <SoonCover label="Token wallet · coming soon">
         <Card tone="hero" style={styles.total}>
           <Text variant="label" color={colors.textFaint}>
             Total balance
@@ -205,7 +213,9 @@ export default function WalletScreen() {
           )}
         </View>
 
-        {error ? (
+        </SoonCover>
+
+        {error && !isAllirun ? (
           <Text variant="caption" color={colors.danger}>
             {error}
           </Text>
@@ -215,8 +225,68 @@ export default function WalletScreen() {
   );
 }
 
+/**
+ * The live site: the USDT balance the ALLI Run back end holds for the member (deposits, membership,
+ * commission, withdrawals), and the address of the wallet they made at sign-up. The token side of
+ * the wallet is not live yet and sits under the cover below.
+ */
+function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => void }) {
+  const router = useRouter();
+  const [account, setAccount] = useState<Account | null>(null);
+  const [failed, setFailed] = useState<string>();
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      accountApi
+        .get()
+        .then((a) => live && (setAccount(a), setFailed(undefined)))
+        .catch((e: Error) => live && setFailed(e.message));
+      return () => {
+        live = false;
+      };
+    }, []),
+  );
+  return (
+    <>
+      <Card tone="hero" style={styles.total} onPress={() => router.push('/account/balance')} accessibilityLabel="Open your USDT balance">
+        <Text variant="label" color={colors.textFaint}>
+          USDT balance · BEP-20
+        </Text>
+        <Text style={styles.big}>{account ? `${formatMoney(Number(account.balance))} USDT` : '—'}</Text>
+        <Text variant="caption" color={colors.textDim}>
+          {account?.membership.active
+            ? `Member · ${account.runCredits} run cycles left`
+            : 'Deposit USDT to buy a membership'}
+        </Text>
+        <View style={styles.pairButtons}>
+          <Button label="Deposit" size="sm" onPress={() => router.push('/account/balance')} style={styles.flex} />
+          <Button label="Withdraw" size="sm" variant="secondary" onPress={() => router.push('/account/balance')} style={styles.flex} />
+        </View>
+        {failed ? (
+          <Text variant="caption" color={colors.danger}>
+            {failed}
+          </Text>
+        ) : null}
+      </Card>
+      {address ? (
+        <Card style={styles.tight}>
+          <ListRow
+            icon="wallet"
+            title="Your wallet"
+            subtitle={shortAddress(address, 6, 4)}
+            value="Copy"
+            chevron={false}
+            onPress={onCopy}
+          />
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
 const styles = themed(() => ({
   flex: { flex: 1 },
+  pairButtons: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   stack: { gap: 14 },
   total: { gap: spacing.sm },
   big: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, color: colors.text, letterSpacing: -0.8 },

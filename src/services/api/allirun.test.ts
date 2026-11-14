@@ -1,0 +1,149 @@
+/**
+ * The adapter between the app and the live ALLI Run back end: the right endpoints, the live field
+ * names mapped to the app's, the session left to the cookie, and nothing paid that the live back end
+ * does not pay.
+ */
+const mockStore = new Map<string, unknown>();
+jest.mock('@/services/storage/kv', () => ({
+  KEYS: { runHistory: 'alli.run.history' },
+  kv: {
+    get: async (k: string) => (mockStore.has(k) ? mockStore.get(k) : null),
+    set: async (k: string, v: unknown) => void mockStore.set(k, v),
+    remove: async (k: string) => void mockStore.delete(k),
+  },
+}));
+
+// After the mock on purpose: the factory reads `mockStore`, which must exist when kv is first required.
+// eslint-disable-next-line import/first
+import { allirunAccount, allirunAuth, allirunReferrals, allirunRun, googleSignInUrl } from './allirun';
+
+const ME = {
+  email: 'runner@example.com',
+  username: 'runner',
+  joinedAt: '2026-11-01T00:00:00.000Z',
+  role: 'member',
+  hasPassword: false,
+  needsPassword: true,
+  walletAddress: null,
+  onboarded: false,
+  sponsor: 'somchai',
+  balance: '12.500000000000000000',
+  depositAddress: '0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC',
+  membership: { active: true, expiresAt: '2026-12-01T00:00:00.000Z' },
+  runCycles: 7,
+  stars: '3',
+  webTestRun: true,
+  runCyclesPerMembership: 30,
+  commissionNeedsMembership: true,
+  starValue: '1',
+  referralLink: 'https://allirun.allicoin.io/r/runner',
+  membershipPrice: '25',
+  membershipDays: 30,
+  extraRuns: { price: '0.84', onSale: true, maxPerMonth: 300, boughtThisMonth: 2 },
+  withdrawals: { enabled: true, min: '10', fee: '1', dailyLimit: '1000' },
+};
+
+type Call = { url: string; method: string; body: unknown; headers: Record<string, string>; credentials?: string };
+let calls: Call[] = [];
+let routes: Record<string, unknown> = {};
+
+beforeEach(() => {
+  calls = [];
+  mockStore.clear();
+  routes = {
+    'GET /api/me': ME,
+    'POST /api/auth/verify': { ok: true, created: true, needsUsername: false, needsPassword: true },
+    'GET /api/me/run-cycles': [
+      { kind: 'run', amount: -1, createdAt: new Date().toISOString() },
+      { kind: 'signup', amount: 1, createdAt: new Date().toISOString() },
+    ],
+    'POST /api/me/runs': { runId: 9, runCycles: 6, membershipActive: true, test: false, repeated: false },
+    'GET /api/me/transactions': [
+      { id: 4, amount: '5.000000000000000000', kind: 'commission', created_at: '2026-11-10T00:00:00.000Z', generation: 1, from_username: 'mali', tx_hash: null },
+      { id: 3, amount: '20', kind: 'deposit', created_at: '2026-11-09T00:00:00.000Z', generation: null, from_username: null, tx_hash: '0xabc' },
+    ],
+    'GET /api/me/downline': { generations: 4, members: [{ username: 'mali', generation: 1, joinedAt: '2026-11-05T00:00:00.000Z', active: true }] },
+  };
+  global.fetch = jest.fn(async (full: string, init: RequestInit = {}) => {
+    // The web build calls its own origin; under test the client puts the default host in front.
+    const url = full.replace(/^https?:\/\/[^/]+/, '');
+    const method = init.method ?? 'GET';
+    calls.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : undefined, headers: init.headers as Record<string, string>, credentials: init.credentials });
+    const key = `${method} ${url}`;
+    if (!(key in routes)) return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) } as Response;
+    return { ok: true, status: 200, json: async () => routes[key] } as Response;
+  }) as unknown as typeof fetch;
+});
+
+describe('live ALLI Run adapter', () => {
+  it('signs in with the emailed code and takes the session from the cookie, not a token', async () => {
+    const session = await allirunAuth.verifyCode('runner@example.com', '123456', 'somchai');
+    expect(calls[0]).toMatchObject({ url: '/api/auth/verify', method: 'POST', body: { email: 'runner@example.com', code: '123456', ref: 'somchai' } });
+    expect(calls[0]!.headers.Authorization).toBeUndefined();
+    expect(session.isNew).toBe(true); // not onboarded yet: the wallet screen shows
+    expect(session.needsPassword).toBe(true);
+    expect(session.user.username).toBe('runner');
+  });
+
+  it('maps the live account to the app’s: run cycles are the app’s run credits', async () => {
+    const a = await allirunAccount.get();
+    expect(a.runCredits).toBe(7);
+    expect(a.balance).toBe('12.500000000000000000');
+    expect(a.referralLink).toBe('https://allirun.allicoin.io/r/runner');
+  });
+
+  it('maps the live transaction rows (snake_case) to the app’s', async () => {
+    const [commission] = await allirunAccount.transactions();
+    expect(commission).toEqual({ id: '4', amount: '5.000000000000000000', kind: 'commission', createdAt: '2026-11-10T00:00:00.000Z', generation: 1, fromUsername: 'mali', txHash: null });
+  });
+
+  it('starts a run by using one run cycle, with the run id as the idempotency key', async () => {
+    const r = await allirunRun.startRun!('run-abc');
+    const call = calls.find((c) => c.url === '/api/me/runs')!;
+    expect(call.method).toBe('POST');
+    expect(call.body).toEqual({ source: 'app' });
+    expect(call.headers['Idempotency-Key']).toBe('run-abc');
+    expect(r.runsLeft).toBe(6);
+  });
+
+  it('reads the entitlement from the live account', async () => {
+    const e = await allirunRun.getEntitlement();
+    expect(e.runsLeft).toBe(7);
+    expect(e.runsThisMonth).toBe(1);
+    expect(e.membership.status).toBe('active');
+    expect(e.membership.runsPerRenewal).toBe(30);
+  });
+
+  it('keeps a finished run on the device, per account, and pays no stars for it', async () => {
+    const startedAt = Date.now() - 60_000;
+    const summary = await allirunRun.submitRun({
+      id: 'run-1', startedAt, endedAt: Date.now(), track: [], distanceMetres: 0, movingSeconds: 0, steps: 90,
+      stepSamples: [{ timestamp: startedAt + 30_000, steps: 40 }, { timestamp: startedAt + 60_000, steps: 90 }],
+    });
+    expect(summary.steps).toBe(90);
+    expect(summary.reward.stars).toBe(0);
+    expect(summary.reward.questPaid).toBe(false);
+    expect(mockStore.get('alli.run.history:runner@example.com')).toHaveLength(1);
+    expect(await allirunRun.getHistory()).toHaveLength(1);
+    // Nothing about the run was sent: the live back end has nowhere to put it yet.
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('refuses what the live back end does not do, rather than faking it', async () => {
+    await expect(allirunRun.exchangeStars(1, '0x0')).rejects.toThrow(/Coming soon/);
+    await expect(allirunRun.upgradeShoe('silver', '2026-11-14')).rejects.toThrow(/Coming soon/);
+  });
+
+  it('shows the ALLI RUN team and earnings, and every other program as coming soon', async () => {
+    const hub = await allirunReferrals.getHub();
+    expect(hub.totalEarnedUsdt).toBe(5);
+    expect(hub.programs.find((p) => p.program === 'run')).toMatchObject({ status: 'earning', teamSize: 1, code: 'runner' });
+    expect(hub.programs.filter((p) => p.status === 'comingSoon').map((p) => p.program)).toEqual(['garden', 'market', 'card']);
+  });
+
+  it('sends Google sign-in through the live server, with a valid invite only', () => {
+    expect(googleSignInUrl('somchai')).toBe('/api/auth/google?ref=somchai');
+    expect(googleSignInUrl('RUN-7KQ2XA')).toBe('/api/auth/google');
+    expect(googleSignInUrl()).toBe('/api/auth/google');
+  });
+});

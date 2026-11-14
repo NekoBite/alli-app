@@ -4,7 +4,7 @@
  */
 
 type Network = 'mainnet' | 'testnet';
-type DataSource = 'mock' | 'live';
+type DataSource = 'mock' | 'live' | 'allirun';
 
 function str(value: string | undefined, fallback: string): string {
   const trimmed = value?.trim();
@@ -13,10 +13,14 @@ function str(value: string | undefined, fallback: string): string {
 
 const network = str(process.env.EXPO_PUBLIC_CHAIN, 'testnet') as Network;
 const dataSource = str(process.env.EXPO_PUBLIC_DATA_SOURCE, 'mock') as DataSource;
-const mockSensors = str(process.env.EXPO_PUBLIC_MOCK_SENSORS, dataSource === 'live' ? 'off' : 'on');
+const mockSensors = str(process.env.EXPO_PUBLIC_MOCK_SENSORS, dataSource === 'mock' ? 'on' : 'off');
 
 export const env = {
-  apiUrl: str(process.env.EXPO_PUBLIC_API_URL, 'https://api.trilumi.xyz'),
+  /**
+   * `allirun` talks to the live ALLI Run back end (NekoBite/ALLIAPP-Current) on the same origin, so
+   * the base URL is empty and the session is that server's httpOnly cookie, not a bearer token.
+   */
+  apiUrl: dataSource === 'allirun' ? '' : str(process.env.EXPO_PUBLIC_API_URL, 'https://api.trilumi.xyz'),
   network: network === 'mainnet' ? 'mainnet' : 'testnet',
   rpcUrlOverride: process.env.EXPO_PUBLIC_BSC_RPC_URL?.trim() || undefined,
   alliAddressOverride: process.env.EXPO_PUBLIC_ALLI_ADDRESS?.trim() || undefined,
@@ -24,7 +28,12 @@ export const env = {
    * `mock` runs the whole app off in-memory fixtures — no backend, no chain.
    * That is the default so the scaffold is runnable on day one.
    */
-  dataSource: dataSource === 'live' ? 'live' : 'mock',
+  dataSource: dataSource === 'live' || dataSource === 'allirun' ? dataSource : 'mock',
+  /**
+   * The investor demo: mock data with a "Demo" ribbon on every screen, so nobody mistakes its
+   * balances for real ones.
+   */
+  demo: str(process.env.EXPO_PUBLIC_DEMO, 'off') === 'on',
   /**
    * Synthesise GPS and pedometer data instead of reading the sensors. Separate
    * from `dataSource` on purpose: real sensors against the mock API is what you
@@ -49,4 +58,15 @@ export const env = {
 } as const;
 
 export const isMock = env.dataSource === 'mock';
+/**
+ * The web build served by the live ALLI Run site. Features that back end does not have yet keep
+ * their designed screens behind a "Coming soon" cover (see `src/components/ComingSoon.tsx`).
+ */
+export const isAllirun = env.dataSource === 'allirun';
+/**
+ * Sample data for the features a back end does not serve yet. In mock mode that is every feature; on
+ * the live ALLI Run site it is the ones shown behind the "Coming soon" cover, so their designed
+ * screens still draw, blurred, with nothing in them readable or tappable.
+ */
+export const usePreviewData = isMock || isAllirun;
 export const useMockSensors = env.mockSensors;

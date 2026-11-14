@@ -15,6 +15,7 @@ import {
   Steps,
   Text,
   toast,
+  comingSoon,
 } from '@/components';
 import { useMarketStore } from '@/features/market/store';
 import type { OrderStatus } from '@/features/market/types';
@@ -31,7 +32,7 @@ const STEP_INDEX: Record<OrderStatus, number> = {
 };
 
 /** 4.5 Order placed — number, tx hash (opens BscScan), stars back, and tracking. */
-export default function OrderScreen() {
+function OrderScreen() {
   useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -139,4 +140,9 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.xxl, marginBottom: spacing.xl },
   block: { gap: 4, marginBottom: 14 },
   pair: { flexDirection: 'row', gap: 10 },
+});
+
+export default comingSoon(OrderScreen, {
+  title: 'Marketplace',
+  blurb: 'Physical goods paid for in ALLI or USDT, delivered to your door.',
 });

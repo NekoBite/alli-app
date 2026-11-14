@@ -1,11 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { EmptyState, Screen } from '@/components';
+import { EmptyState, Screen, comingSoon } from '@/components';
 import { GAMES, isMinigameId, MinigameShell } from '@/features/garden/minigames';
 import { useGardenStore } from '@/features/garden/store';
 import { useTheme } from '@/theme';
 
-export default function MinigameScreen() {
+function MinigameScreen() {
   useTheme();
   const router = useRouter();
   const { game, plotId } = useLocalSearchParams<{ game: string; plotId: string }>();
@@ -27,3 +27,8 @@ export default function MinigameScreen() {
 
   return <MinigameShell game={game} Game={Game} onWon={() => completeMinigame(plotId, game)} />;
 }
+
+export default comingSoon(MinigameScreen, {
+  title: 'Garden',
+  blurb: 'Grow a tree, keep its water, sun and soil above the line, and collect the stars it leaves on its branches every night.',
+});

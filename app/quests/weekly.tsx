@@ -14,6 +14,7 @@ import {
   StatTile,
   Text,
   toast,
+  comingSoon,
 } from '@/components';
 import { formatCount, progressFraction, qualifies, standing } from '@/features/quests/quests';
 import { METRIC_LABEL } from '@/features/quests/rules';
@@ -25,7 +26,7 @@ import { isoWeek } from '@/utils/time';
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 /** 2.7 Weekly quest — one community goal, shared by everyone; resets Monday 00:00 UTC. */
-export default function WeeklyQuestScreen() {
+function WeeklyQuestScreen() {
   useTheme();
   const { snapshot, loading, error, refresh, share } = useQuestStore();
 
@@ -188,4 +189,9 @@ const styles = StyleSheet.create({
   section: { marginVertical: spacing.lg },
   tight: { paddingVertical: 6 },
   pair: { flexDirection: 'row', gap: 10 },
+});
+
+export default comingSoon(WeeklyQuestScreen, {
+  title: 'Weekly community quest',
+  blurb: 'One goal for the whole community each week. Everyone who does their part is paid in stars.',
 });
