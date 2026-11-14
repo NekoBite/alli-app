@@ -11,6 +11,7 @@ import {
   SectionHeader,
   StatTile,
   Text,
+  comingSoon,
 } from '@/components';
 import { hasMinigame } from '@/features/garden/minigames';
 import { CONDITIONS, MINIGAMES, PRACTICES } from '@/features/garden/rules';
@@ -34,7 +35,7 @@ const HEALTH: Record<Health, { label: string; color: string }> = {
 const GAME_ORDER: MinigameId[] = ['compost', 'mulch', 'haze'];
 
 /** 3.3 Tree detail — growth stage, nightly yield, health, meters, and the minigames. */
-export default function PlotScreen() {
+function PlotScreen() {
   useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -171,3 +172,8 @@ const styles = themed(() => ({
   section: { marginTop: spacing.sm },
   lesson: { marginTop: spacing.sm },
 }));
+
+export default comingSoon(PlotScreen, {
+  title: 'Garden',
+  blurb: 'Grow a tree, keep its water, sun and soil above the line, and collect the stars it leaves on its branches every night.',
+});

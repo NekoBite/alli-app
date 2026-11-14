@@ -1,6 +1,6 @@
 import { Contract, JsonRpcProvider, formatUnits, parseUnits } from 'ethers';
 
-import { isMock } from '@/config/env';
+import { usePreviewData } from '@/config/env';
 import { chain, tokenMeta, type TokenSymbol } from './config';
 import { ERC20_ABI } from './erc20';
 import type { Address, ChainClient, FeeEstimate, PaymentIntent, TokenBalance } from './types';
@@ -138,6 +138,6 @@ export class EthersChainClient implements ChainClient {
 let client: ChainClient | undefined;
 
 export function chainClient(): ChainClient {
-  client ??= isMock ? new MockChainClient() : new EthersChainClient();
+  client ??= usePreviewData ? new MockChainClient() : new EthersChainClient();
   return client;
 }

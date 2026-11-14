@@ -19,7 +19,9 @@ import {
   ShoeMedal,
   Text,
   toast,
+  SoonCover,
 } from '@/components';
+import { isAllirun } from '@/config/env';
 import { useYouGet } from '@/features/referrals/ui';
 import { weekGoals } from '@/features/run/goals';
 import { questProgress, REWARD_RULES, starsToAlli } from '@/features/run/rewards';
@@ -121,18 +123,21 @@ export default function RunScreen() {
               <Text variant="title">{formatStars(profile.starsBalance)} ★</Text>
             </View>
             <Button
-              label="Exchange"
+              label={isAllirun ? 'Soon' : 'Exchange'}
               variant="secondary"
               size="sm"
-              disabled={profile.starsBalance <= 0}
+              disabled={isAllirun || profile.starsBalance <= 0}
               onPress={() => router.push('/run/stars')}
             />
           </View>
           <Text variant="label" color={colors.textFaint}>
-            1 ★ = {formatToken(starsToAlli(1))} ALLI · exchange any time
+            {isAllirun
+              ? 'Earning stars from runs and exchanging them for ALLI are coming soon.'
+              : `1 ★ = ${formatToken(starsToAlli(1))} ALLI · exchange any time`}
           </Text>
         </Card>
 
+        <SoonCover>
         <Card style={styles.gap}>
           <SectionHeader title="Your shoes" note={`up to ${top.rewardMultiplier}×`} />
           <View style={styles.shoes}>
@@ -157,6 +162,7 @@ export default function RunScreen() {
             })}
           </View>
         </Card>
+        </SoonCover>
 
         <Card style={styles.gap}>
           <SectionHeader title="This week" actionLabel="Report" onAction={() => router.push('/run/report')} />

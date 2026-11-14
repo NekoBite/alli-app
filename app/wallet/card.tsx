@@ -18,6 +18,7 @@ import {
   Text,
   Toggle,
   toast,
+  comingSoon,
 } from '@/components';
 import { useAuthStore } from '@/features/auth/store';
 import type { CardStatus } from '@/features/wallet/types';
@@ -45,7 +46,7 @@ const KYC_NOTE: Partial<Record<CardStatus, string>> = {
 };
 
 /** 5.4 ALLI Card — a Visa linked to the ALLI balance. The issuer is mocked for now. */
-export default function CardScreen() {
+function CardScreen() {
   useTheme();
   const { card, cardTransactions, startCardApplication, setCardFrozen, topUpCard, setCardFunding, load } =
     useWalletStore();
@@ -200,3 +201,8 @@ const styles = themed(() => ({
   section: { marginTop: spacing.xl },
   tight: { paddingVertical: 6 },
 }));
+
+export default comingSoon(CardScreen, {
+  title: 'ALLI Card',
+  blurb: 'A Visa card paired with your wallet, to spend what you earn.',
+});

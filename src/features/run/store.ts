@@ -55,6 +55,11 @@ type RunState = {
   /** Local preview of what a finished run adds to today's quest. */
   previewReward: (session: Pick<RunSession, 'distanceMetres' | 'steps'>) => RewardBreakdown;
   submitRun: (session: RunSession) => Promise<RunSummary>;
+  /**
+   * Uses one run cycle before recording begins, where the back end books it at the start of a run.
+   * A no-op elsewhere. Throws the server's reason (no cycles left, suspended) for the screen to show.
+   */
+  beginRun: () => Promise<void>;
   /** Burns stars and sends the matching ALLI to the user's wallet. */
   exchangeStars: (stars: number, toAddress: string) => Promise<{ txHash: string; alli: number }>;
   /** Buys extra run credits, paid in ALLI or USDT. */
@@ -105,6 +110,15 @@ export const useRunStore = create<RunState>((set, get) => ({
       starsEarnedToday: profile.starsEarnedToday,
       shoeTier: profile.shoeTier,
     });
+  },
+
+  async beginRun() {
+    if (!runApi.startRun) return;
+    const key = `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const { runsLeft } = await runApi.startRun(key);
+    set((state) => ({
+      entitlement: { ...state.entitlement, runsLeft, runsThisMonth: state.entitlement.runsThisMonth + 1 },
+    }));
   },
 
   async submitRun(session) {

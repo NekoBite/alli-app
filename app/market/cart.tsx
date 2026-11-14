@@ -11,6 +11,7 @@ import {
   Segmented,
   Stepper,
   Text,
+  comingSoon,
 } from '@/components';
 import { unitPrice } from '@/features/market/rules';
 import { useMarketStore } from '@/features/market/store';
@@ -19,7 +20,7 @@ import { colors, spacing, themed, useTheme } from '@/theme';
 import { formatStars, formatToken } from '@/utils/format';
 
 /** 4.3 Cart — steppers, currency toggle, totals with shipping and stars back. */
-export default function CartScreen() {
+function CartScreen() {
   useTheme();
   const router = useRouter();
   const { entries, setQuantity, currency, setCurrency, totals, selected, toggleSelected, removeSelected } =
@@ -137,3 +138,8 @@ const styles = themed(() => ({
   stepper: { marginTop: spacing.sm },
   toggle: { marginVertical: 14 },
 }));
+
+export default comingSoon(CartScreen, {
+  title: 'Marketplace',
+  blurb: 'Physical goods paid for in ALLI or USDT, delivered to your door.',
+});

@@ -1,0 +1,472 @@
+/**
+ * The live ALLI Run back end (NekoBite/ALLIAPP-Current, allirun.allicoin.io) behind the app's own
+ * API interfaces, for the web build that site serves (`EXPO_PUBLIC_DATA_SOURCE=allirun`).
+ *
+ * Same origin, so every call carries that site's httpOnly session cookie and there is no token for
+ * the app to hold (`client.ts`). Only what the live back end actually does is wired here: sign-in,
+ * the account and its USDT balance, memberships and extra run cycles, withdrawals, starting a run
+ * (which uses one run cycle) and the ALLI RUN team. Everything it does not do yet (earning stars,
+ * the Garden, the Market, quests, the ALLI wallet, NFT shoes, the card) stays behind a
+ * "Coming soon" cover in the screens and is refused here rather than faked.
+ */
+import { calculateReward } from '@/features/run/rewards';
+import { DEFAULT_SHOE_TIER } from '@/features/run/shoes';
+import { creditStepSamples } from '@/features/run/steps';
+import type { RunEntitlement, RunSummary } from '@/features/run/types';
+import type { CommissionLevel, ReferralRates } from '@/features/referrals/rules';
+import { defaultRates, REFERRAL_RULES } from '@/features/referrals/rules';
+import type { Downline, ProgramDetail, ProgramSummary, ReferralHub, ReferralProgramId } from '@/features/referrals/types';
+import { KEYS, kv } from '@/services/storage/kv';
+import { dayKey } from '@/utils/time';
+import type { Account, AccountApi, UsdtTransaction, Withdrawal } from './account';
+import type { AuthApi, AuthSession, AuthUser } from './auth';
+import { ApiError, request } from './client';
+import type { ReferralApi } from './referrals';
+import type { RunApi, RunProfile } from './run';
+import type { WalletApi } from './wallet';
+
+/** What the live site says it cannot do yet. One sentence, used everywhere it is refused. */
+export const COMING_SOON = 'Coming soon. This part of ALLI is not live yet.';
+
+/** GET /api/me, as the live back end sends it. */
+type LiveMe = {
+  email: string | null;
+  username: string | null;
+  joinedAt: string;
+  role: string;
+  hasPassword: boolean;
+  needsPassword: boolean;
+  walletAddress: string | null;
+  onboarded: boolean;
+  sponsor: string | null;
+  balance: string;
+  depositAddress: string | null;
+  membership: { active: boolean; expiresAt: string | null };
+  runCycles: number;
+  stars: number | string;
+  webTestRun: boolean;
+  runCyclesPerMembership: number;
+  commissionNeedsMembership: boolean;
+  starValue: string | number;
+  referralLink: string | null;
+  membershipPrice: string;
+  membershipDays: number;
+  extraRuns: { price: string; onSale: boolean; maxPerMonth: number; boughtThisMonth: number };
+  withdrawals: { enabled: boolean; min: string; fee: string; dailyLimit: string };
+};
+
+const getMe = () => request<LiveMe>('/api/me');
+
+/** A fresh Idempotency-Key, for calls the app's interface does not hand one to. */
+function newKey(): string {
+  const c = globalThis.crypto as Crypto | undefined;
+  if (c?.randomUUID) return c.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+// ---------------------------------------------------------------- auth
+
+function toUser(me: LiveMe): AuthUser {
+  return {
+    // The live API never hands out internal ids; the email is unique and stable for this account.
+    id: me.email ?? me.username ?? 'me',
+    email: me.email,
+    displayName: me.username,
+    walletAddress: me.walletAddress,
+    createdAt: me.joinedAt,
+    username: me.username,
+    hasPassword: me.hasPassword,
+    isStaff: me.role !== 'member',
+  };
+}
+
+/** The cookie is the session; this marker only tells the auth store that one exists. */
+const COOKIE_SESSION = 'cookie';
+
+async function sessionFromCookie(extra: Partial<AuthSession> = {}): Promise<AuthSession> {
+  const me = await getMe();
+  return {
+    token: COOKIE_SESSION,
+    expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    user: toUser(me),
+    // The live site shows "Your wallet is ready" once, until the member's wallet address is saved.
+    isNew: !me.onboarded,
+    needsUsername: !me.username,
+    ...extra,
+  };
+}
+
+export const allirunAuth: AuthApi & { loadMe: () => Promise<LiveMe> } = {
+  loadMe: getMe,
+
+  async requestCode(email) {
+    await request('/api/auth/request-code', { method: 'POST', body: { email }, anonymous: true });
+  },
+
+  async verifyCode(email, code, ref) {
+    const r = await request<{ created: boolean; needsUsername: boolean; needsPassword: boolean }>('/api/auth/verify', {
+      method: 'POST',
+      body: { email, code, ...(ref ? { ref } : {}) },
+      anonymous: true,
+    });
+    return sessionFromCookie({ needsPassword: r.needsPassword, needsUsername: r.needsUsername });
+  },
+
+  async signInWithProvider() {
+    // Google on the live site is a full-page redirect through the server (see `googleSignInUrl`).
+    throw new Error('Use the Continue with Google button.');
+  },
+
+  async loginWithPassword(email, password) {
+    // One email field decides the road, as on the live site: no password yet means a code is emailed.
+    const start = await request<{ method: 'password' | 'code' }>('/api/auth/start', {
+      method: 'POST',
+      body: { email },
+      anonymous: true,
+    });
+    if (start.method === 'code') return { needsPassword: true };
+    await request('/api/auth/login', { method: 'POST', body: { email, password }, anonymous: true });
+    return sessionFromCookie({ needsPassword: false });
+  },
+
+  me: async () => toUser(await getMe()),
+
+  async logout() {
+    await request('/api/auth/logout', { method: 'POST' });
+  },
+};
+
+/** Where "Continue with Google" goes: the live server runs the whole OAuth round trip. */
+export function googleSignInUrl(ref?: string): string {
+  const valid = ref && /^[A-Za-z0-9_]{3,20}$/.test(ref) ? ref : '';
+  return `/api/auth/google${valid ? `?ref=${encodeURIComponent(valid)}` : ''}`;
+}
+
+/** The ?e=<key> the live server adds when Google sign-in did not complete. */
+export const GOOGLE_ERRORS: Record<string, string> = {
+  google_off: 'Google sign-in is not set up yet.',
+  google_cancelled: 'Google sign-in was cancelled.',
+  google_failed: 'Google sign-in did not work. Please try again, or use your email.',
+  staff: 'Staff accounts cannot use Google. Enter your email to sign in.',
+  suspended: 'This account is suspended. Contact support.',
+  invite: 'Sign-up is by invitation only. Open the invite link you were given and try again.',
+  linked: 'This email is already linked to a different Google account.',
+};
+
+/** Public numbers the sign-up page shows (prices, commission levels, whether Google is on). */
+export type PublicInfo = {
+  membershipPrice: string;
+  membershipDays: number;
+  runCyclesPerMembership: number;
+  commissionLevels: CommissionLevel[];
+  googleEnabled: boolean;
+  referralRequired: boolean;
+  maintenance: boolean;
+  maintenanceMessage: string | null;
+};
+
+let infoCache: Promise<PublicInfo> | null = null;
+export function publicInfo(): Promise<PublicInfo> {
+  infoCache ??= request<PublicInfo>('/api/public/info', { anonymous: true }).catch((error) => {
+    infoCache = null;
+    throw error;
+  });
+  return infoCache;
+}
+
+/** Saves the address of the wallet made in this browser, which also ends onboarding. */
+export async function saveWalletAddress(address: string): Promise<void> {
+  await request('/api/me/wallet-ready', { method: 'POST', body: { address } });
+}
+
+// ---------------------------------------------------------------- account
+
+function toAccount(me: LiveMe): Account {
+  return {
+    email: me.email,
+    username: me.username,
+    joinedAt: me.joinedAt,
+    hasPassword: me.hasPassword,
+    needsPassword: me.needsPassword,
+    sponsor: me.sponsor,
+    balance: String(me.balance),
+    depositAddress: me.depositAddress,
+    membership: me.membership,
+    runCredits: me.runCycles,
+    referralLink: me.referralLink,
+    membershipPrice: String(me.membershipPrice),
+    membershipDays: me.membershipDays,
+    runCyclesPerMembership: me.runCyclesPerMembership,
+    extraRuns: me.extraRuns,
+    withdrawals: me.withdrawals,
+  };
+}
+
+type LiveWithdrawal = Omit<Withdrawal, 'id'> & { id: number | string };
+const toWithdrawal = (w: LiveWithdrawal): Withdrawal => ({ ...w, id: String(w.id), amount: String(w.amount), fee: String(w.fee), netAmount: String(w.netAmount) });
+
+type LiveTransaction = {
+  id: number | string;
+  amount: string;
+  kind: UsdtTransaction['kind'];
+  created_at: string;
+  generation: number | null;
+  from_username: string | null;
+  tx_hash: string | null;
+};
+
+export const allirunAccount: AccountApi = {
+  get: async () => toAccount(await getMe()),
+  setUsername: (username) => request('/api/me/username', { method: 'PUT', body: { username } }),
+  async setPassword(password) {
+    await request('/api/me/password', { method: 'PUT', body: { password } });
+  },
+  buyMembership: (idempotencyKey) => request('/api/me/membership', { method: 'POST', idempotencyKey }),
+  buyExtraRuns: (quantity, idempotencyKey) =>
+    request('/api/me/extra-runs', { method: 'POST', body: { quantity }, idempotencyKey }),
+  withdrawals: async () => (await request<LiveWithdrawal[]>('/api/me/withdrawals')).map(toWithdrawal),
+  requestWithdrawal: async (toAddress, amount, idempotencyKey) =>
+    toWithdrawal(await request<LiveWithdrawal>('/api/me/withdrawals', { method: 'POST', body: { toAddress, amount }, idempotencyKey })),
+  async cancelWithdrawal(id) {
+    await request(`/api/me/withdrawals/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+  },
+  transactions: async () =>
+    (await request<LiveTransaction[]>('/api/me/transactions')).map((t) => ({
+      id: String(t.id),
+      amount: String(t.amount),
+      kind: t.kind,
+      createdAt: t.created_at,
+      generation: t.generation,
+      fromUsername: t.from_username,
+      txHash: t.tx_hash,
+    })),
+  async downline() {
+    const [me, d] = await Promise.all([
+      getMe(),
+      request<{ generations: number; members: { username: string | null; generation: number; joinedAt: string; active: boolean }[] }>('/api/me/downline'),
+    ]);
+    return { ...d, earning: me.membership.active || !me.commissionNeedsMembership };
+  },
+};
+
+// ---------------------------------------------------------------- runs
+
+/**
+ * Runs recorded in this browser. The live back end only books the run cycle a run uses: what a run
+ * measured (steps, distance, route) has nowhere to go on the server yet, so it is kept on the device
+ * for the history and report screens.
+ */
+/** Per account: two members signing in on one phone never see each other's runs. */
+const historyKey = (me: LiveMe) => `${KEYS.runHistory}:${(me.email ?? me.username ?? 'me').toLowerCase()}`;
+
+async function localRuns(me?: LiveMe): Promise<RunSummary[]> {
+  const owner = me ?? (await getMe());
+  return (await kv.get<RunSummary[]>(historyKey(owner)).catch(() => null)) ?? [];
+}
+
+function stepsOn(day: string, runs: RunSummary[]): number {
+  return runs.filter((r) => dayKey(new Date(r.startedAt)) === day).reduce((sum, r) => sum + (r.steps ?? 0), 0);
+}
+
+type LiveRunCycleEntry = { kind: string; amount: number; createdAt: string };
+
+async function entitlement(me?: LiveMe): Promise<RunEntitlement> {
+  const [m, entries] = await Promise.all([
+    me ? Promise.resolve(me) : getMe(),
+    request<LiveRunCycleEntry[]>('/api/me/run-cycles').catch(() => [] as LiveRunCycleEntry[]),
+  ]);
+  const now = new Date();
+  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const until = m.membership.expiresAt ? Date.parse(m.membership.expiresAt) : undefined;
+  return {
+    runsLeft: m.runCycles,
+    runsThisMonth: entries.filter((e) => e.kind === 'run' && Date.parse(e.createdAt) >= monthStart).length,
+    extraRunsBoughtThisMonth: m.extraRuns.boughtThisMonth,
+    membership: {
+      status: m.membership.active ? 'active' : until ? 'expired' : 'none',
+      activeUntil: until,
+      runsPerRenewal: m.runCyclesPerMembership,
+      priceUsdt: Number(m.membershipPrice),
+    },
+    serverTime: Date.now(),
+  };
+}
+
+export const allirunRun: RunApi = {
+  async getProfile(day): Promise<RunProfile> {
+    const me = await getMe();
+    const runs = await localRuns(me);
+    return {
+      starsBalance: Number(me.stars) || 0,
+      // Earning stars is not live yet: no run pays any.
+      starsEarnedToday: 0,
+      stepsToday: stepsOn(day, runs),
+      streakDays: 0,
+      shoeTier: DEFAULT_SHOE_TIER,
+    };
+  },
+
+  getEntitlement: () => entitlement(),
+
+  getHistory: () => localRuns(),
+
+  async startRun(runId) {
+    // One run cycle per run, booked when the run starts, as the live back end defines it. The run id
+    // is the idempotency key, so a retried request can never use a second cycle.
+    const r = await request<{ runCycles: number }>('/api/me/runs', {
+      method: 'POST',
+      body: { source: 'app' },
+      idempotencyKey: runId.slice(0, 64),
+    });
+    return { runsLeft: r.runCycles };
+  },
+
+  async submitRun(session) {
+    const me = await getMe();
+    const runs = await localRuns(me);
+    const steps = creditStepSamples(session.stepSamples ?? [], session.startedAt).steps;
+    const before = stepsOn(dayKey(new Date(session.startedAt)), runs.filter((r) => r.id !== session.id));
+    const reward = calculateReward({ ...session, steps }, { stepsToday: before, starsEarnedToday: 0, shoeTier: DEFAULT_SHOE_TIER });
+    const summary: RunSummary = {
+      ...session,
+      steps,
+      stepSamples: undefined,
+      // Shown as progress only: the live back end pays no stars for runs yet.
+      reward: { ...reward, baseStars: 0, stars: 0, questPaid: false },
+      confirmed: true,
+    };
+    await kv.set(historyKey(me), [summary, ...runs.filter((r) => r.id !== session.id)].slice(0, 200)).catch(() => undefined);
+    return summary;
+  },
+
+  async exchangeStars() {
+    throw new Error(COMING_SOON);
+  },
+
+  async buyRuns(count) {
+    // Paid from the USDT balance on the live site; there is no ALLI payment yet.
+    await allirunAccount.buyExtraRuns(Math.floor(count), newKey());
+    return entitlement();
+  },
+
+  async renewMembership() {
+    await allirunAccount.buyMembership(newKey());
+    return entitlement();
+  },
+
+  async upgradeShoe() {
+    throw new Error(COMING_SOON);
+  },
+};
+
+// ---------------------------------------------------------------- referrals
+
+const percentBps = (levels: readonly CommissionLevel[]) =>
+  levels.map((l) => (l.type === 'percent' ? Math.round(Number(l.value) * 100) : 0));
+
+async function runEarnings(): Promise<number> {
+  const txs = await allirunAccount.transactions();
+  return txs.filter((t) => t.kind === 'commission').reduce((sum, t) => sum + Number(t.amount), 0);
+}
+
+function soonProgram(program: ReferralProgramId): ProgramSummary {
+  return { program, code: '', link: '', status: 'comingSoon', earned: { usdt: 0, alli: 0 }, teamSize: 0 };
+}
+
+async function runProgram(): Promise<ProgramDetail> {
+  const [me, team, earned] = await Promise.all([getMe(), allirunAccount.downline(), runEarnings()]);
+  const byGen: number[] = [];
+  for (const m of team.members) byGen[m.generation - 1] = (byGen[m.generation - 1] ?? 0) + 1;
+  const until = me.membership.expiresAt ? new Date(me.membership.expiresAt) : null;
+  return {
+    program: 'run',
+    code: me.username ?? '',
+    link: me.referralLink ?? '',
+    status: team.earning ? 'earning' : 'locked',
+    earned: { usdt: earned, alli: 0 },
+    teamSize: team.members.length,
+    teamByGeneration: Array.from({ length: Math.max(team.generations, byGen.length) }, (_, i) => byGen[i] ?? 0),
+    qualification: [
+      ...(me.commissionNeedsMembership
+        ? [{
+            label: 'Membership active',
+            met: me.membership.active,
+            detail: until && me.membership.active ? `until ${until.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : undefined,
+          }]
+        : []),
+      { label: 'Username chosen (it is your invite link)', met: !!me.username },
+    ],
+    rolledUp: { usdt: 0, alli: 0 },
+  };
+}
+
+export const allirunReferrals: ReferralApi = {
+  async getHub(): Promise<ReferralHub> {
+    const run = await runProgram();
+    const { program, code, link, status, earned, teamSize } = run;
+    return {
+      totalEarnedUsdt: earned.usdt,
+      // Commission lands in the USDT balance the moment it is earned.
+      paidOutUsdt: earned.usdt,
+      rolledUpUsdt: 0,
+      programs: [{ program, code, link, status, earned, teamSize }, soonProgram('garden'), soonProgram('market'), soonProgram('card')],
+    };
+  },
+
+  async getProgram(program) {
+    if (program === 'run') return runProgram();
+    return { ...soonProgram(program), teamByGeneration: [], qualification: [], rolledUp: { usdt: 0, alli: 0 } };
+  },
+
+  async getDownline(program): Promise<Downline> {
+    if (program !== 'run') return { program, total: 0, members: [] };
+    const team = await allirunAccount.downline();
+    return {
+      program,
+      total: team.members.length,
+      members: team.members.map((m, i) => ({
+        id: `m${i + 1}`,
+        handle: m.username ?? 'New member',
+        generation: m.generation,
+        // The live API lists each generation, not who sits under whom.
+        sponsorId: null,
+        tier: DEFAULT_SHOE_TIER,
+        qualified: m.active,
+        note: `joined ${new Date(m.joinedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
+      })),
+    };
+  },
+
+  async attribute() {
+    // On the live site the sponsor is fixed at sign-up: the invite travels with the code sign-in
+    // (`verifyCode`'s `ref`) or Google's `?ref=`. Nothing to do afterwards.
+    return { program: 'run' };
+  },
+
+  async getRates(): Promise<ReferralRates> {
+    const info = await publicInfo();
+    return { ...defaultRates(), run: percentBps(info.commissionLevels), runLevels: info.commissionLevels };
+  },
+};
+
+/** True when the error means "not signed in". */
+export const isSignedOutError = (error: unknown) => error instanceof ApiError && error.status === 401;
+
+/** Program titles the referral hub shows as Coming soon on the live site. */
+export const SOON_PROGRAMS = (Object.keys(REFERRAL_RULES) as ReferralProgramId[]).filter((p) => p !== 'run');
+
+// ---------------------------------------------------------------- wallet
+
+/**
+ * The member's own wallet: made in their browser at sign-up, only the address is on the server. No
+ * balances or prices are read for it yet; the Wallet tab shows its token side as Coming soon.
+ */
+export const allirunWallet: WalletApi = {
+  async getAccount() {
+    const me = await getMe();
+    if (!me.walletAddress) throw new Error('No wallet yet.');
+    return { address: me.walletAddress as `0x${string}`, custody: 'self', backedUp: true };
+  },
+  getTransactions: async () => [],
+  getPrices: async () => ({ ALLI: 0, USDT: 1, BNB: 0, asOf: Date.now() }),
+};

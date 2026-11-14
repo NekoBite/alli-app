@@ -1,4 +1,4 @@
-import { isMock } from '@/config/env';
+import { usePreviewData } from '@/config/env';
 import {
   adoptPractice,
   calendarConditions,
@@ -229,4 +229,4 @@ const mock: GardenApi = {
   },
 };
 
-export const gardenApi: GardenApi = isMock ? mock : live;
+export const gardenApi: GardenApi = usePreviewData ? mock : live;

@@ -1,4 +1,4 @@
-import { env } from '@/config/env';
+import { env, isAllirun } from '@/config/env';
 import { secure, SECURE_KEYS } from '@/services/storage/secure';
 
 export class ApiError extends Error {
@@ -11,6 +11,8 @@ export class ApiError extends Error {
     this.name = 'ApiError';
   }
 }
+
+const cookieSession = isAllirun;
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -33,7 +35,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
 
-  if (!anonymous) {
+  // The live ALLI Run site signs in with an httpOnly cookie on the same origin: no bearer token.
+  if (!anonymous && !cookieSession) {
     const token = await secure.get(SECURE_KEYS.session);
     if (token) headers.Authorization = `Bearer ${token}`;
   }
@@ -43,12 +46,14 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
+    ...(cookieSession ? { credentials: 'same-origin' as const } : {}),
   });
 
   if (!response.ok) {
     const detail = await response.json().catch(() => null);
-    const message =
-      (detail as { message?: string } | null)?.message ?? `Request failed (${response.status})`;
+    // This app's own server answers { message }; the live ALLI Run back end answers { error }.
+    const shaped = detail as { message?: string; error?: string } | null;
+    const message = shaped?.message ?? shaped?.error ?? `Request failed (${response.status})`;
     throw new ApiError(message, response.status, (detail as { code?: string } | null)?.code);
   }
 

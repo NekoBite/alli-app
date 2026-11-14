@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { isMock } from '@/config/env';
+import { usePreviewData } from '@/config/env';
 import { marketApi } from '@/services/api';
 import { findProduct } from './catalog';
 import { cartTotals, type Totals } from './rules';
@@ -54,7 +54,7 @@ const DEMO_ADDRESS: ShippingAddress = {
 };
 
 export const useMarketStore = create<MarketState>((set, get) => ({
-  address: isMock ? DEMO_ADDRESS : undefined,
+  address: usePreviewData ? DEMO_ADDRESS : undefined,
   cart: [],
   currency: 'ALLI',
   selected: [],

@@ -1,4 +1,5 @@
-import { isMock } from '@/config/env';
+import { isAllirun, isMock } from '@/config/env';
+import { allirunAccount } from './allirun';
 import { delay, request } from './client';
 
 /**
@@ -242,4 +243,4 @@ const mock: AccountApi = {
     }),
 };
 
-export const accountApi: AccountApi = isMock ? mock : live;
+export const accountApi: AccountApi = isMock ? mock : isAllirun ? allirunAccount : live;

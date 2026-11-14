@@ -1,4 +1,5 @@
-import { isMock } from '@/config/env';
+import { isAllirun, isMock } from '@/config/env';
+import { allirunReferrals } from './allirun';
 import { defaultRates, inviteLink, REFERRAL_RULES, type ReferralRates } from '@/features/referrals/rules';
 import type {
   Downline,
@@ -140,4 +141,4 @@ const mock: ReferralApi = {
   },
 };
 
-export const referralApi: ReferralApi = isMock ? mock : live;
+export const referralApi: ReferralApi = isMock ? mock : isAllirun ? allirunReferrals : live;

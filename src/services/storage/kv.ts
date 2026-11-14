@@ -1,12 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { env } from '@/config/env';
+
+/**
+ * The demo is served from the same web address as the real app, so it shares the browser's storage.
+ * Its keys get their own prefix: a demo run must never appear in a member's history, nor a half-done
+ * demo run resume in the real app.
+ */
+const ns = (key: string) => (env.demo ? `demo:${key}` : key);
+
 /**
  * Non-sensitive persistence: cached balances, draft runs, UI preferences.
  * Never put keys, seed phrases or session tokens here — use `secure.ts`.
  */
 export const kv = {
   async get<T>(key: string): Promise<T | null> {
-    const raw = await AsyncStorage.getItem(key);
+    const raw = await AsyncStorage.getItem(ns(key));
     if (raw === null) return null;
     try {
       return JSON.parse(raw) as T;
@@ -16,11 +25,11 @@ export const kv = {
   },
 
   async set<T>(key: string, value: T): Promise<void> {
-    await AsyncStorage.setItem(key, JSON.stringify(value));
+    await AsyncStorage.setItem(ns(key), JSON.stringify(value));
   },
 
   async remove(key: string): Promise<void> {
-    await AsyncStorage.removeItem(key);
+    await AsyncStorage.removeItem(ns(key));
   },
 };
 

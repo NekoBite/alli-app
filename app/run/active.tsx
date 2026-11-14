@@ -1,11 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Pill, Screen, Text } from '@/components';
 import { GOAL_RULES, weekGoals } from '@/features/run/goals';
 import { REWARD_RULES } from '@/features/run/rewards';
+import { primeStepCounter } from '@/features/run/pedometer';
 import { useRunStore } from '@/features/run/store';
 import type { RunSession } from '@/features/run/types';
 import { ActivityRings } from '@/features/run/ui/ActivityRings';
@@ -13,14 +14,16 @@ import { RouteMap } from '@/features/run/ui/RouteMap';
 import { useRunSession } from '@/features/run/useRunSession';
 import { colors, spacing, useTheme } from '@/theme';
 import { formatDistance, formatDuration, formatPace, formatPoints } from '@/utils/format';
+import { showAlert } from '@/utils/alert';
 
 /** 2.3 Live run — rings, the stat row, the route, and Pause / Finish. */
 export default function ActiveRunScreen() {
   useTheme();
   const router = useRouter();
   const session = useRunSession();
-  const { previewReward, submitRun, history } = useRunStore();
+  const { previewReward, submitRun, beginRun, history } = useRunStore();
   const [submitting, setSubmitting] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
 
   const preview = previewReward({ distanceMetres: session.distanceMetres, steps: session.steps });
@@ -60,12 +63,30 @@ export default function ActiveRunScreen() {
       router.replace({ pathname: '/run/summary', params: { id: summary.id } });
     } catch (error) {
       setSubmitting(false);
-      Alert.alert('Could not save run', (error as Error).message);
+      showAlert('Could not save run', (error as Error).message);
     }
   }, [router, session, submitRun]);
 
+  // Where the back end books the run cycle at the start (the live site), it is used before
+  // recording begins, so nobody runs 5 km to be told afterwards that they had no cycle left.
+  const begin = useCallback(async () => {
+    // First, before anything is awaited: iOS Safari asks for motion access only from a tap.
+    const motion = primeStepCounter();
+    setStarting(true);
+    try {
+      await beginRun();
+    } catch (error) {
+      setStarting(false);
+      showAlert('Could not start the run', (error as Error).message);
+      return;
+    }
+    setStarting(false);
+    await motion;
+    await session.start();
+  }, [beginRun, session]);
+
   const confirmDiscard = () => {
-    Alert.alert('Discard this run?', 'The distance you have covered will not be saved.', [
+    showAlert('Discard this run?', 'The distance you have covered will not be saved.', [
       { text: 'Keep running', style: 'cancel' },
       {
         text: 'Discard',
@@ -83,7 +104,7 @@ export default function ActiveRunScreen() {
     session.status === 'idle' ? (
       <View style={styles.pair}>
         <Button label="Back" variant="secondary" onPress={() => router.back()} style={styles.flex} />
-        <Button label="Start run" onPress={() => void session.start()} style={styles.flex} />
+        <Button label="Start run" loading={starting} onPress={() => void begin()} style={styles.flex} />
       </View>
     ) : (
       <>
@@ -91,7 +112,10 @@ export default function ActiveRunScreen() {
           {live ? (
             <Button label="Pause" variant="secondary" onPress={session.pause} style={styles.flex} />
           ) : (
-            <Button label="Resume" variant="secondary" onPress={() => void session.resume()} style={styles.flex} />
+            <Button label="Resume" variant="secondary" onPress={() => {
+                void primeStepCounter();
+                void session.resume();
+              }} style={styles.flex} />
           )}
           <Button
             label="Finish"
@@ -174,7 +198,9 @@ export default function ActiveRunScreen() {
       ) : null}
       {session.pedometer === 'unavailable' ? (
         <Text variant="caption" color={colors.warn} style={styles.meta}>
-          No step counter on this device. Steps are what earn — this run records distance only.
+          {Platform.OS === 'web'
+            ? 'Steps need this phone’s motion sensor. Allow Motion & Orientation access when asked (on iPhone: Settings › Safari), and open this page on your phone, not a computer.'
+            : 'No step counter on this device. Steps are what earn — this run records distance only.'}
         </Text>
       ) : null}
       {session.error ? (

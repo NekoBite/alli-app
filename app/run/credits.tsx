@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -23,6 +23,7 @@ import {
   type PayCurrency,
   type RunPack,
 } from '@/features/run/credits';
+import { isAllirun } from '@/config/env';
 import { useRunStore } from '@/features/run/store';
 import { useWalletStore } from '@/features/wallet/store';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
@@ -30,7 +31,7 @@ import { formatToken } from '@/utils/format';
 import { formatDate } from '@/utils/time';
 
 /** 2.5 Run credits — membership plus one-off packs, paid in ALLI or BSC USDT. */
-export default function RunCreditsScreen() {
+function RunCreditsScreen() {
   useTheme();
   const { entitlement, buying, renewing, buyRuns, renewMembership } = useRunStore();
   const balanceOf = useWalletStore((s) => s.balanceOf);
@@ -207,3 +208,11 @@ const styles = themed(() => ({
   radioDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.bg },
   balance: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.lg },
 }));
+
+/**
+ * On the live site run cycles and memberships are bought from the USDT balance, on the balance
+ * screen, exactly as the live back end sells them. There is no ALLI or on-chain payment there yet.
+ */
+export default function RunCreditsRoute() {
+  return isAllirun ? <Redirect href="/account/balance" /> : <RunCreditsScreen />;
+}

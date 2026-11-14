@@ -14,6 +14,7 @@ import {
   StatTile,
   Text,
 } from '@/components';
+import { isAllirun } from '@/config/env';
 import { averageSpeed } from '@/features/run/geo';
 import { explainFlag } from '@/features/run/rewards';
 import { useRunStore } from '@/features/run/store';
@@ -51,12 +52,14 @@ export default function RunSummaryScreen() {
     <Screen
       footer={
         <View style={styles.pair}>
-          <Button
-            label="Exchange stars"
-            variant="secondary"
-            onPress={() => router.replace('/run/stars')}
-            style={styles.flex}
-          />
+          {isAllirun ? null : (
+            <Button
+              label="Exchange stars"
+              variant="secondary"
+              onPress={() => router.replace('/run/stars')}
+              style={styles.flex}
+            />
+          )}
           <Button label="Done" onPress={toToday} style={styles.flex} />
         </View>
       }
@@ -73,8 +76,8 @@ export default function RunSummaryScreen() {
           {reward.questPaid ? `+${formatStars(reward.stars)} ★` : formatPoints(reward.eligibleSteps)}
         </Text>
         <Pill
-          label={run.confirmed ? 'Server confirmed' : 'Awaiting server'}
-          color={run.confirmed ? colors.ok : colors.warn}
+          label={isAllirun ? 'Run cycle used' : run.confirmed ? 'Server confirmed' : 'Awaiting server'}
+          color={isAllirun || run.confirmed ? colors.ok : colors.warn}
           style={styles.badge}
         />
       </Card>
@@ -85,6 +88,16 @@ export default function RunSummaryScreen() {
         <StatTile label="Pace" value={formatPace(averageSpeed(run.distanceMetres, run.movingSeconds))} />
       </View>
 
+      {isAllirun ? (
+        <KeyValueCard
+          title="This run"
+          lines={[
+            { label: 'Steps counted', value: formatPoints(run.steps ?? 0) },
+            { label: 'Steps today', value: `${formatPoints(reward.stepsToday)} / ${formatPoints(reward.questGoal)}` },
+            { label: 'Stars for runs', value: 'Coming soon' },
+          ]}
+        />
+      ) : (
       <KeyValueCard
         title="How this was calculated"
         lines={[
@@ -96,6 +109,7 @@ export default function RunSummaryScreen() {
         ]}
         total={{ label: 'Stars awarded', value: `${formatStars(reward.stars)} ★` }}
       />
+      )}
 
       {reward.flags.length > 0 ? (
         <View style={styles.notes}>

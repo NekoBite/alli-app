@@ -201,3 +201,37 @@ jobs:
         run: npx expo export --platform ${{ matrix.platform }} --output-dir dist-${{ matrix.platform }}
         env:
           EXPO_NO_TELEMETRY: '1'
+
+  web:
+    # The two web builds the live ALLI Run site serves (NekoBite/ALLIAPP-Current, scripts/build-web.sh):
+    # the real app on that site's API, and the demo on sample data under /demo. A web-only break (a
+    # native module with no web version, a .web.ts file that no longer matches) shows up here.
+    name: Bundle (web)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Export the live site build
+        run: npx expo export --platform web --output-dir dist-web
+        env:
+          EXPO_NO_TELEMETRY: '1'
+          EXPO_PUBLIC_DATA_SOURCE: allirun
+
+      - name: Export the demo build
+        run: npx expo export --platform web --output-dir dist-demo
+        env:
+          EXPO_NO_TELEMETRY: '1'
+          EXPO_PUBLIC_DATA_SOURCE: mock
+          EXPO_PUBLIC_DEMO: 'on'
+          EXPO_BASE_URL: /demo
+
+      - name: The demo build loads from /demo
+        run: grep -q 'src="/demo/_expo/' dist-demo/index.html

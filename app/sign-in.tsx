@@ -22,10 +22,11 @@ import {
   Text,
   toast,
 } from '@/components';
-import { isMock } from '@/config/env';
+import { isAllirun, isMock } from '@/config/env';
 import { useOAuth } from '@/features/auth/oauth';
 import { useAuthStore } from '@/features/auth/store';
 import { authApi, type OAuthCode } from '@/services/api';
+import { googleSignInUrl, publicInfo } from '@/services/api/allirun';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 
 /** Seconds before "Resend" comes back. The server rate-limits too; this only keeps the UI honest. */
@@ -145,6 +146,9 @@ function EnterEmail() {
           />
         </View>
 
+        {isAllirun ? (
+          <LiveProviders busy={busy} referralCode={referralCode} />
+        ) : (
         <View style={styles.providers}>
           <Divider label="or" />
           {([[google, 'google'], [facebook, 'facebook'], [x, 'x']] as const).map(([provider, brand]) => (
@@ -162,8 +166,38 @@ function EnterEmail() {
             device keychain.
           </Text>
         </View>
+        )}
       </Screen>
     </KeyboardAvoidingView>
+  );
+}
+
+/**
+ * The live ALLI Run site: Google only, and as a full-page redirect through that server, which holds
+ * the client secret and sets the session cookie on the way back.
+ */
+function LiveProviders({ busy, referralCode }: { busy: boolean; referralCode?: string }) {
+  const [google, setGoogle] = useState<boolean | null>(null);
+  useEffect(() => {
+    publicInfo()
+      .then((info) => setGoogle(info.googleEnabled))
+      .catch(() => setGoogle(false));
+  }, []);
+  if (google === false) return null;
+  return (
+    <View style={styles.providers}>
+      <Divider label="or" />
+      <Button
+        label="Continue with Google"
+        variant="outline"
+        disabled={busy || google === null}
+        onPress={() => {
+          const w = globalThis as unknown as { location?: { assign: (url: string) => void } };
+          w.location?.assign(googleSignInUrl(referralCode));
+        }}
+        icon={<BrandMark brand="google" size={22} />}
+      />
+    </View>
   );
 }
 

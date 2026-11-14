@@ -13,6 +13,7 @@ import {
   Screen,
   ScreenHeader,
   Text,
+  comingSoon,
 } from '@/components';
 import { CATEGORY_LABELS, PRODUCTS, stockOf } from '@/features/market/catalog';
 import { useMarketStore } from '@/features/market/store';
@@ -25,7 +26,7 @@ import { useYouGet } from '@/features/referrals/ui';
 type Filter = 'all' | ProductCategory;
 
 /** 4.1 Marketplace — physical goods paid in ALLI or USDT. */
-export default function MarketScreen() {
+function MarketScreen() {
   useTheme();
   const youGetMarket = useYouGet('market');
   const router = useRouter();
@@ -173,3 +174,9 @@ const styles = themed(() => ({
   soldOut: { opacity: 0.45 },
   pressed: { opacity: 0.8 },
 }));
+
+export default comingSoon(MarketScreen, {
+  title: 'Marketplace',
+  blurb: 'Physical goods paid for in ALLI or USDT, delivered to your door.',
+  tab: true,
+});

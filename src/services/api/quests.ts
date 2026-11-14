@@ -1,4 +1,4 @@
-import { isMock } from '@/config/env';
+import { usePreviewData } from '@/config/env';
 import type { QuestSnapshot } from '@/features/quests/types';
 import { delay, request } from './client';
 import { mockQuests } from './mockQuests';
@@ -21,4 +21,4 @@ const mock: QuestApi = {
   getWeekly: () => delay(mockQuests.snapshot(Date.now()), 300),
 };
 
-export const questApi: QuestApi = isMock ? mock : live;
+export const questApi: QuestApi = usePreviewData ? mock : live;

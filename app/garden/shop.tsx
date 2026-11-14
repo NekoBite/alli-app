@@ -11,6 +11,7 @@ import {
   Segmented,
   Text,
   toast,
+  comingSoon,
 } from '@/components';
 import { PREMIUM_SEEDS, STANDARD_SEEDS } from '@/features/garden/catalog';
 import { useGardenStore } from '@/features/garden/store';
@@ -22,7 +23,7 @@ import { formatStars, formatToken } from '@/utils/format';
 type Catalogue = 'standard' | 'premium';
 
 /** 3.2 Seed shop — ALLI seeds (the low-carbon farm) and Premium seeds bought with BSC USDT. */
-export default function SeedShopScreen() {
+function SeedShopScreen() {
   useTheme();
   const router = useRouter();
   const plant = useGardenStore((state) => state.plant);
@@ -180,3 +181,8 @@ const styles = themed(() => ({
   price: { marginTop: 6 },
   balance: { flexDirection: 'row', justifyContent: 'space-between' },
 }));
+
+export default comingSoon(SeedShopScreen, {
+  title: 'Garden',
+  blurb: 'Grow a tree, keep its water, sun and soil above the line, and collect the stars it leaves on its branches every night.',
+});

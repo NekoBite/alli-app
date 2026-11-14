@@ -36,3 +36,5 @@ export { Steps, type StepItem } from './Steps';
 export { Text } from './Text';
 export { ToastHost, toast } from './Toast';
 export { Toggle } from './Toggle';
+export { comingSoon, SoonCover } from './ComingSoon';
+export { DemoRibbon } from './DemoRibbon';

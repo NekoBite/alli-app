@@ -7,7 +7,7 @@ import {
   type ViewToken,
 } from 'react-native';
 
-import { Button, Card, InviteBanner, Pill, Screen, ScreenHeader, Text } from '@/components';
+import { Button, Card, InviteBanner, Pill, Screen, ScreenHeader, Text, comingSoon } from '@/components';
 import { useGardenStore } from '@/features/garden/store';
 import { useQuestStore } from '@/features/quests/store';
 import { WeeklyQuestStrip } from '@/features/quests/ui';
@@ -29,7 +29,7 @@ function rank(view: PlotView): number {
   return 4;
 }
 
-export default function GardenScreen() {
+function GardenScreen() {
   useTheme();
   const youGetGarden = useYouGet('garden');
   const router = useRouter();
@@ -184,3 +184,9 @@ const styles = themed(() => ({
   plantPage: { paddingHorizontal: spacing.gutter, paddingTop: spacing.xl },
   plantCard: { gap: spacing.md },
 }));
+
+export default comingSoon(GardenScreen, {
+  title: 'Garden',
+  blurb: 'Grow a tree, keep its water, sun and soil above the line, and collect the stars it leaves on its branches every night.',
+  tab: true,
+});

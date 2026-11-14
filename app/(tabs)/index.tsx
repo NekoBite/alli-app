@@ -15,7 +15,9 @@ import {
   Screen,
   ScreenHeader,
   Text,
+  SoonCover,
 } from '@/components';
+import { isAllirun } from '@/config/env';
 import { useAuthStore } from '@/features/auth/store';
 import { useGardenStore } from '@/features/garden/store';
 import { initialsFor } from '@/features/profile/menu';
@@ -90,9 +92,11 @@ export default function TodayScreen() {
         <InviteBanner
           title="Invite & earn"
           subtitle={
-            hub
-              ? `4 referral programs · ${formatMoney(hub.totalEarnedUsdt)} USDT earned`
-              : '4 referral programs · one link per feature'
+            isAllirun
+              ? `Your Run team · ${formatMoney(hub?.totalEarnedUsdt ?? 0)} USDT earned`
+              : hub
+                ? `4 referral programs · ${formatMoney(hub.totalEarnedUsdt)} USDT earned`
+                : '4 referral programs · one link per feature'
           }
           href="/referrals"
         />
@@ -145,6 +149,7 @@ export default function TodayScreen() {
           <WeekStrip days={weekGoals(run.history)} />
         </Card>
 
+        <SoonCover>
         <Card style={styles.tight}>
           <ListRow
             icon="garden"
@@ -159,8 +164,10 @@ export default function TodayScreen() {
             onPress={() => router.push('/(tabs)/garden')}
           />
         </Card>
+        </SoonCover>
 
         {snapshot ? (
+          <SoonCover>
           <Card onPress={() => router.push('/quests/weekly')} style={styles.weekly} accessibilityLabel="Weekly community quest">
             <View style={styles.rowBetween}>
               <Text variant="captionStrong" color={colors.textDim}>
@@ -177,8 +184,10 @@ export default function TodayScreen() {
               {Math.round(progressFraction(snapshot.current) * 100)}%
             </Text>
           </Card>
+          </SoonCover>
         ) : null}
 
+        <SoonCover>
         <Card style={styles.tight}>
           <ListRow
             icon="wallet"
@@ -189,6 +198,7 @@ export default function TodayScreen() {
             onPress={() => router.push('/(tabs)/wallet')}
           />
         </Card>
+        </SoonCover>
       </View>
     </Screen>
   );
