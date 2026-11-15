@@ -20,6 +20,7 @@ import {
   Text,
   toast,
   SoonCover,
+  Icon,
 } from '@/components';
 import { isAllirun } from '@/config/env';
 import { useYouGet } from '@/features/referrals/ui';
@@ -28,6 +29,7 @@ import { questProgress, REWARD_RULES, starsToAlli } from '@/features/run/rewards
 import { SHOE_ORDER, SHOE_PRICE_USDT, SHOES, shoeFor, type ShoeTier } from '@/features/run/shoes';
 import { useRunStore } from '@/features/run/store';
 import { RunList } from '@/features/run/ui/RunList';
+import { runApi } from '@/services/api';
 import { colors, palette, radius, spacing, themed, useTheme } from '@/theme';
 import { formatPoints, formatStars, formatToken } from '@/utils/format';
 
@@ -107,6 +109,14 @@ export default function RunScreen() {
               { icon: 'fire', tint: palette.red, value: String(profile.streakDays), label: 'day streak' },
             ]}
           />
+          {runApi.getCycleHistory ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/run/cycles')} style={styles.historyLink} hitSlop={6}>
+              <Text variant="captionStrong" color={colors.accent}>
+                Run cycle history
+              </Text>
+              <Icon name="chevronRight" size={14} color={colors.accent} />
+            </Pressable>
+          ) : null}
           {entitlementError ? (
             <Text variant="caption" color={colors.textFaint}>
               Run credits could not be read. The server decides whether a run is recorded.
@@ -253,4 +263,5 @@ const styles = themed(() => ({
   },
   shoeCurrent: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   shoeLocked: { opacity: 0.5 },
+  historyLink: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
 }));

@@ -107,6 +107,7 @@ export default function RootLayout() {
           <Stack.Screen name="run/stars" />
           <Stack.Screen name="run/report" />
           <Stack.Screen name="run/history" />
+          <Stack.Screen name="run/cycles" />
           <Stack.Screen name="garden/shop" />
           <Stack.Screen name="garden/plot/[id]" />
           <Stack.Screen name="garden/minigame/[game]" options={{ presentation: 'fullScreenModal' }} />

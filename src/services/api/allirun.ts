@@ -283,7 +283,7 @@ function stepsOn(day: string, runs: RunSummary[]): number {
   return runs.filter((r) => dayKey(new Date(r.startedAt)) === day).reduce((sum, r) => sum + (r.steps ?? 0), 0);
 }
 
-type LiveRunCycleEntry = { kind: string; amount: number; createdAt: string };
+type LiveRunCycleEntry = { id?: number | string; kind: string; amount: number; balanceAfter?: number; note?: string | null; createdAt: string; test?: boolean };
 
 async function entitlement(me?: LiveMe): Promise<RunEntitlement> {
   const [m, entries] = await Promise.all([
@@ -322,6 +322,19 @@ export const allirunRun: RunApi = {
   },
 
   getEntitlement: () => entitlement(),
+
+  async getCycleHistory() {
+    const rows = await request<LiveRunCycleEntry[]>('/api/me/run-cycles');
+    return rows.map((r, i) => ({
+      id: String(r.id ?? i),
+      kind: r.kind,
+      amount: Number(r.amount),
+      balanceAfter: Number(r.balanceAfter ?? 0),
+      note: r.note ?? null,
+      createdAt: r.createdAt,
+      test: !!r.test,
+    }));
+  },
 
   getHistory: () => localRuns(),
 
