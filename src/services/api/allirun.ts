@@ -205,6 +205,20 @@ function toAccount(me: LiveMe): Account {
 type LiveWithdrawal = Omit<Withdrawal, 'id'> & { id: number | string };
 const toWithdrawal = (w: LiveWithdrawal): Withdrawal => ({ ...w, id: String(w.id), amount: String(w.amount), fee: String(w.fee), netAmount: String(w.netAmount) });
 
+/**
+ * One member of the team, as GET /api/me/downline sends it. `key` only means something inside one
+ * answer; `parent` is the key of the member they joined under, or null when they joined under you.
+ * (Servers before the genealogy tree sent neither: everyone is then drawn under you.)
+ */
+type LiveDownlineMember = {
+  key?: string;
+  parent?: string | null;
+  username: string | null;
+  generation: number;
+  joinedAt: string;
+  active: boolean;
+};
+
 type LiveTransaction = {
   id: number | string;
   amount: string;
@@ -243,13 +257,14 @@ export const allirunAccount: AccountApi = {
   async downline() {
     const [me, d] = await Promise.all([
       getMe(),
-      request<{ generations: number; members: { username: string | null; generation: number; joinedAt: string; active: boolean }[] }>('/api/me/downline'),
+      request<{ generations: number; members: LiveDownlineMember[] }>('/api/me/downline'),
     ]);
     return { ...d, earning: me.membership.active || !me.commissionNeedsMembership };
   },
 };
 
 // ---------------------------------------------------------------- runs
+
 
 /**
  * Runs recorded in this browser. The live back end only books the run cycle a run uses: what a run
@@ -425,11 +440,10 @@ export const allirunReferrals: ReferralApi = {
       program,
       total: team.members.length,
       members: team.members.map((m, i) => ({
-        id: `m${i + 1}`,
+        id: m.key ?? `m${i + 1}`,
         handle: m.username ?? 'New member',
         generation: m.generation,
-        // The live API lists each generation, not who sits under whom.
-        sponsorId: null,
+        sponsorId: m.parent ?? null,
         tier: DEFAULT_SHOE_TIER,
         qualified: m.active,
         note: `joined ${new Date(m.joinedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,

@@ -104,14 +104,22 @@ const MOCK_DETAIL: Record<ReferralProgramId, ProgramDetail> = {
   },
 };
 
+/** Sample team for the demo, by username, as members see their own team. */
 const RUN_DOWNLINE: DownlineMember[] = [
-  { id: 'm1', handle: 'je******@gmail.com', generation: 1, sponsorId: null, tier: 'silver', qualified: true, note: 'upgraded Sep 2' },
-  { id: 'm2', handle: 'pa******@hotmail.com', generation: 2, sponsorId: 'm1', tier: 'leather', qualified: false, note: 'not qualified · rolls up' },
-  { id: 'm3', handle: 'ki******@gmail.com', generation: 3, sponsorId: 'm2', tier: 'silver', qualified: true, note: 'upgraded Sep 12' },
-  { id: 'm4', handle: 'su******@gmail.com', generation: 1, sponsorId: null, tier: 'gold', qualified: true, note: '5/5 directs' },
-  { id: 'm5', handle: 'ar******@gmail.com', generation: 2, sponsorId: 'm4', tier: 'silver', qualified: true, note: 'upgraded Aug 28' },
-  { id: 'm6', handle: 'to******@gmail.com', generation: 3, sponsorId: 'm5', tier: 'silver', qualified: true, note: 'upgraded Sep 20' },
-  { id: 'm7', handle: 'mi******@gmail.com', generation: 4, sponsorId: 'm6', tier: 'leather', qualified: false, note: 'joined Sep 24' },
+  { id: 'm1', handle: 'somchai_runs', generation: 1, sponsorId: null, tier: 'silver', qualified: true, note: 'joined Aug 2' },
+  { id: 'm2', handle: 'mali_fit', generation: 1, sponsorId: null, tier: 'gold', qualified: true, note: 'joined Aug 9' },
+  { id: 'm3', handle: 'nok_walks', generation: 2, sponsorId: 'm1', tier: 'silver', qualified: true, note: 'joined Aug 21' },
+  { id: 'm4', handle: 'pim_pace', generation: 2, sponsorId: 'm1', tier: 'leather', qualified: false, note: 'joined Aug 30' },
+  { id: 'm5', handle: 'arthit99', generation: 2, sponsorId: 'm2', tier: 'silver', qualified: true, note: 'joined Aug 28' },
+  { id: 'm6', handle: 'ploy_steps', generation: 2, sponsorId: 'm2', tier: 'silver', qualified: true, note: 'joined Sep 3' },
+  { id: 'm7', handle: 'kittiya', generation: 3, sponsorId: 'm3', tier: 'silver', qualified: true, note: 'joined Sep 12' },
+  { id: 'm8', handle: 'tong_run', generation: 3, sponsorId: 'm3', tier: 'leather', qualified: true, note: 'joined Sep 14' },
+  { id: 'm9', handle: 'fah_fitness', generation: 3, sponsorId: 'm5', tier: 'silver', qualified: true, note: 'joined Sep 20' },
+  { id: 'm10', handle: 'beam_b', generation: 3, sponsorId: 'm5', tier: 'leather', qualified: false, note: 'joined Sep 22' },
+  { id: 'm11', handle: 'joe_jogs', generation: 3, sponsorId: 'm6', tier: 'silver', qualified: true, note: 'joined Sep 25' },
+  { id: 'm12', handle: 'mint_moves', generation: 4, sponsorId: 'm7', tier: 'leather', qualified: true, note: 'joined Oct 2' },
+  { id: 'm13', handle: 'oat_outdoor', generation: 4, sponsorId: 'm9', tier: 'leather', qualified: true, note: 'joined Oct 8' },
+  { id: 'm14', handle: 'gift_g', generation: 4, sponsorId: 'm9', tier: 'leather', qualified: false, note: 'joined Oct 11' },
 ];
 
 const mock: ReferralApi = {
@@ -129,7 +137,7 @@ const mock: ReferralApi = {
   getDownline: (program) =>
     delay<Downline>({
       program,
-      total: MOCK_DETAIL[program].teamSize,
+      total: program === 'run' ? RUN_DOWNLINE.length : MOCK_DETAIL[program].teamSize,
       members: program === 'run' ? RUN_DOWNLINE : RUN_DOWNLINE.slice(0, program === 'card' ? 0 : 4),
     }),
   getRates: () => delay<ReferralRates>(defaultRates(), 100),

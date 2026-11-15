@@ -69,6 +69,8 @@ const styles = themed(() => ({
   error: { borderColor: colors.danger },
   input: {
     flex: 1,
+    // The field draws its own green focus state; the browser's focus ring would sit inside it.
+    outlineWidth: 0,
     color: colors.text,
     fontFamily: fonts.semiBold,
     fontSize: 16,

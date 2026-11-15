@@ -89,9 +89,9 @@ function EnterEmail() {
           <Text variant="subtitle" color={colors.textDim} center>
             Walk 6,000 steps a day, grow a tree, and earn ALLI on BNB Smart Chain.
           </Text>
-          <Pill kind="status" color={colors.ok} label="Free wallet + Leather NFT shoe on sign-up" style={styles.centered} />
+          <Pill kind="status" color={colors.ok} label={isAllirun ? 'Free BNB Smart Chain wallet on sign-up' : 'Free wallet + Leather NFT shoe on sign-up'} style={styles.centered} />
           {referralCode ? (
-            <Pill kind="status" color={colors.accent} label={`Invited with ${referralCode}`} style={styles.centered} />
+            <Pill kind="status" color={colors.accent} label={/^[A-Za-z]{3}-[A-Za-z0-9]{6}$/.test(referralCode) ? `Invited with ${referralCode}` : `Invited by @${referralCode}`} style={styles.centered} />
           ) : null}
         </View>
 

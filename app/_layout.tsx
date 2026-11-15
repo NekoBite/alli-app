@@ -36,6 +36,7 @@ export default function RootLayout() {
   const status = useAuthStore((state) => state.status);
   const isNewAccount = useAuthStore((state) => state.isNewAccount);
   const needsPassword = useAuthStore((state) => state.needsPassword);
+  const needsUsername = useAuthStore((state) => state.needsUsername);
   const restore = useAuthStore((state) => state.restore);
   const settingsReady = useSettingsStore((state) => state.ready);
   const themePreference = useSettingsStore((state) => state.themePreference);
@@ -93,6 +94,10 @@ export default function RootLayout() {
         <Stack.Protected guard={signedIn && !isNewAccount && needsPassword}>
           {/* After a code sign-in for an account with no password: choose one (or "Later"). */}
           <Stack.Screen name="account/set-password" options={{ gestureEnabled: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && !isNewAccount && !needsPassword && needsUsername}>
+          {/* Then the username: it is the member's invite link and QR code. */}
+          <Stack.Screen name="onboarding/username" options={{ gestureEnabled: false }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />

@@ -227,6 +227,17 @@ What the `allirun` source does (`src/services/api/allirun.ts`):
   one run cycle** (`POST /api/me/runs`, the run id as the idempotency key), before recording begins,
   as the live back end defines it. What the run measured stays in that browser, per account: the
   live back end has nowhere to store it yet, and pays no stars for runs.
+- **Inviting:** every member chooses a username after sign-up (`app/onboarding/username.tsx`): it is
+  their invite link (`/r/<username>`) and QR code. The share screen (`app/referrals/share.tsx`) has
+  the QR, copy, the phone's share sheet, LINE, WhatsApp, Telegram, Facebook, Messenger (phones), X,
+  SMS and email, and **Save QR image** (a PNG card with the QR, username and link; on a phone it goes
+  to the share sheet). Links never expire. Whoever signs up through one joins directly under that
+  member; the sign-in page says "Invited by @username".
+- **Team tree:** the Downline screen opens on a genealogy chart (`src/features/referrals/ui/GenealogyTree.tsx`,
+  layout in `genealogy.ts`, tested): you on top, each member under the one they joined under, by
+  username. Search finds a member and opens their branch; Reset goes back. It opens folded to fit the
+  screen (a "+N" under a member opens their branch) and zooms. ALLI is not binary: a member can have
+  any number of people directly under them.
 - **Coming soon:** Garden, Market, the weekly quest, the ALLI token wallet, stars exchange, NFT
   shoes, the card and the Garden/Market/Card referral programs. Their designed screens draw from
   sample data behind a blurred, untouchable "Coming soon" cover (`src/components/ComingSoon.tsx`),

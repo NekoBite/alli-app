@@ -26,7 +26,8 @@ export const useReferralStore = create<ReferralState>((set) => ({
   rates: defaultRates(),
   details: {},
   downlines: {},
-  treeView: 'list',
+  // The genealogy tree opens first; the list stays one tap away.
+  treeView: 'chart',
   loading: false,
 
   async loadRates() {
