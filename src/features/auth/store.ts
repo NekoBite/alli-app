@@ -31,6 +31,11 @@ type AuthState = {
    * the choose-a-password screen until one is set (or the member skips it for now).
    */
   needsPassword: boolean;
+  /**
+   * The member has no username, so no invite link. The root layout shows the choose-a-username
+   * screen after the wallet and password steps until one is set.
+   */
+  needsUsername: boolean;
   busy: boolean;
   error?: string;
 
@@ -46,6 +51,8 @@ type AuthState = {
   loginWithPassword: (email: string, password: string) => Promise<void>;
   /** The password is set, or the member chose "later". */
   passwordDone: () => void;
+  /** The username is set: it is now the member's invite link. */
+  usernameDone: (username: string) => void;
   /** Refreshes the signed-in user (username, password state). */
   refreshUser: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -62,6 +69,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   busy: false,
   isNewAccount: false,
   needsPassword: false,
+  needsUsername: false,
 
   async restore() {
     if (isAllirun) {
@@ -153,6 +161,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ needsPassword: false, user: get().user ? { ...get().user!, hasPassword: true } : undefined });
   },
 
+  usernameDone(username) {
+    const user = get().user;
+    set({ needsUsername: false, user: user ? { ...user, username, displayName: user.displayName ?? username } : undefined });
+  },
+
   async refreshUser() {
     try {
       set({ user: await authApi.me() });
@@ -174,6 +187,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       error: undefined,
       isNewAccount: false,
       needsPassword: false,
+      needsUsername: false,
     });
   },
 
@@ -211,6 +225,7 @@ async function restoreCookieSession(set: (partial: Partial<AuthState>) => void):
       user: await authApi.me(),
       isNewAccount: !me.onboarded,
       needsPassword: false,
+      needsUsername: !me.username,
       error: undefined,
     });
   } catch (error) {
@@ -233,6 +248,8 @@ async function signedIn(session: AuthSession, set: (partial: Partial<AuthState>)
     pendingEmail: undefined,
     isNewAccount: session.isNew === true,
     needsPassword: session.needsPassword === true,
+    // Only the live ALLI Run site makes the username the invite link today; elsewhere it stays optional.
+    needsUsername: isAllirun && session.needsUsername === true,
   });
 }
 

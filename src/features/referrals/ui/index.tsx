@@ -89,3 +89,5 @@ const styles = StyleSheet.create({
   disclaimer: { marginTop: 14 },
   small: { fontSize: 12 },
 });
+
+export { GenealogyTree } from './GenealogyTree';

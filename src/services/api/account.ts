@@ -72,7 +72,15 @@ export type RunDownline = {
   generations: number;
   /** False when the member's membership has lapsed: their share stays with the platform. */
   earning: boolean;
-  members: { username: string | null; generation: number; joinedAt: string; active: boolean }[];
+  members: {
+    /** Only meaningful inside one answer; `parent` is the key of the member they joined under, null for under you. */
+    key?: string;
+    parent?: string | null;
+    username: string | null;
+    generation: number;
+    joinedAt: string;
+    active: boolean;
+  }[];
 };
 
 export interface AccountApi {

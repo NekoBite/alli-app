@@ -62,7 +62,13 @@ beforeEach(() => {
       { id: 4, amount: '5.000000000000000000', kind: 'commission', created_at: '2026-11-10T00:00:00.000Z', generation: 1, from_username: 'mali', tx_hash: null },
       { id: 3, amount: '20', kind: 'deposit', created_at: '2026-11-09T00:00:00.000Z', generation: null, from_username: null, tx_hash: '0xabc' },
     ],
-    'GET /api/me/downline': { generations: 4, members: [{ username: 'mali', generation: 1, joinedAt: '2026-11-05T00:00:00.000Z', active: true }] },
+    'GET /api/me/downline': {
+      generations: 4,
+      members: [
+        { key: 'm1', parent: null, username: 'mali', generation: 1, joinedAt: '2026-11-05T00:00:00.000Z', active: true },
+        { key: 'm2', parent: 'm1', username: null, generation: 2, joinedAt: '2026-11-06T00:00:00.000Z', active: false },
+      ],
+    },
   };
   global.fetch = jest.fn(async (full: string, init: RequestInit = {}) => {
     // The web build calls its own origin; under test the client puts the default host in front.
@@ -137,8 +143,16 @@ describe('live ALLI Run adapter', () => {
   it('shows the ALLI RUN team and earnings, and every other program as coming soon', async () => {
     const hub = await allirunReferrals.getHub();
     expect(hub.totalEarnedUsdt).toBe(5);
-    expect(hub.programs.find((p) => p.program === 'run')).toMatchObject({ status: 'earning', teamSize: 1, code: 'runner' });
+    expect(hub.programs.find((p) => p.program === 'run')).toMatchObject({ status: 'earning', teamSize: 2, code: 'runner' });
     expect(hub.programs.filter((p) => p.status === 'comingSoon').map((p) => p.program)).toEqual(['garden', 'market', 'card']);
+  });
+
+  it('draws the team by username, each member under the one they joined under', async () => {
+    const team = await allirunReferrals.getDownline('run');
+    expect(team.members).toEqual([
+      expect.objectContaining({ id: 'm1', handle: 'mali', sponsorId: null, generation: 1, qualified: true }),
+      expect.objectContaining({ id: 'm2', handle: 'New member', sponsorId: 'm1', generation: 2, qualified: false }),
+    ]);
   });
 
   it('sends Google sign-in through the live server, with a valid invite only', () => {
