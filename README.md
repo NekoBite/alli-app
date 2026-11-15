@@ -233,6 +233,9 @@ What the `allirun` source does (`src/services/api/allirun.ts`):
   SMS and email, and **Save QR image** (a PNG card with the QR, username and link; on a phone it goes
   to the share sheet). Links never expire. Whoever signs up through one joins directly under that
   member; the sign-in page says "Invited by @username".
+- **Run cycle history** (`app/run/cycles.tsx`, from the Run tab's Run balance card): free cycles, runs
+  started, and cycles the ALLI Run team added or removed in the back office, with the note they wrote
+  for the member (`GET /api/me/run-cycles`; labels in `src/features/run/cycleHistory.ts`, tested).
 - **Team tree:** the Downline screen opens on a genealogy chart (`src/features/referrals/ui/GenealogyTree.tsx`,
   layout in `genealogy.ts`, tested): you on top, each member under the one they joined under, by
   username. Search finds a member and opens their branch; Reset goes back. It opens folded to fit the

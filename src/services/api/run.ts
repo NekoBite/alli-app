@@ -4,6 +4,7 @@ import { RUN_CREDIT_RULES, extraRunsCost, type PayCurrency } from '@/features/ru
 import { calculateReward, starsToAlli } from '@/features/run/rewards';
 import { DEFAULT_SHOE_TIER, type ShoeTier } from '@/features/run/shoes';
 import { creditStepSamples } from '@/features/run/steps';
+import type { RunCycleEntry } from '@/features/run/cycleHistory';
 import type { RunEntitlement, RunSession, RunSummary } from '@/features/run/types';
 import { dayKey } from '@/utils/time';
 import { delay, request } from './client';
@@ -52,6 +53,11 @@ export interface RunApi {
    * (the live ALLI Run site). Absent elsewhere: there the cycle is spent by `submitRun`.
    */
   startRun?(runId: string): Promise<{ runsLeft: number }>;
+  /**
+   * Every change to the run cycles that was not a purchase: free cycles, runs started, and cycles
+   * the team added or removed (with their note to the member). Absent where the back end has none.
+   */
+  getCycleHistory?(): Promise<RunCycleEntry[]>;
   /**
    * Burns stars and sends the matching ALLI on-chain.
    *
@@ -167,6 +173,12 @@ function readEntitlement(): RunEntitlement {
 }
 
 const mock: RunApi = {
+  getCycleHistory: () =>
+    delay<RunCycleEntry[]>([
+      { id: '3', kind: 'admin_adjustment', amount: 5, balanceAfter: 68, note: 'Launch week bonus from the ALLI Run team', createdAt: new Date(Date.now() - 2 * DAY_MS).toISOString() },
+      { id: '2', kind: 'run', amount: -1, balanceAfter: 63, note: null, createdAt: new Date(Date.now() - 3 * DAY_MS).toISOString() },
+      { id: '1', kind: 'signup', amount: 1, balanceAfter: 1, note: null, createdAt: new Date(Date.now() - 40 * DAY_MS).toISOString() },
+    ]),
   getProfile: () => delay({ ...mockProfile, starsBalance: mockStars.balance() }),
   getEntitlement: () => delay(readEntitlement()),
   getHistory: () => delay([...mockHistory]),
