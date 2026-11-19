@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { type ComponentType, type ReactNode } from 'react';
+import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { isAllirun } from '@/config/env';
@@ -17,18 +17,30 @@ import { Text } from './Text';
  * changed. Outside the live site (the native app, the demo) the cover is not there at all.
  */
 
+const InPreview = createContext(false);
+
+/**
+ * True inside a "Coming soon" preview. Anything expensive that nobody can see clearly behind the blur
+ * skips its work there: the garden scene on the web, for one, would otherwise download CanvasKit (8 MB).
+ */
+export function useInPreview() {
+  return useContext(InPreview);
+}
+
 /** Blurred and inert. Hidden from screen readers too: the cover says what it is. */
 function Preview({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View
-      pointerEvents="none"
-      aria-hidden
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
-      style={[styles.preview, style]}
-    >
-      {children}
-    </View>
+    <InPreview.Provider value>
+      <View
+        pointerEvents="none"
+        aria-hidden
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        style={[styles.preview, style]}
+      >
+        {children}
+      </View>
+    </InPreview.Provider>
   );
 }
 

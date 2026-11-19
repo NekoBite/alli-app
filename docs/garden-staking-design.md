@@ -435,9 +435,14 @@ read.
   - Rive is not Unity or a WebView, but it would replace the procedural Skia tree.
   - Minigames can stay in Skia.
 - **The spike:**
-  1. First, prove the **existing Skia tree** renders on the web build (CanvasKit). That gives the live
-     site a real tree under Direction 2, whatever is decided later.
-  2. Then try a Rive tree once an artist's first file exists, before committing to Rive.
+  1. **Done, 19 Nov:** the **existing Skia tree** renders on the web build (CanvasKit). It draws,
+     animates, swipes and takes taps on the web, falls back cleanly, and loads nothing behind the
+     "Coming soon" cover.
+     - The catch is size: CanvasKit is 8.1 MB, and **18 s** to first tree on a slow 4G connection as
+       served today.
+     - Rive's web runtime is about 9× smaller.
+     - Details: ALLIAPP-Current `docs/garden-design.md`, "Web tree spike: results".
+  2. Next: try a Rive tree once an artist's first file exists, before committing to Rive.
 - **Commission, don't buy.** The client then owns the IP outright, which also settles the blockchain
   licensing question. Brief the artist with:
   - 2 trees × 6 stages
