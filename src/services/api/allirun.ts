@@ -4,13 +4,15 @@
  *
  * Same origin, so every call carries that site's httpOnly session cookie and there is no token for
  * the app to hold (`client.ts`). Only what the live back end actually does is wired here: sign-in,
- * the account and its USDT balance, memberships and extra run cycles, withdrawals, starting a run
- * (which uses one run cycle) and the ALLI RUN team. Everything it does not do yet (earning stars,
- * the Garden, the Market, quests, the ALLI wallet, NFT shoes, the card) stays behind a
+ * the account and its USDT balance, memberships and extra run cycles, withdrawals, runs that pay
+ * stars per 200 steps (one run cycle per star reward, leftover steps saved for the next run), the
+ * star → ALLI swap held in ALLI Run, and the ALLI RUN team. Everything it does not do yet (the
+ * Garden, the Market, the on-chain ALLI wallet, buying NFT shoes, the card) stays behind a
  * "Coming soon" cover in the screens and is refused here rather than faked.
  */
 import { calculateReward } from '@/features/run/rewards';
-import { DEFAULT_SHOE_TIER } from '@/features/run/shoes';
+import { DEFAULT_SHOE_TIER, type ShoeTier } from '@/features/run/shoes';
+import type { StepRewardResult } from '@/features/run/stepRewards';
 import { creditStepSamples } from '@/features/run/steps';
 import type { RunEntitlement, RunSummary } from '@/features/run/types';
 import type { CommissionLevel, ReferralRates } from '@/features/referrals/rules';
@@ -53,7 +55,62 @@ type LiveMe = {
   membershipDays: number;
   extraRuns: { price: string; onSale: boolean; maxPerMonth: number; boughtThisMonth: number };
   withdrawals: { enabled: boolean; min: string; fee: string; dailyLimit: string };
+  /** ALLI from swapping stars, held in ALLI Run. */
+  alliBalance?: string;
+  /** Step rewards for the member's shoe tier. Absent on a back end from before step rewards. */
+  rewards?: {
+    tier: string;
+    tierName: string;
+    active: boolean;
+    stepsPerReward: number;
+    starsPerReward: number;
+    dailyStarLimit: number;
+    runsPerRenewal: number;
+    stepCarry: number;
+  };
+  starsToday?: number;
+  activeRun?: { runId: number; steps: number; stepsCredited: number; startedAt: string } | null;
+  swap?: { enabled: boolean; starValue: string; alliPriceUsdt: string; alliPerStar: string; minStars: number };
 };
+
+/** POST /api/me/runs and /checkpoint: the run's live state. */
+type LiveRunState = {
+  runId: number;
+  stepsPerReward: number;
+  starsPerReward: number;
+  carryStart: number;
+  runCycles: number;
+  dailyStarsLeft: number | null;
+  limitReached: boolean;
+  finished?: boolean;
+};
+
+/** POST /api/me/runs/:id/finish: what the run paid. */
+type LiveRunResult = {
+  runId: number;
+  steps: number;
+  stepsCredited: number;
+  carryStart: number;
+  rewards: number;
+  stars: number;
+  carry: number;
+  stepsPerReward: number;
+  runCycles: number;
+  totalStars: number;
+  endReason: string;
+};
+
+const toResult = (r: LiveRunResult): StepRewardResult => ({
+  stepsCredited: r.stepsCredited,
+  carryStart: r.carryStart,
+  rewards: r.rewards,
+  stars: r.stars,
+  carry: r.carry,
+  stepsPerReward: r.stepsPerReward,
+  runCycles: r.runCycles,
+  totalStars: r.totalStars,
+  endReason: r.endReason,
+});
 
 const getMe = () => request<LiveMe>('/api/me');
 
@@ -295,7 +352,10 @@ async function entitlement(me?: LiveMe): Promise<RunEntitlement> {
   const until = m.membership.expiresAt ? Date.parse(m.membership.expiresAt) : undefined;
   return {
     runsLeft: m.runCycles,
-    runsThisMonth: entries.filter((e) => e.kind === 'run' && Date.parse(e.createdAt) >= monthStart).length,
+    // Run cycles used this month: one per reward (and, before step rewards, one per run started).
+    runsThisMonth: entries
+      .filter((e) => (e.kind === 'run' || e.kind === 'reward') && Date.parse(e.createdAt) >= monthStart)
+      .reduce((n, e) => n + Math.abs(Number(e.amount)), 0),
     extraRunsBoughtThisMonth: m.extraRuns.boughtThisMonth,
     membership: {
       status: m.membership.active ? 'active' : until ? 'expired' : 'none',
@@ -307,17 +367,23 @@ async function entitlement(me?: LiveMe): Promise<RunEntitlement> {
   };
 }
 
+const SHOE_TIERS: readonly ShoeTier[] = ['leather', 'silver', 'gold'];
+const tierOf = (me: LiveMe): ShoeTier =>
+  SHOE_TIERS.includes(me.rewards?.tier as ShoeTier) ? (me.rewards!.tier as ShoeTier) : DEFAULT_SHOE_TIER;
+
 export const allirunRun: RunApi = {
   async getProfile(day): Promise<RunProfile> {
     const me = await getMe();
     const runs = await localRuns(me);
     return {
       starsBalance: Number(me.stars) || 0,
-      // Earning stars is not live yet: no run pays any.
-      starsEarnedToday: 0,
+      starsEarnedToday: me.starsToday ?? 0,
       stepsToday: stepsOn(day, runs),
       streakDays: 0,
-      shoeTier: DEFAULT_SHOE_TIER,
+      shoeTier: tierOf(me),
+      stepRewards: me.rewards
+        ? { stepsPerReward: me.rewards.stepsPerReward, starsPerReward: me.rewards.starsPerReward, stepCarry: me.rewards.stepCarry }
+        : undefined,
     };
   },
 
@@ -339,35 +405,89 @@ export const allirunRun: RunApi = {
   getHistory: () => localRuns(),
 
   async startRun(runId) {
-    // One run cycle per run, booked when the run starts, as the live back end defines it. The run id
-    // is the idempotency key, so a retried request can never use a second cycle.
-    const r = await request<{ runCycles: number }>('/api/me/runs', {
+    // Needs a run cycle but uses none: the server uses one per 200 steps when the run stops. The run id
+    // is the idempotency key, so a retried request opens no second run.
+    const r = await request<LiveRunState & { previous?: LiveRunResult | null }>('/api/me/runs', {
       method: 'POST',
       body: { source: 'app' },
       idempotencyKey: runId.slice(0, 64),
     });
-    return { runsLeft: r.runCycles };
+    return {
+      runsLeft: r.runCycles,
+      rules: r.stepsPerReward
+        ? {
+            serverRunId: String(r.runId),
+            stepsPerReward: r.stepsPerReward,
+            starsPerReward: r.starsPerReward,
+            carryStart: r.carryStart,
+            runCycles: r.runCycles,
+            dailyStarsLeft: r.dailyStarsLeft ?? null,
+          }
+        : undefined,
+      previous: r.previous ? toResult(r.previous) : null,
+    };
+  },
+
+  async checkpointRun(serverRunId, steps) {
+    const r = await request<LiveRunState>(`/api/me/runs/${encodeURIComponent(serverRunId)}/checkpoint`, {
+      method: 'POST',
+      body: { steps: Math.max(0, Math.floor(steps)) },
+    });
+    return { limitReached: !!r.limitReached, finished: !!r.finished };
   },
 
   async submitRun(session) {
     const me = await getMe();
     const runs = await localRuns(me);
     const steps = creditStepSamples(session.stepSamples ?? [], session.startedAt).steps;
+    // The server pays the run: one reward per 200 steps, the leftover saved for the next run.
+    const paid = session.serverRunId
+      ? toResult(
+          await request<LiveRunResult>(`/api/me/runs/${encodeURIComponent(session.serverRunId)}/finish`, {
+            method: 'POST',
+            body: { steps: Math.max(steps, Math.floor(session.steps ?? 0)) },
+          }),
+        )
+      : undefined;
     const before = stepsOn(dayKey(new Date(session.startedAt)), runs.filter((r) => r.id !== session.id));
-    const reward = calculateReward({ ...session, steps }, { stepsToday: before, starsEarnedToday: 0, shoeTier: DEFAULT_SHOE_TIER });
+    const reward = calculateReward({ ...session, steps }, { stepsToday: before, starsEarnedToday: 0, shoeTier: tierOf(me) });
+    const stars = paid?.stars ?? 0;
     const summary: RunSummary = {
       ...session,
       steps,
       stepSamples: undefined,
-      // Shown as progress only: the live back end pays no stars for runs yet.
-      reward: { ...reward, baseStars: 0, stars: 0, questPaid: false },
-      confirmed: true,
+      // The quest ring is progress only; the stars are what the server paid for the steps.
+      reward: { ...reward, baseStars: stars, stars, shoeMultiplier: 1, questPaid: stars > 0 },
+      stepReward: paid,
+      confirmed: !!paid,
     };
     await kv.set(historyKey(me), [summary, ...runs.filter((r) => r.id !== session.id)].slice(0, 200)).catch(() => undefined);
     return summary;
   },
 
+  async getStarSwap() {
+    const me = await getMe();
+    return {
+      enabled: !!me.swap?.enabled,
+      alliPerStar: Number(me.swap?.alliPerStar ?? 0),
+      starValue: Number(me.swap?.starValue ?? me.starValue ?? 0),
+      minStars: me.swap?.minStars ?? 1,
+      stars: Number(me.stars) || 0,
+      alliBalance: Number(me.alliBalance ?? 0),
+    };
+  },
+
+  async swapStars(stars, key) {
+    const r = await request<{ stars: number; alli: string; starsLeft: number; alliBalance: string }>('/api/me/stars/swap', {
+      method: 'POST',
+      body: { stars },
+      idempotencyKey: key.slice(0, 64),
+    });
+    return { stars: r.stars, alli: Number(r.alli), starsLeft: r.starsLeft, alliBalance: Number(r.alliBalance) };
+  },
+
   async exchangeStars() {
+    // On-chain payouts are not live: stars are swapped for ALLI held in ALLI Run (`swapStars`).
     throw new Error(COMING_SOON);
   },
 

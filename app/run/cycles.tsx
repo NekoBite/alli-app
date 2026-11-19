@@ -64,7 +64,7 @@ export default function RunCycleHistoryScreen() {
         </Text>
         <Text style={styles.big}>{runsLeft}</Text>
         <Text variant="caption" color={colors.textDim}>
-          Each run you start uses one.
+          Each star reward you earn on a run uses one.
         </Text>
       </Card>
 
@@ -75,7 +75,7 @@ export default function RunCycleHistoryScreen() {
       ) : null}
 
       {rows && rows.length === 0 ? (
-        <EmptyState icon="history" title="Nothing yet" body="Free run cycles, runs you start, and cycles from the ALLI Run team show up here." />
+        <EmptyState icon="history" title="Nothing yet" body="Free run cycles, cycles your runs used for stars, and cycles from the ALLI Run team show up here." />
       ) : (
         <Card style={styles.list}>
           {(rows ?? []).map((e, i) => {
@@ -84,7 +84,7 @@ export default function RunCycleHistoryScreen() {
               <View key={e.id} style={[styles.row, i > 0 && styles.divider]}>
                 <View style={[styles.icon, gift && styles.iconGift]}>
                   <Icon
-                    name={e.kind === 'run' ? 'play' : e.amount >= 0 ? 'ticketStar' : 'warning'}
+                    name={e.kind === 'run' ? 'play' : e.kind === 'reward' ? 'star' : e.amount >= 0 ? 'ticketStar' : 'warning'}
                     size={18}
                     color={gift ? colors.onPrimary : colors.accent}
                   />

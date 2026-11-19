@@ -6,6 +6,8 @@ describe('run-cycle history', () => {
     expect(cycleEntryTitle({ kind: 'trial_topup', amount: 1 })).toBe('Free test run cycle');
     expect(cycleEntryTitle({ kind: 'run', amount: -1 })).toBe('Run started');
     expect(cycleEntryTitle({ kind: 'run', amount: -1, test: true })).toBe('Test run started');
+    expect(cycleEntryTitle({ kind: 'reward', amount: -3 })).toBe('Stars from a run (3 stars earned)');
+    expect(cycleEntryTitle({ kind: 'reward', amount: -1 })).toBe('Stars from a run (1 star earned)');
   });
 
   it('says the team added or removed cycles, by the sign of the change', () => {

@@ -5,6 +5,7 @@ import { calculateReward, starsToAlli } from '@/features/run/rewards';
 import { DEFAULT_SHOE_TIER, type ShoeTier } from '@/features/run/shoes';
 import { creditStepSamples } from '@/features/run/steps';
 import type { RunCycleEntry } from '@/features/run/cycleHistory';
+import type { StepRewardResult, StepRewardRules } from '@/features/run/stepRewards';
 import type { RunEntitlement, RunSession, RunSummary } from '@/features/run/types';
 import { dayKey } from '@/utils/time';
 import { delay, request } from './client';
@@ -24,7 +25,25 @@ export type RunProfile = {
   streakDays: number;
   /** The NFT footwear tier the account holds — what scales the quest reward. */
   shoeTier: ShoeTier;
+  /** Where runs pay stars per steps (the live ALLI Run site): the tier's rule and the steps saved so far. */
+  stepRewards?: { stepsPerReward: number; starsPerReward: number; stepCarry: number };
 };
+
+/** The star → ALLI swap, where the back end has one (the live ALLI Run site). */
+export type StarSwapInfo = {
+  /** False until the ALLI Run team sets the ALLI price and opens it. */
+  enabled: boolean;
+  /** ALLI one star buys at today's rate. */
+  alliPerStar: number;
+  /** USD value of one star. */
+  starValue: number;
+  minStars: number;
+  stars: number;
+  /** ALLI from earlier swaps, held in ALLI Run. */
+  alliBalance: number;
+};
+
+export type StarSwapResult = { stars: number; alli: number; starsLeft: number; alliBalance: number };
 
 export type StarExchangeResult = {
   txHash: string;
@@ -52,7 +71,21 @@ export interface RunApi {
    * Only where the back end books the run cycle when a run starts rather than when it is submitted
    * (the live ALLI Run site). Absent elsewhere: there the cycle is spent by `submitRun`.
    */
-  startRun?(runId: string): Promise<{ runsLeft: number }>;
+  startRun?(runId: string): Promise<{
+    runsLeft: number;
+    /** Where the run pays stars per 200 steps: the rules it started with, so the screen can count live. */
+    rules?: StepRewardRules;
+    /** An earlier run the app never finished, which the server paid when this one started. */
+    previous?: StepRewardResult | null;
+  }>;
+  /**
+   * Saves the steps counted so far on the server (about every 30 s), so a run the app never finishes is
+   * still paid. Says when the run can pay no more and should stop. Only where `startRun` returns rules.
+   */
+  checkpointRun?(serverRunId: string, steps: number): Promise<{ limitReached: boolean; finished: boolean }>;
+  /** The star → ALLI swap held in the app (live ALLI Run site). Absent where stars are exchanged on-chain. */
+  getStarSwap?(): Promise<StarSwapInfo>;
+  swapStars?(stars: number, key: string): Promise<StarSwapResult>;
   /**
    * Every change to the run cycles that was not a purchase: free cycles, runs started, and cycles
    * the team added or removed (with their note to the member). Absent where the back end has none.

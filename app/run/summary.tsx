@@ -17,6 +17,7 @@ import {
 import { isAllirun } from '@/config/env';
 import { averageSpeed } from '@/features/run/geo';
 import { explainFlag } from '@/features/run/rewards';
+import { explainEnd } from '@/features/run/stepRewards';
 import { useRunStore } from '@/features/run/store';
 import { colors, fonts, spacing, themed, useTheme } from '@/theme';
 import { formatDistance, formatDuration, formatPace, formatPoints, formatStars } from '@/utils/format';
@@ -45,6 +46,8 @@ export default function RunSummaryScreen() {
   }
 
   const { reward } = run;
+  const paid = run.stepReward;
+  const endNote = paid ? explainEnd(paid.endReason) : null;
   const ended = new Date(run.endedAt ?? run.startedAt);
   const time = `${String(ended.getHours()).padStart(2, '0')}:${String(ended.getMinutes()).padStart(2, '0')}`;
 
@@ -52,9 +55,9 @@ export default function RunSummaryScreen() {
     <Screen
       footer={
         <View style={styles.pair}>
-          {isAllirun ? null : (
+          {isAllirun && !paid ? null : (
             <Button
-              label="Exchange stars"
+              label={isAllirun ? 'Swap stars' : 'Exchange stars'}
               variant="secondary"
               onPress={() => router.replace('/run/stars')}
               style={styles.flex}
@@ -76,7 +79,7 @@ export default function RunSummaryScreen() {
           {reward.questPaid ? `+${formatStars(reward.stars)} ★` : formatPoints(reward.eligibleSteps)}
         </Text>
         <Pill
-          label={isAllirun ? 'Run cycle used' : run.confirmed ? 'Server confirmed' : 'Awaiting server'}
+          label={paid ? `${paid.rewards} run cycle${paid.rewards === 1 ? '' : 's'} used` : isAllirun ? 'Run cycle used' : run.confirmed ? 'Server confirmed' : 'Awaiting server'}
           color={isAllirun || run.confirmed ? colors.ok : colors.warn}
           style={styles.badge}
         />
@@ -88,7 +91,20 @@ export default function RunSummaryScreen() {
         <StatTile label="Pace" value={formatPace(averageSpeed(run.distanceMetres, run.movingSeconds))} />
       </View>
 
-      {isAllirun ? (
+      {paid ? (
+        <KeyValueCard
+          title="This run"
+          lines={[
+            { label: 'Steps counted', value: formatPoints(paid.stepsCredited) },
+            ...(paid.carryStart > 0 ? [{ label: 'Saved from your last run', value: `+${formatPoints(paid.carryStart)} steps` }] : []),
+            { label: `Stars (1 per ${formatPoints(paid.stepsPerReward)} steps)`, value: `${paid.rewards} × ${paid.rewards ? formatStars(paid.stars / paid.rewards) : '0'} ★` },
+            { label: 'Run cycles used', value: String(paid.rewards) },
+            { label: 'Saved for your next run', value: `${formatPoints(paid.carry)} steps` },
+            { label: 'Run cycles left', value: String(paid.runCycles) },
+          ]}
+          total={{ label: 'Stars collected', value: `${formatStars(paid.stars)} ★` }}
+        />
+      ) : isAllirun ? (
         <KeyValueCard
           title="This run"
           lines={[
@@ -111,6 +127,11 @@ export default function RunSummaryScreen() {
       />
       )}
 
+      {endNote ? (
+        <Text variant="caption" color={colors.warn} style={styles.notes}>
+          {endNote}
+        </Text>
+      ) : null}
       {reward.flags.length > 0 ? (
         <View style={styles.notes}>
           {reward.flags.map((flag) => (
@@ -120,7 +141,7 @@ export default function RunSummaryScreen() {
           ))}
         </View>
       ) : null}
-      {!reward.questPaid && !reward.questCompleted ? (
+      {!paid && !reward.questPaid && !reward.questCompleted ? (
         <Text variant="caption" color={colors.textDim} style={styles.notes}>
           {formatPoints(Math.max(0, reward.questGoal - reward.stepsToday))} steps left
           before today’s quest pays.

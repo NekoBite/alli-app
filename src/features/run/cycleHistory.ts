@@ -1,9 +1,9 @@
 /**
  * Run-cycle history: every change to a member's run cycles that was not a purchase (purchases are
- * in the USDT balance history). The live back end records four kinds; this says what each one
+ * in the USDT balance history). The live back end records five kinds; this says what each one
  * means to the member. Pure, tested in cycleHistory.test.ts.
  */
-export type RunCycleKind = 'signup' | 'trial_topup' | 'run' | 'admin_adjustment';
+export type RunCycleKind = 'signup' | 'trial_topup' | 'run' | 'reward' | 'admin_adjustment';
 
 export type RunCycleEntry = {
   id: string;
@@ -27,6 +27,8 @@ export function cycleEntryTitle(e: Pick<RunCycleEntry, 'kind' | 'amount' | 'test
       return 'Free test run cycle';
     case 'run':
       return e.test ? 'Test run started' : 'Run started';
+    case 'reward':
+      return `Stars from a run (${Math.abs(e.amount)} star${Math.abs(e.amount) === 1 ? '' : 's'} earned)`;
     case 'admin_adjustment':
       return e.amount >= 0 ? 'Added by the ALLI Run team' : 'Removed by the ALLI Run team';
     default:

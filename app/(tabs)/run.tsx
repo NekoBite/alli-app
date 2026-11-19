@@ -96,8 +96,9 @@ export default function RunScreen() {
               {
                 icon: 'calendar',
                 tint: palette.blue,
-                value: `${entitlement.runsThisMonth}/${entitlement.membership.runsPerRenewal}`,
-                label: 'this month',
+                // On the live site a run uses one cycle per star reward, so the count is cycles used.
+                value: isAllirun ? String(entitlement.runsThisMonth) : `${entitlement.runsThisMonth}/${entitlement.membership.runsPerRenewal}`,
+                label: isAllirun ? 'used this month' : 'this month',
               },
               {
                 icon: 'ticketStar',
@@ -133,16 +134,20 @@ export default function RunScreen() {
               <Text variant="title">{formatStars(profile.starsBalance)} ★</Text>
             </View>
             <Button
-              label={isAllirun ? 'Soon' : 'Exchange'}
+              label={isAllirun ? 'Swap' : 'Exchange'}
               variant="secondary"
               size="sm"
-              disabled={isAllirun || profile.starsBalance <= 0}
+              disabled={isAllirun ? !profile.stepRewards : profile.starsBalance <= 0}
               onPress={() => router.push('/run/stars')}
             />
           </View>
           <Text variant="label" color={colors.textFaint}>
             {isAllirun
-              ? 'Earning stars from runs and exchanging them for ALLI are coming soon.'
+              ? profile.stepRewards
+                ? `${formatStars(profile.stepRewards.starsPerReward)} ★ for every ${formatPoints(profile.stepRewards.stepsPerReward)} steps, collected when you stop.${
+                    profile.stepRewards.stepCarry > 0 ? ` ${formatPoints(profile.stepRewards.stepCarry)} steps saved for your next run.` : ''
+                  } Swap stars for ALLI.`
+                : 'Earning stars from runs and exchanging them for ALLI are coming soon.'
               : `1 ★ = ${formatToken(starsToAlli(1))} ALLI · exchange any time`}
           </Text>
         </Card>
