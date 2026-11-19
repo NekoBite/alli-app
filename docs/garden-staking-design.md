@@ -3,6 +3,11 @@
 _Draft, 2026-11-19. For discussion with the owner and the client. Nothing here is built. It replaces the
 game economy in `docs/handoff/garden.md`, but keeps much of the technical groundwork (see section 2)._
 
+_**Both surfaces.** This design is for the app **and** the live web app (allirun.allicoin.io, which
+serves this app's web build). Because the store release waits for DUNS, the web gets it first. How it
+lands on the web app, the server and the back office is in **NekoBite/ALLIAPP-Current
+`docs/garden-design.md`**._
+
 ## 1. The idea in one paragraph
 
 The Garden is **ALLI's staking feature, presented as an orchard**. Each tree is one stake. The kind of
@@ -427,3 +432,16 @@ consistency across the 12 tree states and the uncertain ownership of the output.
 | **1: Mango for investors** | Staff planting with approval, the Mango pool, the daily drop, fruit and basket, Statement view, back office. Placeholder art acceptable | Answers 2, 3, 4, 9; legal |
 | **2: Cherry and play** | Self-serve Cherry, locks and withdrawals, daily activities, the Journal, first cosmetics, final art | Answers 1, 5, 6; art |
 | **3: Community** | Friend visits, the weekly community goal, seasonal events, self-serve Mango, sending ALLI on-chain | ALLI payout pipeline |
+
+Every phase ships on **both** the app and the live web app. The web goes first until the store release.
+
+## 17. On the web app
+
+The web-specific design is in ALLIAPP-Current `docs/garden-design.md`, section 2. In short:
+- **Trees use a wasm runtime**, loaded only when the Garden opens. If it fails, still images per growth
+  stage are shown, never words.
+- **No push notifications on the web.** Instead, a harvest moment on the first visit after 07:00, plus an
+  optional daily email.
+- **The scene stays phone-width.** The Statement view widens into a table on laptops.
+- **`/demo/` gets a sample orchard** for investor pitches.
+- **`/classic` only links to the Garden.**
