@@ -1,3 +1,4 @@
+import type { StepRewardResult } from './stepRewards';
 export type GeoPoint = {
   latitude: number;
   longitude: number;
@@ -46,6 +47,8 @@ export type RunSession = {
   steps?: number;
   /** Raw pedometer totals over the run, for the server to re-credit. */
   stepSamples?: StepSample[];
+  /** The server's id for the run, where the back end opens a run when it starts (the live ALLI Run site). */
+  serverRunId?: string;
 };
 
 /**
@@ -82,6 +85,8 @@ export type RewardBreakdown = {
 
 export type RunSummary = RunSession & {
   reward: RewardBreakdown;
+  /** What the live back end paid for the run's steps: stars per 200 steps, steps saved for the next run. */
+  stepReward?: StepRewardResult;
   /** Server-confirmed. Until the backend validates, this stays false. */
   confirmed: boolean;
 };

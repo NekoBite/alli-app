@@ -7,6 +7,7 @@ import { calculateReward } from './rewards';
 import { DEFAULT_SHOE_TIER, type ShoeTier } from './shoes';
 import type { RewardBreakdown, RunEntitlement, RunSession, RunSummary } from './types';
 import type { RunProfile } from '@/services/api';
+import type { StepRewardResult, StepRewardRules } from './stepRewards';
 
 /**
  * What the app assumes before the server has answered: nothing earned, nothing
@@ -50,8 +51,20 @@ type RunState = {
   buying: boolean;
   renewing: boolean;
   error?: string;
+  /**
+   * The rules of the run under way, where the back end pays stars per 200 steps (the live ALLI Run site):
+   * what the run screen counts stars with. Null between runs, and on back ends without step rewards.
+   */
+  liveRun: StepRewardRules | null;
+  /** An earlier run the app never finished, which the server paid when the current one started. */
+  recovered: StepRewardResult | null;
 
   refresh: () => Promise<void>;
+  /**
+   * Saves the steps counted so far on the server. Resolves true when the run can pay no more stars and
+   * should stop. Never throws: a missed checkpoint is caught up by the next one, or by the finish.
+   */
+  checkpoint: (steps: number) => Promise<boolean>;
   /** Local preview of what a finished run adds to today's quest. */
   previewReward: (session: Pick<RunSession, 'distanceMetres' | 'steps'>) => RewardBreakdown;
   submitRun: (session: RunSession) => Promise<RunSummary>;
@@ -81,6 +94,8 @@ export const useRunStore = create<RunState>((set, get) => ({
   buying: false,
   renewing: false,
   upgrading: false,
+  liveRun: null,
+  recovered: null,
 
   async refresh() {
     set({ loading: true, error: undefined });
@@ -115,21 +130,41 @@ export const useRunStore = create<RunState>((set, get) => ({
   async beginRun() {
     if (!runApi.startRun) return;
     const key = `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-    const { runsLeft } = await runApi.startRun(key);
+    const { runsLeft, rules, previous } = await runApi.startRun(key);
     set((state) => ({
-      entitlement: { ...state.entitlement, runsLeft, runsThisMonth: state.entitlement.runsThisMonth + 1 },
+      liveRun: rules ?? null,
+      recovered: previous ?? null,
+      // With step rewards the cycles are used when the run is paid, not when it starts.
+      entitlement: rules
+        ? { ...state.entitlement, runsLeft }
+        : { ...state.entitlement, runsLeft, runsThisMonth: state.entitlement.runsThisMonth + 1 },
+      profile: previous ? { ...state.profile, starsBalance: previous.totalStars } : state.profile,
     }));
+  },
+
+  async checkpoint(steps) {
+    const run = get().liveRun;
+    if (!run || !runApi.checkpointRun) return false;
+    try {
+      const r = await runApi.checkpointRun(run.serverRunId, steps);
+      return r.limitReached || r.finished;
+    } catch {
+      return false;
+    }
   },
 
   async submitRun(session) {
     set({ error: undefined });
     // The server re-credits the steps from the raw samples; its numbers win.
-    const summary = await runApi.submitRun(session);
+    const live = get().liveRun;
+    const summary = await runApi.submitRun(live ? { ...session, serverRunId: live.serverRunId } : session);
+    const paid = summary.stepReward;
     set((state) => ({
-      history: [summary, ...state.history],
+      liveRun: null,
+      history: [summary, ...state.history.filter((r) => r.id !== summary.id)],
       profile: {
         ...state.profile,
-        starsBalance: state.profile.starsBalance + summary.reward.stars,
+        starsBalance: paid ? paid.totalStars : state.profile.starsBalance + summary.reward.stars,
         starsEarnedToday: state.profile.starsEarnedToday + summary.reward.stars,
         stepsToday: summary.reward.stepsToday,
       },

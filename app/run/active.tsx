@@ -3,17 +3,18 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Pill, Screen, Text } from '@/components';
+import { Button, Card, Pill, ProgressBar, Screen, Text } from '@/components';
 import { GOAL_RULES, weekGoals } from '@/features/run/goals';
 import { REWARD_RULES } from '@/features/run/rewards';
 import { primeStepCounter } from '@/features/run/pedometer';
 import { useRunStore } from '@/features/run/store';
+import { liveStepReward, type StepRewardRules } from '@/features/run/stepRewards';
 import type { RunSession } from '@/features/run/types';
 import { ActivityRings } from '@/features/run/ui/ActivityRings';
 import { RouteMap } from '@/features/run/ui/RouteMap';
 import { useRunSession } from '@/features/run/useRunSession';
 import { colors, spacing, useTheme } from '@/theme';
-import { formatDistance, formatDuration, formatPace, formatPoints } from '@/utils/format';
+import { formatDistance, formatDuration, formatPace, formatPoints, formatStars } from '@/utils/format';
 import { showAlert } from '@/utils/alert';
 
 /** 2.3 Live run — rings, the stat row, the route, and Pause / Finish. */
@@ -21,7 +22,7 @@ export default function ActiveRunScreen() {
   useTheme();
   const router = useRouter();
   const session = useRunSession();
-  const { previewReward, submitRun, beginRun, history } = useRunStore();
+  const { previewReward, submitRun, beginRun, history, liveRun, checkpoint } = useRunStore();
   const [submitting, setSubmitting] = useState(false);
   const [starting, setStarting] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
@@ -41,7 +42,14 @@ export default function ActiveRunScreen() {
     done.current = { steps, minutes };
   }, [preview.stepsToday, activeMinutes]);
 
+  // Stars per 200 steps, counted live where the back end pays them (the live ALLI Run site).
+  const stars = liveRun ? liveStepReward(liveRun, session.steps) : null;
+  const finishing = useRef(false);
+
   const finish = useCallback(async () => {
+    // Once only: the auto-stop and a tap on Finish can arrive together.
+    if (finishing.current) return;
+    finishing.current = true;
     setSubmitting(true);
     // Finishing collects whatever the background task buffered, so the run is
     // built from the snapshot it hands back rather than from this render.
@@ -62,10 +70,38 @@ export default function ActiveRunScreen() {
       const summary = await submitRun(record);
       router.replace({ pathname: '/run/summary', params: { id: summary.id } });
     } catch (error) {
+      finishing.current = false;
       setSubmitting(false);
       showAlert('Could not save run', (error as Error).message);
     }
   }, [router, session, submitRun]);
+
+  // The run stops by itself once it cannot pay more stars: no run cycles left, or today's star limit reached.
+  const live = session.status === 'running';
+  const outOfStars = live && !!stars?.limitReached;
+  useEffect(() => {
+    if (!outOfStars) return;
+    const timer = setTimeout(() => void finish(), 0);
+    return () => clearTimeout(timer);
+  }, [outOfStars, finish]);
+
+  // The steps so far are saved on the server every 30 s, so a run the app never finishes is still paid.
+  // Read through refs, so the 30 s timer is not restarted by every render while the steps tick up.
+  const steps = useRef(session.steps);
+  const finishRef = useRef(finish);
+  useEffect(() => {
+    steps.current = session.steps;
+    finishRef.current = finish;
+  }, [session.steps, finish]);
+  useEffect(() => {
+    if (!live || !liveRun) return;
+    const timer = setInterval(() => {
+      void checkpoint(steps.current).then((stop) => {
+        if (stop) void finishRef.current();
+      });
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [live, liveRun, checkpoint]);
 
   // Where the back end books the run cycle at the start (the live site), it is used before
   // recording begins, so nobody runs 5 km to be told afterwards that they had no cycle left.
@@ -86,7 +122,12 @@ export default function ActiveRunScreen() {
   }, [beginRun, session]);
 
   const confirmDiscard = () => {
-    showAlert('Discard this run?', 'The distance you have covered will not be saved.', [
+    showAlert(
+      'Discard this run?',
+      liveRun
+        ? 'This screen stops recording. Steps already saved are paid as stars when you start your next run.'
+        : 'The distance you have covered will not be saved.',
+      [
       { text: 'Keep running', style: 'cancel' },
       {
         text: 'Discard',
@@ -99,7 +140,6 @@ export default function ActiveRunScreen() {
     ]);
   };
 
-  const live = session.status === 'running';
   const footer =
     session.status === 'idle' ? (
       <View style={styles.pair}>
@@ -151,6 +191,8 @@ export default function ActiveRunScreen() {
           </Text>
         </Card>
       ) : null}
+
+      {liveRun && stars && session.status !== 'idle' ? <StarCounter rules={liveRun} reward={stars} /> : null}
 
       <View style={styles.rings}>
         <ActivityRings
@@ -212,6 +254,43 @@ export default function ActiveRunScreen() {
   );
 }
 
+/** Stars this run, steps towards the next one, and the run cycles left to pay them. */
+function StarCounter({ rules, reward }: { rules: StepRewardRules; reward: ReturnType<typeof liveStepReward> }) {
+  return (
+    <Card tone="hero" style={styles.starCard}>
+      <View style={styles.starRow}>
+        <View>
+          <Text variant="label" color={colors.textFaint}>
+            Stars this run
+          </Text>
+          <Text style={styles.starBig}>{formatStars(reward.stars)} ★</Text>
+        </View>
+        <View style={styles.starSide}>
+          <Text variant="label" color={colors.textFaint}>
+            Run cycles left
+          </Text>
+          <Text variant="heading" color={reward.cyclesLeft <= 1 ? colors.warn : colors.text}>
+            {reward.cyclesLeft}
+          </Text>
+        </View>
+      </View>
+      <ProgressBar progress={reward.stepsIntoNext / rules.stepsPerReward} color={colors.accent} />
+      <Text variant="caption" color={colors.textDim}>
+        {reward.limitReached
+          ? reward.limit === 'daily_limit'
+            ? 'Today’s star limit reached. Collecting your stars…'
+            : 'No run cycles left. Collecting your stars…'
+          : `${formatPoints(reward.stepsIntoNext)} / ${formatPoints(rules.stepsPerReward)} steps to the next star · each star uses one run cycle`}
+      </Text>
+      {rules.carryStart > 0 ? (
+        <Text variant="label" color={colors.textFaint}>
+          Includes {formatPoints(rules.carryStart)} steps saved from your last run
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
+
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View style={styles.stat}>
@@ -238,4 +317,8 @@ const styles = StyleSheet.create({
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
   pair: { flexDirection: 'row', gap: 10 },
   hint: { fontSize: 11 },
+  starCard: { marginTop: spacing.md, gap: spacing.sm },
+  starRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  starSide: { alignItems: 'flex-end' },
+  starBig: { fontSize: 40, lineHeight: 46, fontWeight: '700', color: colors.accent },
 });

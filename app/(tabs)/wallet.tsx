@@ -27,10 +27,10 @@ import { useAuthStore } from '@/features/auth/store';
 import { useMarketStore } from '@/features/market/store';
 import { initialsFor } from '@/features/profile/menu';
 import { useWalletStore } from '@/features/wallet/store';
-import { accountApi, type Account } from '@/services/api';
+import { accountApi, runApi, type Account, type StarSwapInfo } from '@/services/api';
 import { explorerTxUrl, tokenMeta, type TokenSymbol } from '@/services/chain';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
-import { formatFiat, formatMoney, formatToken, shortAddress } from '@/utils/format';
+import { formatFiat, formatMoney, formatStars, formatToken, shortAddress } from '@/utils/format';
 import { relativeTime } from '@/utils/time';
 import { showAlert } from '@/utils/alert';
 
@@ -234,6 +234,7 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
   const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
   const [failed, setFailed] = useState<string>();
+  const [swap, setSwap] = useState<StarSwapInfo | null>(null);
   useFocusEffect(
     useCallback(() => {
       let live = true;
@@ -241,6 +242,10 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
         .get()
         .then((a) => live && (setAccount(a), setFailed(undefined)))
         .catch((e: Error) => live && setFailed(e.message));
+      runApi
+        .getStarSwap?.()
+        .then((s) => live && setSwap(s))
+        .catch(() => undefined);
       return () => {
         live = false;
       };
@@ -268,6 +273,17 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
           </Text>
         ) : null}
       </Card>
+      {swap ? (
+        <Card style={styles.tight}>
+          <ListRow
+            icon="starFill"
+            title={`${formatToken(swap.alliBalance)} ALLI`}
+            subtitle={`From stars · ${formatStars(swap.stars)} ★ to swap`}
+            value={swap.enabled ? 'Swap' : 'Soon'}
+            onPress={() => router.push('/run/stars')}
+          />
+        </Card>
+      ) : null}
       {address ? (
         <Card style={styles.tight}>
           <ListRow

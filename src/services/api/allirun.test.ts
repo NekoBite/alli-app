@@ -112,6 +112,47 @@ describe('live ALLI Run adapter', () => {
     expect(r.runsLeft).toBe(6);
   });
 
+  it('opens a run that pays stars per 200 steps: the rules come back for the live counter', async () => {
+    routes['POST /api/me/runs'] = {
+      runId: 41, runCycles: 7, stepsPerReward: 200, starsPerReward: 1, carryStart: 50, dailyStarsLeft: null, limitReached: false,
+      previous: { runId: 40, steps: 420, stepsCredited: 420, carryStart: 0, rewards: 2, stars: 2, carry: 20, stepsPerReward: 200, runCycles: 7, totalStars: 5, endReason: 'replaced' },
+    };
+    const r = await allirunRun.startRun!('run-xyz');
+    expect(r.rules).toEqual({ serverRunId: '41', stepsPerReward: 200, starsPerReward: 1, carryStart: 50, runCycles: 7, dailyStarsLeft: null });
+    expect(r.previous).toMatchObject({ stars: 2, totalStars: 5, endReason: 'replaced' });
+  });
+
+  it('saves the steps so far on the server and says when to stop', async () => {
+    routes['POST /api/me/runs/41/checkpoint'] = { runId: 41, limitReached: true, finished: false };
+    expect(await allirunRun.checkpointRun!('41', 812.7)).toEqual({ limitReached: true, finished: false });
+    expect(calls.at(-1)).toMatchObject({ url: '/api/me/runs/41/checkpoint', method: 'POST', body: { steps: 812 } });
+  });
+
+  it('finishes the run on the server, which pays the stars, and keeps the run on the device', async () => {
+    routes['POST /api/me/runs/41/finish'] = {
+      runId: 41, steps: 650, stepsCredited: 650, carryStart: 0, rewards: 3, stars: 3, carry: 50, stepsPerReward: 200, runCycles: 4, totalStars: 6, endReason: 'stopped',
+    };
+    const startedAt = Date.now() - 600_000;
+    const summary = await allirunRun.submitRun({
+      id: 'run-2', serverRunId: '41', startedAt, endedAt: Date.now(), track: [], distanceMetres: 0, movingSeconds: 600, steps: 650,
+      stepSamples: [{ timestamp: startedAt + 300_000, steps: 300 }, { timestamp: startedAt + 600_000, steps: 650 }],
+    });
+    expect(calls.find((c) => c.url === '/api/me/runs/41/finish')?.body).toEqual({ steps: 650 });
+    expect(summary.reward.stars).toBe(3);
+    expect(summary.stepReward).toMatchObject({ rewards: 3, carry: 50, runCycles: 4, totalStars: 6 });
+    expect(summary.confirmed).toBe(true);
+  });
+
+  it('swaps stars for ALLI held in ALLI Run, with a request key', async () => {
+    routes['GET /api/me'] = { ...ME, alliBalance: '2.5', swap: { enabled: true, starValue: '1', alliPriceUsdt: '0.25', alliPerStar: '4', minStars: 1 } };
+    expect(await allirunRun.getStarSwap!()).toEqual({ enabled: true, alliPerStar: 4, starValue: 1, minStars: 1, stars: 3, alliBalance: 2.5 });
+    routes['POST /api/me/stars/swap'] = { stars: 2, alli: '8', starsLeft: 1, alliBalance: '10.5', repeated: false };
+    expect(await allirunRun.swapStars!(2, 'swap-key')).toEqual({ stars: 2, alli: 8, starsLeft: 1, alliBalance: 10.5 });
+    const call = calls.find((c) => c.url === '/api/me/stars/swap')!;
+    expect(call.headers['Idempotency-Key']).toBe('swap-key');
+    expect(call.body).toEqual({ stars: 2 });
+  });
+
   it('reads the entitlement from the live account', async () => {
     const e = await allirunRun.getEntitlement();
     expect(e.runsLeft).toBe(7);
@@ -120,7 +161,7 @@ describe('live ALLI Run adapter', () => {
     expect(e.membership.runsPerRenewal).toBe(30);
   });
 
-  it('keeps a finished run on the device, per account, and pays no stars for it', async () => {
+  it('keeps a run the server never opened on the device, per account, and pays no stars for it', async () => {
     const startedAt = Date.now() - 60_000;
     const summary = await allirunRun.submitRun({
       id: 'run-1', startedAt, endedAt: Date.now(), track: [], distanceMetres: 0, movingSeconds: 0, steps: 90,
