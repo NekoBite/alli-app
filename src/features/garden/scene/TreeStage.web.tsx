@@ -1,55 +1,34 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 
-import { Text } from '@/components';
-import { colors, radius, spacing } from '@/theme';
-import type { PlotView } from '../types';
-import { PALETTES, seasonFor, type Season } from './palette';
-import type { SparkleSpot } from './stage';
+import { useInPreview } from '@/components';
+import { radius } from '@/theme';
+import { PALETTES, seasonFor } from './palette';
+import { SkiaWeb } from './skiaWeb';
+import type { TreeStageProps } from './TreeStageCanvas';
+import { TreeStageFallback } from './TreeStageFallback';
 
-type Props = {
-  view: PlotView;
-  season?: Season;
-  height?: number;
-  popped?: number;
-  onTapTree?: () => void;
-  onTapSparkle?: (spot: SparkleSpot) => void;
-};
+// A dynamic import, so Skia and the scene load only once CanvasKit is ready, and only for members who
+// open the Garden.
+const loadCanvas = () => import('./TreeStageCanvas');
 
 /**
- * Web build of the stage. Skia on web needs CanvasKit loaded before the first
- * render (LoadSkiaWeb), which `npm run web` does not do yet; until it does,
- * the web tab shows the tree's state in words and still takes the taps.
+ * Web build of the stage: the same Skia scene as on phones, drawn through CanvasKit.
+ * - Until CanvasKit has downloaded, an empty sky the size of the scene holds its place.
+ * - A browser that cannot run CanvasKit gets the fallback in words.
+ * - Behind a "Coming soon" cover (the live site, until the Garden launches) the sky is all it draws,
+ *   so nobody downloads 8 MB for a blurred preview.
  */
-export function TreeStage({ view, season = seasonFor(), height = 200, popped = 0, onTapTree, onTapSparkle }: Props) {
-  const palette = PALETTES[season];
-  const sparkles = Math.max(0, view.sparkles - popped);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() =>
-        sparkles > 0
-          ? onTapSparkle?.({ index: 0, x: 0, y: 0, r: 0 })
-          : onTapTree?.()
-      }
-      style={[styles.frame, { height, backgroundColor: palette.sky }]}
-    >
-      <Text variant="heading" color={colors.bg}>
-        {view.seed.name} · {view.health}
-      </Text>
-      <Text variant="caption" color={colors.bg}>
-        {sparkles > 0 ? `${sparkles} sparkles waiting, tap to collect` : 'Tap to give it sun'} · the scene
-        renders on iOS and Android
-      </Text>
-    </Pressable>
+export function TreeStage(props: TreeStageProps) {
+  const inPreview = useInPreview();
+  const { season = seasonFor(), height = 320 } = props;
+  const sky = (
+    <View
+      accessibilityLabel="Loading the garden"
+      style={{ width: '100%', height, borderRadius: radius.lg, backgroundColor: PALETTES[season].sky }}
+    />
   );
+  if (inPreview) return sky;
+  return <SkiaWeb load={loadCanvas} props={props} loading={sky} failed={<TreeStageFallback {...props} />} />;
 }
 
-const styles = StyleSheet.create({
-  frame: {
-    width: '100%',
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    justifyContent: 'flex-end',
-    gap: spacing.xs,
-  },
-});
+export type { TreeStageProps };
