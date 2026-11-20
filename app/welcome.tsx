@@ -1,79 +1,31 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Icon, Logo, Meter, RankBadge, ShoeMedal, Text } from '@/components';
-import { StepRing } from '@/features/run/ui/StepRing';
+import { Button, Icon, Logo, Text, type IconName } from '@/components';
+import { Runners } from '@/components/Runners';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 
-const PAGES = [
-  {
-    title: 'Walk 6,000 steps, earn stars',
-    body: 'Every day has one quest. Finish it and the stars are yours, with the route, time and distance on record.',
-  },
-  {
-    title: 'Grow a garden while you sleep',
-    body: 'Plant a seed, keep water, sun and soil above the line, and each night leaves stars on the branches.',
-  },
-  {
-    title: 'Turn stars into ALLI',
-    body: 'Exchange stars for ALLI on BNB Smart Chain, upgrade your shoes to earn more, and invite a team.',
-  },
-] as const;
-
-/** What the phone in the picture shows on each page: live components, so they follow the theme. */
-function Preview({ page }: { page: number }) {
-  if (page === 0) {
-    return (
-      <View style={styles.preview}>
-        <StepRing steps={4805} goal={6000} size={170} />
-      </View>
-    );
-  }
-  if (page === 1) {
-    return (
-      <View style={styles.preview}>
-        <View style={styles.plant}>
-          <Icon name="gardenFill" size={64} color={colors.accent} />
-        </View>
-        <View style={styles.meters}>
-          <Meter label="Water" value={0.82} threshold={0.4} />
-          <Meter label="Sun" value={0.64} threshold={0.4} />
-          <Meter label="Soil" value={0.3} threshold={0.4} />
-        </View>
-      </View>
-    );
-  }
-  return (
-    <View style={styles.preview}>
-      <View style={styles.medals}>
-        <ShoeMedal tier="gold" size={84} />
-        <RankBadge level={9} size={84} />
-      </View>
-      <Text variant="heading" center>
-        1,240 ★
-      </Text>
-      <Text variant="caption" color={colors.textDim} center>
-        = 12.40 ALLI
-      </Text>
-    </View>
-  );
-}
+const POINTS: { icon: IconName; label: string }[] = [
+  { icon: 'footprints', label: 'Walk daily' },
+  { icon: 'star', label: 'Earn ALLI' },
+  { icon: 'users', label: 'Build a team' },
+];
 
 /**
- * The front page, for every signed-out visitor: a phone on the brand colour, a sheet with a line about each of ALLI's
- * pillars, page dots, and Get started, which asks whether to create an account or sign in.
+ * The front page, for every signed-out visitor: two ALLI runners on the brand colour, a line about what ALLI is,
+ * then Get started (create an account) or Sign in.
  */
 export default function WelcomeScreen() {
   useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const [page, setPage] = useState(0);
-  const [choosing, setChoosing] = useState(false);
+  const { width } = useWindowDimensions();
+  // The pair fills whatever height the stage has left (measured), and stops growing on a desktop browser.
+  const [room, setRoom] = useState(0);
+  const art = Math.max(120, Math.min(width - spacing.gutter * 2, 320, (room * 300) / 340));
   const go = (mode: 'signup' | 'signin') => router.push({ pathname: '/sign-in', params: { mode } });
-  const last = page === PAGES.length - 1;
-  const copy = PAGES[page]!;
 
   return (
     <View style={styles.root}>
@@ -84,45 +36,41 @@ export default function WelcomeScreen() {
             ALLI
           </Text>
         </View>
-        <View style={styles.phone}>
-          <View style={styles.notch} />
-          <Preview page={page} />
+        <View style={styles.art} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
+          {room > 0 ? <Runners width={art} /> : null}
         </View>
       </View>
 
-      <View style={styles.sheet}>
-        <View style={styles.copy} accessibilityLiveRegion="polite">
-          <Text variant="titleLarge" center>
-            {copy.title}
-          </Text>
-          <Text variant="subtitle" center color={colors.textDim}>
-            {copy.body}
-          </Text>
-        </View>
-        <View style={styles.dots} accessibilityLabel={`Page ${page + 1} of ${PAGES.length}`}>
-          {PAGES.map((_, i) => (
-            <View key={i} style={[styles.dot, i === page && styles.dotOn]} />
-          ))}
-        </View>
-      </View>
-
-      <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.xl }]}>
-        {choosing ? (
-          <>
-            <Text variant="body" color={colors.textDim} center>
-              New to ALLI? Create an account with your email. Already a member? Sign in.
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}>
+        <View style={styles.inner}>
+          <View style={styles.copy}>
+            <Text variant="title" center>
+              Walk. Earn. Grow together.
             </Text>
-            <View style={styles.row}>
-              <Button label="Sign in" variant="secondary" onPress={() => go('signin')} style={styles.flex} />
-              <Button label="Create an account" onPress={() => go('signup')} style={styles.flex} />
-            </View>
-          </>
-        ) : (
-          <View style={styles.row}>
-            {last ? null : <Button label="Next" variant="secondary" onPress={() => setPage(page + 1)} style={styles.flex} />}
-            <Button label="Get started" onPress={() => setChoosing(true)} style={styles.flex} />
+            <Text variant="body" center color={colors.textDim}>
+              Earn stars for your steps, swap them for ALLI, and build your team.
+            </Text>
           </View>
-        )}
+          <View style={styles.points}>
+            {POINTS.map((p) => (
+              <View key={p.label} style={styles.point}>
+                <View style={styles.pointIcon}>
+                  <Icon name={p.icon} size={20} color={colors.accent} />
+                </View>
+                <Text variant="caption" center color={colors.textDim} numberOfLines={1}>
+                  {p.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.actions}>
+            <Button label="Sign in" variant="secondary" onPress={() => go('signin')} style={styles.flex} />
+            <Button label="Get started" onPress={() => go('signup')} style={styles.flex} />
+          </View>
+          <Text variant="caption" center color={colors.textFaint}>
+            On AURA RUN before? Bring your team and progress over after you sign up.
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -130,55 +78,28 @@ export default function WelcomeScreen() {
 
 const styles = themed(() => ({
   root: { flex: 1, backgroundColor: colors.primary },
-  flex: { flex: 1 },
-  stage: { flex: 1, alignItems: 'center', gap: spacing.lg, overflow: 'hidden' },
+  stage: { flex: 1, alignItems: 'center', gap: spacing.md, overflow: 'hidden' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  // The phone runs off the bottom of the stage, as the kit's does behind its sheet.
-  phone: {
-    width: 250,
-    flex: 1,
-    marginBottom: -40,
-    borderTopLeftRadius: 40,
-    borderTopRightRadius: 40,
-    borderWidth: 8,
-    borderBottomWidth: 0,
-    borderColor: '#0E0F12',
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  notch: { width: 84, height: 22, borderRadius: 11, backgroundColor: '#0E0F12', marginTop: 8 },
-  preview: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.lg },
-  plant: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  meters: { alignSelf: 'stretch' },
-  medals: { flexDirection: 'row', gap: spacing.sm },
+  art: { flex: 1, alignSelf: 'stretch', justifyContent: 'flex-end', alignItems: 'center', marginBottom: -spacing.lg },
   sheet: {
     backgroundColor: colors.bgPlain,
     borderTopLeftRadius: radius.xl * 2,
     borderTopRightRadius: radius.xl * 2,
     paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.xxl,
-    paddingBottom: spacing.xl,
-    gap: spacing.xl,
-  },
-  copy: { gap: spacing.md },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.track },
-  dotOn: { width: 32, backgroundColor: colors.primary },
-  row: { flexDirection: 'row', gap: spacing.lg },
-  actions: {
-    gap: spacing.md,
-    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.xl,
-    backgroundColor: colors.bgPlain,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
+  flex: { flex: 1 },
+  inner: { gap: spacing.lg, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  copy: { gap: spacing.sm },
+  points: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
+  point: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  pointIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actions: { flexDirection: 'row', gap: spacing.md },
 }));
