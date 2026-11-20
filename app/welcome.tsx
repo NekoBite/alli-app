@@ -98,8 +98,8 @@ export default function WelcomeScreen() {
           <View style={styles.hero}>
             <View style={styles.heroArt}>
               <Image source={heroFigures.woman} style={{ width: figure * (481 / 720), height: figure }} resizeMode="contain" accessibilityIgnoresInvertColors />
-              <View style={[styles.orb, { width: orb, height: orb, borderRadius: orb / 2 }]}>
-                <Logo size={orb * 0.62} inverse />
+              <View style={styles.orb}>
+                <Logo size={orb} />
               </View>
               <Image source={heroFigures.man} style={{ width: figure * (480 / 720), height: figure }} resizeMode="contain" accessibilityIgnoresInvertColors />
             </View>
@@ -320,12 +320,7 @@ const styles = themed(() => ({
   page: { width: '100%', maxWidth: MAX - spacing.gutter * 2, alignSelf: 'center', gap: spacing.xxl },
   hero: { alignItems: 'center', gap: spacing.lg, paddingTop: spacing.xl },
   heroArt: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: spacing.md },
-  orb: {
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xl,
-  },
+  orb: { marginBottom: spacing.xl },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
