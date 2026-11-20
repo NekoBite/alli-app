@@ -38,3 +38,9 @@ export const brandMarks = {
 };
 
 export const confetti: ImageSourcePropType = require('../../assets/images/fx/confetti.png');
+
+/** The front page's two runners, either side of the logo (the same pair as the old member page's landing). */
+export const heroFigures = {
+  woman: require('../../assets/images/hero/woman.png') as ImageSourcePropType,
+  man: require('../../assets/images/hero/man.png') as ImageSourcePropType,
+};
