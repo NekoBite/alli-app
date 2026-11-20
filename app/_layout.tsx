@@ -12,7 +12,7 @@ import {
   Urbanist_700Bold,
 } from '@expo-google-fonts/urbanist';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useLayoutEffect } from 'react';
 import { useColorScheme, View } from 'react-native';
@@ -63,6 +63,18 @@ export default function RootLayout() {
   // signed-in routes do not flash before a redirect to sign-in.
   const signedIn = status === 'signedIn';
   const signedOut = status === 'signedOut';
+
+  // The old-account question is also for members who were already signed in when it shipped. The guard below only
+  // takes effect when the screen showing becomes unavailable (straight after sign-in or the username step); a member
+  // who opens the site signed in lands on Today, which stays available, so send them to the question once.
+  const router = useRouter();
+  const segments = useSegments();
+  const legacyStep = signedIn && !isNewAccount && !needsPassword && !needsUsername && needsLegacy;
+  const onLegacy = segments.join('/') === 'onboarding/legacy';
+  const onInvite = segments[0] === 'r';
+  useEffect(() => {
+    if (legacyStep && !onLegacy && !onInvite) router.replace('/onboarding/legacy');
+  }, [legacyStep, onLegacy, onInvite, router]);
 
   // Also wait for the session check: until it answers no route is reachable, and the router would
   // send the address someone opened (a /wallet bookmark, a reload on /run) to the first screen.
