@@ -1,105 +1,361 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Icon, Logo, Text, type IconName } from '@/components';
-import { Runners } from '@/components/Runners';
+import { heroFigures } from '@/assets/images';
+import { Button, Card, Icon, Logo, RankBadge, Text, type IconName } from '@/components';
+import { isAllirun } from '@/config/env';
+import { publicInfo, type PublicInfo } from '@/services/api/allirun';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 
-const POINTS: { icon: IconName; label: string }[] = [
-  { icon: 'footprints', label: 'Walk daily' },
-  { icon: 'star', label: 'Earn ALLI' },
-  { icon: 'users', label: 'Build a team' },
+/**
+ * The front page, for every signed-out visitor: the landing of the old member page (/classic) brought into the app.
+ * Two runners either side of the logo, "Run The Future. Earn The Glow.", then what ALLI is, how it works, the
+ * membership and referral programme with the live price and commission levels, ALLICOIN, questions, and the way in:
+ * Get started (create an account, then onboarding) or Sign in.
+ */
+
+const ALLI_CONTRACT = '0x823FD06ADaA5588140552C50e453885d35a5A1Fd';
+const BSCSCAN = 'https://bscscan.com/token/0x823fd06adaa5588140552c50e453885d35a5a1fd';
+const MAX = 960;
+
+const HIGHLIGHTS: { icon: IconName; title: string; body: string }[] = [
+  { icon: 'link', title: 'On-chain on BNB', body: 'Rewards in ALLICOIN (BEP-20)' },
+  { icon: 'shield', title: 'Verifiable token', body: 'The contract is public on BscScan' },
+  { icon: 'wallet', title: 'Wallet included', body: 'Your wallet is created when you sign up' },
+  { icon: 'download', title: 'Withdraw anytime', body: 'Send USDT to your own BNB Chain wallet' },
 ];
 
-/**
- * The front page, for every signed-out visitor: two ALLI runners on the brand colour, a line about what ALLI is,
- * then Get started (create an account) or Sign in.
- */
+const STEPS: { icon: IconName; title: string; body: string }[] = [
+  { icon: 'addUser', title: 'Sign up free', body: 'Create an account with your email. Your wallet is created for you.' },
+  { icon: 'download', title: 'Deposit USDT', body: 'Send USDT (BEP-20) to your address. It shows in your balance once confirmed.' },
+  { icon: 'lightning', title: 'Activate membership', body: 'Activate your membership from your balance to unlock run cycles and team commission.' },
+  { icon: 'users', title: 'Invite & earn more', body: 'Build a team and earn commission every time a member of your team activates.' },
+];
+
+const FAQ: { q: string; a: string }[] = [
+  { q: 'Is it free to sign up?', a: 'Yes. Creating an account only needs your email. A membership is paid from your USDT balance when you choose to activate it.' },
+  { q: 'How do I sign in?', a: 'With your email and password. The first time, we email you a 6-digit code and you choose a password. Forgot it? Ask for a new code.' },
+  { q: 'How do I deposit?', a: 'Your account shows your personal BNB Chain address. Send USDT on the BNB Smart Chain (BEP-20) network only. Other tokens or networks cannot be recovered. Deposits show after the network confirms them, usually within a minute or two.' },
+  { q: 'How does the referral programme work?', a: 'Share your invite link. When someone in your team activates a membership, you earn a commission, paid straight to your balance. The percentage for each generation is shown above and comes from the live settings.' },
+  { q: 'How do I withdraw?', a: 'Request a withdrawal to your own BNB Chain wallet from your account. Requests are reviewed, then sent on-chain. On-chain transfers cannot be reversed, so check your address carefully.' },
+  { q: 'I was on AURA RUN. Can I bring my account?', a: 'Yes. Create your account, and the app asks whether you were an AURA RUN member. Your team and your progress come over. The old AURA RUN wallet does not.' },
+  { q: 'What is ALLICOIN (ALLI)?', a: 'ALLICOIN is the reward token of the ALLI ecosystem, a BEP-20 token on BNB Smart Chain. Its contract is public on BscScan. No third-party audit has been published for it.' },
+];
+
+const levelLabel = (l: { type: 'percent' | 'fixed'; value: string }) => (l.type === 'percent' ? `${Number(l.value)}%` : `${Number(l.value)} USDT`);
+
 export default function WelcomeScreen() {
   useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  // The pair fills whatever height the stage has left (measured), and stops growing on a desktop browser.
-  const [room, setRoom] = useState(0);
-  const art = Math.max(120, Math.min(width - spacing.gutter * 2, 320, (room * 300) / 340));
+  const [info, setInfo] = useState<PublicInfo | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
   const go = (mode: 'signup' | 'signin') => router.push({ pathname: '/sign-in', params: { mode } });
+
+  // The live price, run cycles and commission levels, so the page never promises what the system does not pay.
+  useEffect(() => {
+    if (!isAllirun) return;
+    let live = true;
+    publicInfo().then(
+      (i) => live && setInfo(i),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const content = Math.min(width, MAX) - spacing.gutter * 2;
+  const cols = width >= 900 ? 4 : width >= 560 ? 2 : 1;
+  const cardWidth = (content - spacing.md * (cols - 1)) / cols;
+  const wide = width >= 700;
+  const orb = wide ? 96 : 64;
+  // Each runner gets half of what the logo leaves; the photos are 2:3, so the height follows from that width.
+  const figure = Math.min(wide ? 280 : 220, ((content - orb - spacing.md * 2) / 2) * 1.5);
+  const levels = (info?.commissionLevels ?? []).map((l, i) => ({ ...l, gen: i + 1 })).filter((l) => Number(l.value) > 0);
 
   return (
     <View style={styles.root}>
-      <View style={[styles.stage, { paddingTop: insets.top + spacing.lg }]}>
-        <View style={styles.brand}>
-          <Logo size={32} inverse />
-          <Text variant="heading" color={colors.onPrimary}>
-            ALLI
-          </Text>
-        </View>
-        <View style={styles.art} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
-          {room > 0 ? <Runners width={art} /> : null}
+      <View style={[styles.bar, { paddingTop: insets.top + spacing.sm }]}>
+        <View style={styles.barInner}>
+          <View style={styles.brand}>
+            <Logo size={30} />
+            <Text variant="heading">ALLI Run</Text>
+          </View>
+          <View style={styles.barActions}>
+            <Button label="Sign in" variant="ghost" size="sm" onPress={() => go('signin')} />
+            {wide ? <Button label="Get started" size="sm" onPress={() => go('signup')} /> : null}
+          </View>
         </View>
       </View>
 
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}>
-        <View style={styles.inner}>
-          <View style={styles.copy}>
-            <Text variant="title" center>
-              Walk. Earn. Grow together.
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]}>
+        <View style={styles.page}>
+          {/* Hero */}
+          <View style={styles.hero}>
+            <View style={styles.heroArt}>
+              <Image source={heroFigures.woman} style={{ width: figure * (481 / 720), height: figure }} resizeMode="contain" accessibilityIgnoresInvertColors />
+              <View style={[styles.orb, { width: orb, height: orb, borderRadius: orb / 2 }]}>
+                <Logo size={orb * 0.62} inverse />
+              </View>
+              <Image source={heroFigures.man} style={{ width: figure * (480 / 720), height: figure }} resizeMode="contain" accessibilityIgnoresInvertColors />
+            </View>
+            <View style={styles.badge}>
+              <Icon name="lightning" size={16} color={colors.accent} />
+              <Text variant="label" color={colors.accent}>
+                Move-to-Earn · BNB Smart Chain
+              </Text>
+            </View>
+            <Text variant={wide ? 'hero' : 'titleLarge'} center style={styles.h1}>
+              Run The Future. <Text variant={wide ? 'hero' : 'titleLarge'} color={colors.accent}>Earn The Glow.</Text>
             </Text>
-            <Text variant="body" center color={colors.textDim}>
-              Earn stars for your steps, swap them for ALLI, and build your team.
+            <Text variant="subtitle" center color={colors.textDim} style={styles.lead}>
+              Turn your daily run into real on-chain rewards, and grow with a transparent referral programme paid in ALLICOIN and USDT.
+            </Text>
+            <View style={styles.cta}>
+              <Button label="Get started" onPress={() => go('signup')} style={styles.ctaButton} />
+              <Button label="Sign in" variant="secondary" onPress={() => go('signin')} style={styles.ctaButton} />
+            </View>
+            <Text variant="caption" center color={colors.textDim}>
+              Sign up with just your email. Your wallet is ready in seconds.
             </Text>
           </View>
-          <View style={styles.points}>
-            {POINTS.map((p) => (
-              <View key={p.label} style={styles.point}>
-                <View style={styles.pointIcon}>
-                  <Icon name={p.icon} size={20} color={colors.accent} />
+
+          {/* Highlights */}
+          <View style={styles.grid}>
+            {HIGHLIGHTS.map((h) => (
+              <Card key={h.title} style={[styles.card, { width: cardWidth }]}>
+                <View style={styles.ico}>
+                  <Icon name={h.icon} size={22} color={colors.accent} />
                 </View>
-                <Text variant="caption" center color={colors.textDim} numberOfLines={1}>
-                  {p.label}
+                <Text variant="bodyStrong">{h.title}</Text>
+                <Text variant="caption" color={colors.textDim}>
+                  {h.body}
                 </Text>
-              </View>
+              </Card>
             ))}
           </View>
-          <View style={styles.actions}>
-            <Button label="Sign in" variant="secondary" onPress={() => go('signin')} style={styles.flex} />
-            <Button label="Get started" onPress={() => go('signup')} style={styles.flex} />
-          </View>
-          <Text variant="caption" center color={colors.textFaint}>
-            On AURA RUN before? Bring your team and progress over after you sign up.
+
+          {/* How it works */}
+          <Section title="How it works" sub="Four simple steps from sign-up to your first reward.">
+            <View style={styles.grid}>
+              {STEPS.map((s, i) => (
+                <Card key={s.title} style={[styles.card, { width: cardWidth }]}>
+                  <View style={styles.stepHead}>
+                    <View style={styles.ico}>
+                      <Icon name={s.icon} size={22} color={colors.accent} />
+                    </View>
+                    <Text variant="dataStrong" color={colors.textFaint}>
+                      {String(i + 1).padStart(2, '0')}
+                    </Text>
+                  </View>
+                  <Text variant="bodyStrong">{s.title}</Text>
+                  <Text variant="caption" color={colors.textDim}>
+                    {s.body}
+                  </Text>
+                </Card>
+              ))}
+            </View>
+          </Section>
+
+          {/* Membership */}
+          <Section title="One membership. Everything unlocked." sub="Run cycles never expire. Your membership keeps you in the referral programme.">
+            <Card tone="accent" style={styles.plan}>
+              <Text variant="label" color={colors.accent}>
+                MEMBERSHIP
+              </Text>
+              <Text variant="title">Member</Text>
+              {info ? (
+                <Text variant="titleLarge">
+                  {Number(info.membershipPrice)} <Text variant="body" color={colors.textDim}>USDT / {info.membershipDays} days</Text>
+                </Text>
+              ) : null}
+              {[
+                info ? `${info.runCyclesPerMembership} run cycle${info.runCyclesPerMembership === 1 ? '' : 's'} with every activation` : 'Run cycles with every activation',
+                'Run cycles never expire, even if your membership lapses',
+                'Earn commission from your team',
+              ].map((line) => (
+                <View key={line} style={styles.tick}>
+                  <Icon name="checkCircle" size={20} color={colors.accent} />
+                  <Text variant="body" style={styles.flex}>
+                    {line}
+                  </Text>
+                </View>
+              ))}
+              <Button label="Get started" onPress={() => go('signup')} />
+            </Card>
+          </Section>
+
+          {/* Referral */}
+          <Section title="Build your team. Earn deeper." sub="Share your invite link and earn a commission every time someone in your team activates a membership. Paid instantly in USDT to your balance.">
+            <Card style={styles.gap}>
+              {levels.length ? (
+                <View style={styles.gens}>
+                  {levels.map((l) => (
+                    <View key={l.gen} style={styles.gen}>
+                      <Text variant="caption" color={colors.textDim}>
+                        Gen {l.gen}
+                      </Text>
+                      <Text variant="heading" color={colors.accent}>
+                        {levelLabel(l)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              <View style={styles.ranks} accessibilityLabel="Ten team ranks, from level 1 to level 10">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <RankBadge key={i} level={i + 1} size={wide ? 52 : 40} />
+                ))}
+              </View>
+              <Text variant="caption" color={colors.textDim} center>
+                Ten ranks to climb as your team grows.
+              </Text>
+              <Button label="Get my link" onPress={() => go('signup')} />
+            </Card>
+          </Section>
+
+          {/* Token */}
+          <Section title="ALLICOIN, verifiable on BNB Chain" sub="ALLICOIN is a real BEP-20 token with a fixed supply of 10,000,000,000 and no mint function. The contract is public. Don't trust, verify.">
+            <Card style={styles.gap}>
+              <Text variant="address" selectable center>
+                {ALLI_CONTRACT}
+              </Text>
+              <View style={styles.facts}>
+                {[
+                  ['BEP-20', 'Token standard'],
+                  ['BNB Chain', 'Network'],
+                  ['ALLI', 'Symbol'],
+                ].map(([b, s]) => (
+                  <View key={s} style={styles.fact}>
+                    <Text variant="bodyStrong">{b}</Text>
+                    <Text variant="caption" color={colors.textDim}>
+                      {s}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              <Button label="View on BscScan" variant="outline" onPress={() => void Linking.openURL(BSCSCAN)} />
+            </Card>
+          </Section>
+
+          {/* FAQ */}
+          <Section title="Frequently asked questions">
+            <Card style={styles.faq}>
+              {FAQ.map((f, i) => (
+                <Pressable
+                  key={f.q}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open === i }}
+                  onPress={() => setOpen(open === i ? null : i)}
+                  style={[styles.faqItem, i > 0 && styles.faqLine]}
+                >
+                  <View style={styles.faqHead}>
+                    <Text variant="bodyStrong" style={styles.flex}>
+                      {f.q}
+                    </Text>
+                    <Icon name={open === i ? 'chevronUp' : 'chevronDown'} size={20} color={colors.textDim} />
+                  </View>
+                  {open === i ? (
+                    <Text variant="body" color={colors.textDim}>
+                      {f.a}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              ))}
+            </Card>
+          </Section>
+
+          {/* Closing call */}
+          <Card tone="accent" style={styles.end}>
+            <Text variant="title" center>
+              Ready to <Text variant="title" color={colors.accent}>Move, Glow & Earn?</Text>
+            </Text>
+            <Text variant="body" center color={colors.textDim}>
+              Join with your email and get your wallet in seconds.
+            </Text>
+            <View style={styles.cta}>
+              <Button label="Create free account" onPress={() => go('signup')} style={styles.ctaButton} />
+              <Button label="Sign in" variant="secondary" onPress={() => go('signin')} style={styles.ctaButton} />
+            </View>
+          </Card>
+
+          <Text variant="caption" center color={colors.textFaint} style={styles.foot}>
+            © 2026 ALLI Run · Built on BNB Smart Chain. Digital assets are volatile and can lose value. This is not financial advice.
           </Text>
         </View>
-      </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function Section({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text variant="title" center>
+        {title}
+      </Text>
+      {sub ? (
+        <Text variant="body" center color={colors.textDim} style={styles.sub}>
+          {sub}
+        </Text>
+      ) : null}
+      {children}
     </View>
   );
 }
 
 const styles = themed(() => ({
-  root: { flex: 1, backgroundColor: colors.primary },
-  stage: { flex: 1, alignItems: 'center', gap: spacing.md, overflow: 'hidden' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  art: { flex: 1, alignSelf: 'stretch', justifyContent: 'flex-end', alignItems: 'center', marginBottom: -spacing.lg },
-  sheet: {
-    backgroundColor: colors.bgPlain,
-    borderTopLeftRadius: radius.xl * 2,
-    borderTopRightRadius: radius.xl * 2,
-    paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.xl,
-  },
+  root: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
-  inner: { gap: spacing.lg, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  copy: { gap: spacing.sm },
-  points: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-  point: { flex: 1, alignItems: 'center', gap: spacing.xs },
-  pointIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.primarySoft,
+  gap: { gap: spacing.lg },
+  bar: { backgroundColor: colors.bgPlain, borderBottomWidth: 1, borderBottomColor: colors.border, paddingHorizontal: spacing.gutter, paddingBottom: spacing.sm },
+  barInner: { width: '100%', maxWidth: MAX - spacing.gutter * 2, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  barActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  scroll: { paddingHorizontal: spacing.gutter },
+  page: { width: '100%', maxWidth: MAX - spacing.gutter * 2, alignSelf: 'center', gap: spacing.xxl },
+  hero: { alignItems: 'center', gap: spacing.lg, paddingTop: spacing.xl },
+  heroArt: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: spacing.md },
+  orb: {
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: spacing.xl,
   },
-  actions: { flexDirection: 'row', gap: spacing.md },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  h1: { maxWidth: 760 },
+  lead: { maxWidth: 560 },
+  cta: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md, alignSelf: 'stretch' },
+  ctaButton: { flexGrow: 1, flexBasis: 160, maxWidth: 260 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  card: { gap: spacing.sm },
+  ico: { width: 42, height: 42, borderRadius: radius.lg, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  stepHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  section: { gap: spacing.lg },
+  sub: { maxWidth: 620, alignSelf: 'center' },
+  plan: { gap: spacing.md, width: '100%', maxWidth: 460, alignSelf: 'center' },
+  tick: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  gens: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md },
+  gen: { alignItems: 'center', minWidth: 72, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: colors.primarySoft },
+  ranks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs },
+  facts: { flexDirection: 'row', justifyContent: 'space-around', gap: spacing.md },
+  fact: { alignItems: 'center' },
+  faq: { gap: 0, paddingVertical: spacing.xs },
+  faqItem: { paddingVertical: spacing.md, gap: spacing.sm },
+  faqLine: { borderTopWidth: 1, borderTopColor: colors.border },
+  faqHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  end: { gap: spacing.md, alignItems: 'center' },
+  foot: { marginTop: -spacing.md },
 }));
