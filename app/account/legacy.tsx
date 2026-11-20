@@ -6,6 +6,7 @@ import { canRequest, formatAmount } from '@/features/legacy/labels';
 import { LegacyAccountCard } from '@/features/legacy/LegacyAccountCard';
 import { LegacyConversation } from '@/features/legacy/LegacyConversation';
 import { LegacyRequestForm } from '@/features/legacy/LegacyRequestForm';
+import { WhatMoves } from '@/features/legacy/WhatMoves';
 import { legacyApi, type LegacyStatus } from '@/services/api/legacy';
 import { colors, spacing, themed, useTheme } from '@/theme';
 
@@ -66,8 +67,9 @@ export default function LegacyAccountScreen() {
         {status?.claimed ? (
           <>
             <Text variant="body" color={colors.textDim}>
-              Your old AURA RUN account was moved here on {status.claimed.movedAt.slice(0, 10)}. Its ALLI is in your ALLI
-              balance, its USDT in your USDT balance.
+              Your old AURA RUN account was moved here on {status.claimed.movedAt.slice(0, 10)}: your team, your ALLI (in your
+              ALLI balance) and your USDT (in your USDT balance). The old AURA RUN wallet does not move; use your ALLI Run
+              wallet.
             </Text>
             <LegacyAccountCard account={status.claimed} title="Moved from AURA RUN" />
           </>
@@ -80,6 +82,7 @@ export default function LegacyAccountScreen() {
               {status.match.movesNow ? ' Move it here now.' : ' Our team checks it before moving it.'}
             </Text>
             <LegacyAccountCard account={status.match} title="Found on AURA RUN" />
+            <WhatMoves />
             <Button label={status.match.movesNow ? 'Move it to this account' : 'Yes, this is mine'} loading={busy} onPress={() => void claim()} />
           </>
         ) : null}
@@ -100,8 +103,9 @@ export default function LegacyAccountScreen() {
               <Text variant="bodyStrong">Had an AURA RUN account under another email?</Text>
               <Text variant="body" color={colors.textDim}>
                 Even one that was made up or never had an inbox. Tell us what you remember and our team will find it and
-                move it here: your ALLI, USDT, shoe and team.
+                move your team and your progress here.
               </Text>
+              <WhatMoves />
               <Button label="Ask the ALLI team to find it" onPress={() => setAsking(true)} />
             </Card>
           )

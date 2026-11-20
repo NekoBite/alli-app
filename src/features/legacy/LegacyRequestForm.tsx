@@ -59,7 +59,7 @@ export function LegacyRequestForm({ onDone, submitLabel = 'Send to the ALLI team
         error={emailBad ? 'That does not look like an email address' : null}
       />
       <Field
-        label="Your AURA RUN wallet address (if you know it)"
+        label="Your AURA RUN wallet address, to help us find you (optional)"
         icon="wallet"
         value={oldWallet}
         onChangeText={setOldWallet}
@@ -97,7 +97,8 @@ export function LegacyRequestForm({ onDone, submitLabel = 'Send to the ALLI team
       />
       <Text variant="caption" color={colors.textDim}>
         Our team checks every request. They may ask for a photo of your ID or a screenshot of your old account before
-        moving it. You will see their questions here and by email.
+        moving your team and your progress. The old wallet itself does not move. You will see their questions here and
+        by email.
       </Text>
       {error ? (
         <Text variant="caption" color={colors.danger}>

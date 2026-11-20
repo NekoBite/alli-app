@@ -234,8 +234,10 @@ What the `allirun` source does (`src/services/api/allirun.ts`):
   to the share sheet). Links never expire. Whoever signs up through one joins directly under that
   member; the sign-in page says "Invited by @username".
 - **Old AURA RUN accounts:** the last onboarding step, shown once (also to members already signed in), asks "Were
-  you an AURA RUN member?" (`app/onboarding/legacy.tsx`). An old account with the member's own email moves over at a
-  tap; otherwise the member tells the ALLI team what they remember (old email, often made up, old wallet, sponsor,
+  you an AURA RUN member?" (`app/onboarding/legacy.tsx`). What moves is the member's **team** (sponsor and downline)
+  and **progress** (ALLI and USDT balances, shoe); the **AURA RUN wallet does not move** (its vendor held the keys), so
+  the member uses their ALLI Run wallet (`src/features/legacy/WhatMoves.tsx` says so on every screen). An old account
+  with the member's own email moves over at a tap; otherwise the member tells the ALLI team what they remember (old email, often made up, old wallet, sponsor,
   phone or LINE) and staff move it after checking. Account → Old AURA RUN account (`app/account/legacy.tsx`) has the
   request and its conversation with staff. API in `src/services/api/legacy.ts`; the server side, the back office and
   the browser-console script that reads the old admin panel (`tools/aura-migration/console-archive.js`) are
