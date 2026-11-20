@@ -10,7 +10,9 @@
     "crawl": "node crawl-admin.mjs",
     "test": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/*.test.mjs",
     "test:e2e": "node --test test/e2e.mjs",
-    "verify": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON verify-commissions.mjs"
+    "verify": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON verify-commissions.mjs",
+    "build:console": "node build-console.mjs",
+    "test:console": "node --test test/console-e2e.mjs"
   },
   "devDependencies": {
     "playwright": "^1.48.0"

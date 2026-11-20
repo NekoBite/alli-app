@@ -16,10 +16,12 @@ import {
   type IconName,
 } from '@/components';
 import { useAuthStore } from '@/features/auth/store';
+import { legacySummary } from '@/features/legacy/labels';
 import { initialsFor } from '@/features/profile/menu';
 import { rankForTeamSize } from '@/features/referrals/rank';
 import { useReferralStore } from '@/features/referrals/store';
 import { THEME_OPTIONS, useSettingsStore } from '@/features/settings/store';
+import { legacyApi, type LegacyStatus } from '@/services/api/legacy';
 import { colors, spacing, themed, useTheme } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
@@ -38,9 +40,11 @@ export default function AccountScreen() {
   const refreshHub = useReferralStore((s) => s.refreshHub);
   const themePreference = useSettingsStore((s) => s.themePreference);
   const [confirm, setConfirm] = useState(false);
+  const [legacy, setLegacy] = useState<LegacyStatus | null>(null);
 
   useEffect(() => {
     void refreshHub();
+    legacyApi.status().then(setLegacy, () => undefined);
   }, [refreshHub]);
 
   const largestTeam = Math.max(0, ...(hub?.programs ?? []).map((p) => p.teamSize));
@@ -52,6 +56,7 @@ export default function AccountScreen() {
       { icon: 'dollar', label: 'USDT balance', href: '/account/balance' },
       { icon: 'profile', label: 'Username', href: '/account/username', value: user?.username ?? 'Choose' },
       { icon: 'password', label: 'Password', href: '/account/password', value: user?.hasPassword ? 'Set' : 'Not set' },
+      { icon: 'refresh', label: 'Old AURA RUN account', href: '/account/legacy', value: legacySummary(legacy) },
     ],
     [
       { icon: 'report', label: 'Report', href: '/run/report' },

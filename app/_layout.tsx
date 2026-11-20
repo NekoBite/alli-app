@@ -37,6 +37,7 @@ export default function RootLayout() {
   const isNewAccount = useAuthStore((state) => state.isNewAccount);
   const needsPassword = useAuthStore((state) => state.needsPassword);
   const needsUsername = useAuthStore((state) => state.needsUsername);
+  const needsLegacy = useAuthStore((state) => state.needsLegacy);
   const restore = useAuthStore((state) => state.restore);
   const settingsReady = useSettingsStore((state) => state.ready);
   const themePreference = useSettingsStore((state) => state.themePreference);
@@ -99,6 +100,10 @@ export default function RootLayout() {
           {/* Then the username: it is the member's invite link and QR code. */}
           <Stack.Screen name="onboarding/username" options={{ gestureEnabled: false }} />
         </Stack.Protected>
+        <Stack.Protected guard={signedIn && !isNewAccount && !needsPassword && !needsUsername && needsLegacy}>
+          {/* Last: "Were you an AURA RUN member?" Their old account comes over, or staff are asked to find it. */}
+          <Stack.Screen name="onboarding/legacy" options={{ gestureEnabled: false }} />
+        </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="run/active" options={{ gestureEnabled: false }} />
@@ -128,6 +133,7 @@ export default function RootLayout() {
           <Stack.Screen name="account/balance" />
           <Stack.Screen name="account/username" />
           <Stack.Screen name="account/password" />
+          <Stack.Screen name="account/legacy" />
           <Stack.Screen name="achievements" />
         </Stack.Protected>
         {/* Invite links work signed in or out; the screen redirects either way. Declared last so

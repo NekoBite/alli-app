@@ -61,7 +61,7 @@ export type Withdrawal = {
 export type UsdtTransaction = {
   id: string;
   amount: string;
-  kind: 'deposit' | 'membership_purchase' | 'extra_runs_purchase' | 'commission' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment';
+  kind: 'deposit' | 'membership_purchase' | 'extra_runs_purchase' | 'commission' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment' | 'legacy_import';
   createdAt: string;
   generation: number | null;
   fromUsername: string | null;
