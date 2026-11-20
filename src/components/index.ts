@@ -38,3 +38,4 @@ export { ToastHost, toast } from './Toast';
 export { Toggle } from './Toggle';
 export { comingSoon, SoonCover, useInPreview } from './ComingSoon';
 export { DemoRibbon } from './DemoRibbon';
+export { NotificationBell } from './NotificationBell';

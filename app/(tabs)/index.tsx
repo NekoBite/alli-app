@@ -8,6 +8,7 @@ import {
   Divider,
   Icon,
   InviteBanner,
+  NotificationBell,
   ListRow,
   Metrics,
   ProgressBar,
@@ -20,6 +21,7 @@ import {
 import { isAllirun } from '@/config/env';
 import { useAuthStore } from '@/features/auth/store';
 import { useGardenStore } from '@/features/garden/store';
+import { useNotificationStore } from '@/features/notifications/store';
 import { initialsFor } from '@/features/profile/menu';
 import { formatCount, msLeft, progressFraction } from '@/features/quests/quests';
 import { useQuestStore } from '@/features/quests/store';
@@ -53,6 +55,7 @@ export default function TodayScreen() {
   const hub = useReferralStore((s) => s.hub);
   const refreshHub = useReferralStore((s) => s.refreshHub);
   const user = useAuthStore((s) => s.user);
+  const refreshBell = useNotificationStore((s) => s.refresh);
 
   const refreshAll = () => {
     void run.refresh();
@@ -60,6 +63,7 @@ export default function TodayScreen() {
     void wallet.load();
     void quest.refresh();
     void refreshHub();
+    void refreshBell();
   };
 
   useEffect(() => {
@@ -85,7 +89,12 @@ export default function TodayScreen() {
       <ScreenHeader
         eyebrow={`${greeting()}, ${firstName}`}
         title="Today"
-        right={<Avatar initials={initialsFor(user)} onPress={() => router.push('/account')} />}
+        right={
+          <View style={styles.headerRight}>
+            <NotificationBell />
+            <Avatar initials={initialsFor(user)} onPress={() => router.push('/account')} />
+          </View>
+        }
       />
 
       <View style={styles.stack}>
@@ -206,6 +215,7 @@ export default function TodayScreen() {
 
 const styles = themed(() => ({
   stack: { gap: spacing.lg },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   ringCard: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
   progress: { gap: spacing.lg },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },

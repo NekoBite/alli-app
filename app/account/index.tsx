@@ -57,6 +57,7 @@ export default function AccountScreen() {
       { icon: 'profile', label: 'Username', href: '/account/username', value: user?.username ?? 'Choose' },
       { icon: 'password', label: 'Password', href: '/account/password', value: user?.hasPassword ? 'Set' : 'Not set' },
       { icon: 'refresh', label: 'Old AURA RUN account', href: '/account/legacy', value: legacySummary(legacy) },
+      { icon: 'notification', label: 'Notifications', href: '/account/notifications' },
     ],
     [
       { icon: 'report', label: 'Report', href: '/run/report' },
