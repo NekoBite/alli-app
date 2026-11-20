@@ -33,6 +33,7 @@ const KIND_LABEL: Record<UsdtTransaction['kind'], string> = {
   withdrawal: 'Withdrawal',
   withdrawal_reversal: 'Withdrawal refunded',
   adjustment: 'Adjustment',
+  legacy_import: 'From your AURA RUN account',
 };
 
 const STATUS_LABEL: Record<Withdrawal['status'], string> = {

@@ -12,7 +12,7 @@ import {
   Urbanist_700Bold,
 } from '@expo-google-fonts/urbanist';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useLayoutEffect } from 'react';
 import { useColorScheme, View } from 'react-native';
@@ -37,6 +37,7 @@ export default function RootLayout() {
   const isNewAccount = useAuthStore((state) => state.isNewAccount);
   const needsPassword = useAuthStore((state) => state.needsPassword);
   const needsUsername = useAuthStore((state) => state.needsUsername);
+  const needsLegacy = useAuthStore((state) => state.needsLegacy);
   const restore = useAuthStore((state) => state.restore);
   const settingsReady = useSettingsStore((state) => state.ready);
   const themePreference = useSettingsStore((state) => state.themePreference);
@@ -62,6 +63,18 @@ export default function RootLayout() {
   // signed-in routes do not flash before a redirect to sign-in.
   const signedIn = status === 'signedIn';
   const signedOut = status === 'signedOut';
+
+  // The old-account question is also for members who were already signed in when it shipped. The guard below only
+  // takes effect when the screen showing becomes unavailable (straight after sign-in or the username step); a member
+  // who opens the site signed in lands on Today, which stays available, so send them to the question once.
+  const router = useRouter();
+  const segments = useSegments();
+  const legacyStep = signedIn && !isNewAccount && !needsPassword && !needsUsername && needsLegacy;
+  const onLegacy = segments.join('/') === 'onboarding/legacy';
+  const onInvite = segments[0] === 'r';
+  useEffect(() => {
+    if (legacyStep && !onLegacy && !onInvite) router.replace('/onboarding/legacy');
+  }, [legacyStep, onLegacy, onInvite, router]);
 
   // Also wait for the session check: until it answers no route is reachable, and the router would
   // send the address someone opened (a /wallet bookmark, a reload on /run) to the first screen.
@@ -99,6 +112,10 @@ export default function RootLayout() {
           {/* Then the username: it is the member's invite link and QR code. */}
           <Stack.Screen name="onboarding/username" options={{ gestureEnabled: false }} />
         </Stack.Protected>
+        <Stack.Protected guard={signedIn && !isNewAccount && !needsPassword && !needsUsername && needsLegacy}>
+          {/* Last: "Were you an AURA RUN member?" Their old account comes over, or staff are asked to find it. */}
+          <Stack.Screen name="onboarding/legacy" options={{ gestureEnabled: false }} />
+        </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="run/active" options={{ gestureEnabled: false }} />
@@ -128,6 +145,7 @@ export default function RootLayout() {
           <Stack.Screen name="account/balance" />
           <Stack.Screen name="account/username" />
           <Stack.Screen name="account/password" />
+          <Stack.Screen name="account/legacy" />
           <Stack.Screen name="achievements" />
         </Stack.Protected>
         {/* Invite links work signed in or out; the screen redirects either way. Declared last so

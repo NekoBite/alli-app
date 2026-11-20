@@ -233,6 +233,13 @@ What the `allirun` source does (`src/services/api/allirun.ts`):
   SMS and email, and **Save QR image** (a PNG card with the QR, username and link; on a phone it goes
   to the share sheet). Links never expire. Whoever signs up through one joins directly under that
   member; the sign-in page says "Invited by @username".
+- **Old AURA RUN accounts:** the last onboarding step, shown once (also to members already signed in), asks "Were
+  you an AURA RUN member?" (`app/onboarding/legacy.tsx`). An old account with the member's own email moves over at a
+  tap; otherwise the member tells the ALLI team what they remember (old email, often made up, old wallet, sponsor,
+  phone or LINE) and staff move it after checking. Account → Old AURA RUN account (`app/account/legacy.tsx`) has the
+  request and its conversation with staff. API in `src/services/api/legacy.ts`; the server side, the back office and
+  the browser-console script that reads the old admin panel (`tools/aura-migration/console-archive.js`) are
+  described in ALLIAPP-Current's README, "Old AURA RUN accounts".
 - **Run cycle history** (`app/run/cycles.tsx`, from the Run tab's Run balance card): free cycles, runs
   started, and cycles the ALLI Run team added or removed in the back office, with the note they wrote
   for the member (`GET /api/me/run-cycles`; labels in `src/features/run/cycleHistory.ts`, tested).

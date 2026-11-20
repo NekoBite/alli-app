@@ -40,6 +40,8 @@ type LiveMe = {
   needsPassword: boolean;
   walletAddress: string | null;
   onboarded: boolean;
+  /** Ask once whether they had an old AURA RUN account (absent on a back end from before old accounts). */
+  legacyPrompt?: boolean;
   sponsor: string | null;
   balance: string;
   depositAddress: string | null;
@@ -149,6 +151,7 @@ async function sessionFromCookie(extra: Partial<AuthSession> = {}): Promise<Auth
     // The live site shows "Your wallet is ready" once, until the member's wallet address is saved.
     isNew: !me.onboarded,
     needsUsername: !me.username,
+    needsLegacy: me.legacyPrompt === true,
     ...extra,
   };
 }

@@ -7,13 +7,43 @@ a credential. The output holds personal data: it stays on your machine and out o
 
 | Tool | What it does |
 |---|---|
+| **`console-archive.js`** | **Start here.** Paste into the browser console on the old admin panel. Reads members, the whole commission ledger and every profile (sponsor, downline, balances, wallet, withdrawals, transactions) and downloads one `aura-archive-<date>.json` for the ALLI back office to import. Nothing to install. |
 | `crawl-admin.mjs` | Reads the dashboard, the Members list, the whole Commissions ledger and every member's profile. **Read-only.** |
 | `redact-har.mjs` | Strips a browser network recording (HAR) so it can be shared. |
 | `console-export.js`, `export-members.mjs` | The earlier Members-list-only exporters. The crawler replaces them. |
 | `verify-commissions.mjs` | Replays the old commission ledger through ALLI's rules and says which one the old system used. |
 | `import-members.mjs` | Dry-run importer: turns `members.csv` into reviewable JSON and seed SQL. |
 
-## Running the crawler
+## The archive in four steps (browser console, nothing to install)
+
+1. Open the old admin panel (`admin-aurarun.lnw.dev`) in Chrome and log in as usual. Wait for the Dashboard.
+2. Open DevTools (F12 or Cmd+Option+J) → **Console**. If Chrome asks, type `allow pasting` and press Enter.
+3. Open [`console-archive.js`](console-archive.js), copy **all** of it, paste it into the console, press Enter.
+   A small panel appears at the bottom right showing progress. About 1,200 profiles take 25–40 minutes;
+   leave the tab open (another tab is fine).
+4. When it says **DONE**, the browser downloads `aura-archive-<date>.json`. Upload that file in the ALLI back office:
+   **Old accounts → Import archive**.
+
+If the panel logs you out, or you press **Stop**: log in again and paste the script again. Every profile is saved
+in the browser as it is read, so it carries on where it stopped. To start over from nothing, run
+`window.AURA_ARCHIVE = { fresh: true }` in the console first. A trial run of 20 profiles:
+`window.AURA_ARCHIVE = { limit: 20 }`.
+
+It reads pages in an iframe inside its progress panel (or a pop-up window, if the panel refuses iframes: allow
+pop-ups for the site when Chrome asks). It only opens pages, clicks **Next**, and, for a member whose page it
+cannot find any other way, types the email into **Search by email**. It never touches Activate, Suspend, Ban or
+Save. The file holds every member's email, wallet and balances: keep it on your machine.
+
+What the file holds: `members[]` (one per member: tier, status, balances, wallet, sponsor, direct referrals,
+commissions earned, withdrawals, upgrades, recent transactions), `commissions[]` (the whole Commissions ledger),
+`checks` (members whose profile could not be read, sponsors that disagree with the sponsor's own referral list)
+and `raw` (each profile's page text, so it can be re-parsed later without the panel).
+
+To change the script, edit `console-archive.src.js` and run `npm run build:console`; the parsers are inlined
+from `lib/`. `npm run test:console` pastes it into Chromium against the mock panel (logout and resume, a panel
+that refuses iframes, full sponsor tree, full wallets).
+
+## Running the crawler (Playwright, the alternative)
 
 ```bash
 cd tools/aura-migration

@@ -28,6 +28,8 @@ export type AuthSession = {
   needsUsername?: boolean;
   /** The member has no password yet: the app asks for one now. */
   needsPassword?: boolean;
+  /** Ask once whether the member had an account on the old AURA RUN site, to bring it over. */
+  needsLegacy?: boolean;
 };
 
 /** Password sign-in either signs in, or (an account with no password yet) emails a code instead. */
@@ -75,8 +77,9 @@ const HOUR = 3_600_000;
 
 function mockSession(email: string | null, displayName: string | null): AuthSession {
   return {
-    // Mock mode treats every sign-in as the first, so the onboarding screen can be reviewed.
+    // Mock mode treats every sign-in as the first, so the onboarding screens can be reviewed.
     isNew: true,
+    needsLegacy: true,
     token: `mock-session-${Date.now().toString(36)}`,
     expiresAt: new Date(Date.now() + 30 * 24 * HOUR).toISOString(),
     user: {

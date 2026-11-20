@@ -36,6 +36,11 @@ type AuthState = {
    * screen after the wallet and password steps until one is set.
    */
   needsUsername: boolean;
+  /**
+   * Ask once, after the other onboarding steps, whether the member had an account on the old AURA RUN site
+   * (the old account with their email, or a request for staff to find one).
+   */
+  needsLegacy: boolean;
   busy: boolean;
   error?: string;
 
@@ -53,6 +58,8 @@ type AuthState = {
   passwordDone: () => void;
   /** The username is set: it is now the member's invite link. */
   usernameDone: (username: string) => void;
+  /** The old-account question is answered (moved, asked staff, or "I'm new"). */
+  legacyDone: () => void;
   /** Refreshes the signed-in user (username, password state). */
   refreshUser: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -70,6 +77,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isNewAccount: false,
   needsPassword: false,
   needsUsername: false,
+  needsLegacy: false,
 
   async restore() {
     if (isAllirun) {
@@ -166,6 +174,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ needsUsername: false, user: user ? { ...user, username, displayName: user.displayName ?? username } : undefined });
   },
 
+  legacyDone() {
+    set({ needsLegacy: false });
+  },
+
   async refreshUser() {
     try {
       set({ user: await authApi.me() });
@@ -188,6 +200,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isNewAccount: false,
       needsPassword: false,
       needsUsername: false,
+      needsLegacy: false,
     });
   },
 
@@ -226,6 +239,7 @@ async function restoreCookieSession(set: (partial: Partial<AuthState>) => void):
       isNewAccount: !me.onboarded,
       needsPassword: false,
       needsUsername: !me.username,
+      needsLegacy: me.legacyPrompt === true,
       error: undefined,
     });
   } catch (error) {
@@ -250,6 +264,7 @@ async function signedIn(session: AuthSession, set: (partial: Partial<AuthState>)
     needsPassword: session.needsPassword === true,
     // Only the live ALLI Run site makes the username the invite link today; elsewhere it stays optional.
     needsUsername: isAllirun && session.needsUsername === true,
+    needsLegacy: session.needsLegacy === true,
   });
 }
 

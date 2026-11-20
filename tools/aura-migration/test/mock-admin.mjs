@@ -71,8 +71,9 @@ const shell = (title, body, script = '') => `<!doctype html><html><head><meta ch
 /**
  * @param {{ members?: number, expireAfter?: number }} options
  *   expireAfter: after this many profile requests the panel answers with the login page.
+ *   frameDeny: every page is sent with X-Frame-Options: DENY.
  */
-export function startMockAdmin({ members: count = 45, expireAfter: initialExpire = Infinity } = {}) {
+export function startMockAdmin({ members: count = 45, expireAfter: initialExpire = Infinity, frameDeny = false } = {}) {
   let expireAfter = initialExpire;
   const { members, commissions } = buildData(count);
   const stats = { mutations: [], profileRequests: 0, requests: 0 };
@@ -158,7 +159,8 @@ export function startMockAdmin({ members: count = 45, expireAfter: initialExpire
   });
 
   const html = (res, body, status = 200) => {
-    res.writeHead(status, { 'content-type': 'text/html; charset=utf-8' });
+    // frameDeny: the panel refuses to be shown in an iframe, as many admin panels do.
+    res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', ...(frameDeny ? { 'x-frame-options': 'DENY' } : {}) });
     res.end(body);
   };
 
