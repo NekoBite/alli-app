@@ -36,7 +36,11 @@ in-memory mocks behind a typed interface, marked with `TODO`. Nothing here moves
 
 ## Sign in
 
-The app opens on a sign-in screen. Two roads to one session: a six-digit code by email, or a
+A signed-out visitor always starts on the **front page** (`app/welcome.tsx`): the intro slides and **Get started**,
+which offers **Create an account** (`/sign-in?mode=signup`: email, then the emailed code, then onboarding: wallet,
+password, username, the AURA RUN question) or **Sign in** (`/sign-in?mode=signin`: email and password, or an emailed
+code for a forgotten or never-set password). Each screen links to the other, and an invite link `/r/<username>` opens
+Create an account with the inviter shown. Two roads to one session: a six-digit code by email, or a
 provider's consent screen for Google, Facebook or X. Both are authorization-code flows with PKCE
 (`src/features/auth/oauth.ts`): the phone only ever holds the code, and the server, which holds
 the client secret, exchanges it and asks the provider who signed in. No provider token touches the
@@ -85,7 +89,7 @@ npx eas build -p android     # or use EAS (run `eas init` first)
 ```
 app/                       expo-router routes (the file tree IS the navigation)
   _layout.tsx              root stack, fonts, theme, toast + polyfills
-  welcome                  splash + walkthrough, once per device before the first sign-in
+  welcome                  the front page for every signed-out visitor: intro slides, Get started → sign up / sign in
   (tabs)/                  Today · ALLI RUN · Garden · Market · Wallet
   onboarding/wallet        1.3 wallet ready — once, after the sign-in that creates the account
   run/active|summary       live run, then the reward breakdown

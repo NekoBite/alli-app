@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import {
@@ -32,20 +33,43 @@ import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 /** Seconds before "Resend" comes back. The server rate-limits too; this only keeps the UI honest. */
 const RESEND_AFTER = 60;
 
-/** 1.1 Sign in → 1.2 Verify code. One route: the code step is the same screen with an email held. */
+export type AuthMode = 'signup' | 'signin';
+
+/**
+ * 1.1 Create an account / Sign in → 1.2 Verify code. Reached from the front page's Get started (`?mode=signup` or
+ * `?mode=signin`) or an invite link (sign-up). One route: the code step is the same screen with an email held.
+ */
 export default function SignInScreen() {
   useTheme();
   const pendingEmail = useAuthStore((s) => s.pendingEmail);
-  return pendingEmail ? <VerifyCode email={pendingEmail} /> : <EnterEmail />;
+  const { mode: param } = useLocalSearchParams<{ mode?: string }>();
+  const mode: AuthMode = param === 'signup' ? 'signup' : 'signin';
+  return pendingEmail ? <VerifyCode email={pendingEmail} mode={mode} /> : <EnterEmail mode={mode} />;
 }
 
-function EnterEmail() {
+/** Back to the front page, or wherever the visitor came from. */
+function useLeave() {
+  const router = useRouter();
+  return () => {
+    useAuthStore.setState({ error: undefined });
+    if (router.canGoBack()) router.back();
+    else router.replace('/welcome');
+  };
+}
+
+function EnterEmail({ mode }: { mode: AuthMode }) {
   const { busy, error, requestCode, signInWithProvider, loginWithPassword, referralCode } = useAuthStore();
+  const router = useRouter();
+  const leave = useLeave();
   const [email, setEmail] = useState('');
-  // Members sign in with a password after their first code; a new member (or a forgotten password)
-  // uses the emailed code.
-  const [withPassword, setWithPassword] = useState(false);
+  // Signing in is with a password (members choose one after their first code); creating an account, a forgotten
+  // password, or an account with no password yet uses an emailed code.
+  const withPassword = mode === 'signin';
   const [password, setPassword] = useState('');
+  const switchTo = (next: AuthMode) => {
+    useAuthStore.setState({ error: undefined });
+    router.setParams({ mode: next });
+  };
 
   const onProvider = async (input: OAuthCode) => {
     try {
@@ -81,15 +105,22 @@ function EnterEmail() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
       <Screen plain>
+        <View style={styles.back}>
+          <BackButton onPress={leave} />
+        </View>
         <View style={styles.top}>
           <Logo size={72} />
           <Text variant="titleLarge" center>
-            Let’s get started!
+            {withPassword ? 'Welcome back' : 'Create your account'}
           </Text>
           <Text variant="subtitle" color={colors.textDim} center>
-            Walk 6,000 steps a day, grow a tree, and earn ALLI on BNB Smart Chain.
+            {withPassword
+              ? 'Sign in with your email and password.'
+              : 'Enter your email and we will send you a 6-digit code. Then set up your wallet, password and username.'}
           </Text>
-          <Pill kind="status" color={colors.ok} label={isAllirun ? 'Free BNB Smart Chain wallet on sign-up' : 'Free wallet + Leather NFT shoe on sign-up'} style={styles.centered} />
+          {withPassword ? null : (
+            <Pill kind="status" color={colors.ok} label={isAllirun ? 'Free BNB Smart Chain wallet on sign-up' : 'Free wallet + Leather NFT shoe on sign-up'} style={styles.centered} />
+          )}
           {referralCode ? (
             <Pill kind="status" color={colors.accent} label={/^[A-Za-z]{3}-[A-Za-z0-9]{6}$/.test(referralCode) ? `Invited with ${referralCode}` : `Invited by @${referralCode}`} style={styles.centered} />
           ) : null}
@@ -130,7 +161,7 @@ function EnterEmail() {
               />
               <Button label="Sign in" loading={busy} disabled={!emailValid || !password} onPress={() => void onPassword()} />
               <Button
-                label="Forgot password? Email me a code"
+                label="Forgot or no password? Email me a code"
                 variant="ghost"
                 disabled={!emailValid || busy}
                 onPress={() => void onSendCode()}
@@ -140,9 +171,9 @@ function EnterEmail() {
             <Button label="Send me a code" loading={busy} disabled={!emailValid} onPress={() => void onSendCode()} />
           )}
           <Button
-            label={withPassword ? 'New here? Sign up with an emailed code' : 'I have a password'}
+            label={withPassword ? 'New to ALLI? Create an account' : 'Already have an account? Sign in'}
             variant="ghost"
-            onPress={() => setWithPassword((v) => !v)}
+            onPress={() => switchTo(withPassword ? 'signup' : 'signin')}
           />
         </View>
 
@@ -201,7 +232,7 @@ function LiveProviders({ busy, referralCode }: { busy: boolean; referralCode?: s
   );
 }
 
-function VerifyCode({ email }: { email: string }) {
+function VerifyCode({ email, mode }: { email: string; mode: AuthMode }) {
   const { busy, error, verifyCode, cancelCode } = useAuthStore();
   const [code, setCode] = useState('');
   const [wait, setWait] = useState(RESEND_AFTER);
@@ -328,7 +359,7 @@ function VerifyCode({ email }: { email: string }) {
       </View>
 
       <View style={styles.form}>
-        <Button label="Sign in" loading={busy} disabled={code.length !== 6} onPress={() => void submit(code)} />
+        <Button label={mode === 'signup' ? 'Create account' : 'Sign in'} loading={busy} disabled={code.length !== 6} onPress={() => void submit(code)} />
         <Button label="Use a different email" variant="ghost" onPress={cancelCode} />
       </View>
     </Screen>
@@ -337,7 +368,7 @@ function VerifyCode({ email }: { email: string }) {
 
 const styles = themed(() => ({
   flex: { flex: 1 },
-  top: { alignItems: 'center', gap: spacing.md, marginTop: spacing.xxl, marginBottom: spacing.xxl },
+  top: { alignItems: 'center', gap: spacing.md, marginBottom: spacing.xxl },
   centered: { alignSelf: 'center' },
   form: { gap: spacing.lg },
   providers: { gap: spacing.lg, marginTop: spacing.xl },
