@@ -1,9 +1,9 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Icon, Logo, Meter, RankBadge, ShoeMedal, Text } from '@/components';
-import { useSettingsStore } from '@/features/settings/store';
 import { StepRing } from '@/features/run/ui/StepRing';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 
@@ -62,14 +62,16 @@ function Preview({ page }: { page: number }) {
 }
 
 /**
- * The kit's walkthrough, shown once before the first sign-in: a phone on the brand colour, a
- * sheet with a line about each of ALLI's pillars, page dots, and Skip / Continue.
+ * The front page, for every signed-out visitor: a phone on the brand colour, a sheet with a line about each of ALLI's
+ * pillars, page dots, and Get started, which asks whether to create an account or sign in.
  */
 export default function WelcomeScreen() {
   useTheme();
   const insets = useSafeAreaInsets();
-  const finish = useSettingsStore((s) => s.finishWalkthrough);
+  const router = useRouter();
   const [page, setPage] = useState(0);
+  const [choosing, setChoosing] = useState(false);
+  const go = (mode: 'signup' | 'signin') => router.push({ pathname: '/sign-in', params: { mode } });
   const last = page === PAGES.length - 1;
   const copy = PAGES[page]!;
 
@@ -105,13 +107,21 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.xl }]}>
-        {last ? (
-          <Button label="Get started" onPress={finish} style={styles.flex} />
-        ) : (
+        {choosing ? (
           <>
-            <Button label="Skip" variant="secondary" onPress={finish} style={styles.flex} />
-            <Button label="Continue" onPress={() => setPage(page + 1)} style={styles.flex} />
+            <Text variant="body" color={colors.textDim} center>
+              New to ALLI? Create an account with your email. Already a member? Sign in.
+            </Text>
+            <View style={styles.row}>
+              <Button label="Sign in" variant="secondary" onPress={() => go('signin')} style={styles.flex} />
+              <Button label="Create an account" onPress={() => go('signup')} style={styles.flex} />
+            </View>
           </>
+        ) : (
+          <View style={styles.row}>
+            {last ? null : <Button label="Next" variant="secondary" onPress={() => setPage(page + 1)} style={styles.flex} />}
+            <Button label="Get started" onPress={() => setChoosing(true)} style={styles.flex} />
+          </View>
         )}
       </View>
     </View>
@@ -162,9 +172,9 @@ const styles = themed(() => ({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.track },
   dotOn: { width: 32, backgroundColor: colors.primary },
+  row: { flexDirection: 'row', gap: spacing.lg },
   actions: {
-    flexDirection: 'row',
-    gap: spacing.lg,
+    gap: spacing.md,
     paddingHorizontal: spacing.gutter,
     paddingTop: spacing.xl,
     backgroundColor: colors.bgPlain,

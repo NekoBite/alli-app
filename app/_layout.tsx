@@ -41,7 +41,6 @@ export default function RootLayout() {
   const restore = useAuthStore((state) => state.restore);
   const settingsReady = useSettingsStore((state) => state.ready);
   const themePreference = useSettingsStore((state) => state.themePreference);
-  const walkthroughSeen = useSettingsStore((state) => state.walkthroughSeen);
   const loadSettings = useSettingsStore((state) => state.load);
   const systemScheme = useColorScheme();
   const { scheme } = useTheme();
@@ -93,8 +92,8 @@ export default function RootLayout() {
           animation: 'slide_from_right',
         }}
       >
-        <Stack.Protected guard={signedOut && !walkthroughSeen}>
-          {/* Shown once per device, before the first sign-in. */}
+        <Stack.Protected guard={signedOut}>
+          {/* The front page: every signed-out visitor starts here, then Get started → Create an account or Sign in. */}
           <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
         </Stack.Protected>
         <Stack.Protected guard={signedOut}>
