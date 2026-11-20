@@ -3,8 +3,8 @@
 _2026-11-19. Nothing here is built yet. This file:_
 - _Replaces the game economy in `docs/handoff/garden.md`, but keeps much of the technical groundwork
   (see section 2)._
-- _Has the owner's answers of 19 Nov (two rounds), in section 15. The questions still open, and the
-  ones to put to the client, are listed there too._
+- _Has the owner's answers of 19 and 20 Nov (three rounds), in section 15. The questions still open,
+  and the ones to put to the client, are listed there too._
 
 _**Both surfaces.** This design is for the app **and** the live web app (allirun.allicoin.io, which
 serves this app's web build). Because the store release waits for DUNS, the web gets it first. How it
@@ -23,12 +23,18 @@ referral commission, goes to the tree owners **at that moment**. That share is s
 changed at any time. On each tree it hangs as **fruit whose amount is hidden**. The member **picks** a
 fruit to reveal the amount, and it is added to their USDT balance.
 
-When the lock ends, a member who wants out **sells the tree back to ALLI** and is paid **in ALLI**:
+The lock is **6 months**, a staff setting. When it ends, a member who wants out **sells the tree back to
+ALLI** and gets their principal back **in ALLI, at the price of the day they bought**:
 - a Mango returns exactly the ALLI it holds
-- a Cherry returns ALLI worth the USDT paid for it
+- a Cherry returns the ALLI its 100 USDT bought on the day it was planted
 
-Daily garden activities are for fun only. They earn **collectibles and cosmetics**, and never change a
-balance, a stake or a reward.
+A new tree starts as a **seed** and grows into a tree the moment its owner completes their first daily
+activity. Fruit does not wait for that: a seed earns from the moment it is planted. Daily garden
+activities are otherwise for fun. They earn **collectibles and cosmetics**, and never change a balance,
+a stake or a reward.
+
+Plantings pay **Garden referral commission**: a program of its own, with generations and rates that
+staff set freely.
 
 > Every run in ALLI Run brings rain to the Garden. The rain becomes fruit, and the fruit is yours to pick.
 
@@ -36,7 +42,7 @@ balance, a stake or a reward.
 
 | Current design (handoff) | Garden v2 | Why |
 |---|---|---|
-| A seed is **bought**: the price is spent | A tree is a **stake** at a fixed, staff-set price (100 USDT today). Its value comes back, in ALLI, when the tree is sold back after its lock | Owner: staking feature |
+| A seed is **bought**: the price is spent | A tree is a **stake** at a fixed, staff-set price (100 USDT today). Its principal comes back, in ALLI at the purchase-day price, when the tree is sold back after its lock | Owner: staking feature |
 | Water, sun and soil meters; rewards need care | **No care meters affect money.** Care is cosmetic | Investors cannot lose rewards for not tapping |
 | Trees wilt, die, retire after 30 days | **Trees never die.** They live until sold back | A stake cannot die |
 | Rewards in stars, fractions vs. whole-star columns | Rewards in **USDT** for both trees, through the ledger | Owner. Removes open questions 2 and 3 of the handoff |
@@ -90,14 +96,15 @@ balance, a stake or a reward.
 |---|---|---|
 | Price per tree (staff-set) | **100 USDT worth of ALLI**, in ALLI at the ALLI price on the day it is planted | **100 USDT** |
 | Launch access | **Planted by staff only**, for OTC investors | **Members plant it themselves**, paid from their USDT balance |
-| What the tree holds | The ALLI paid for it (custodied by the client, off-chain at first) | The 100 USDT paid for it, debited through `ledger.post` |
+| What the tree holds | The ALLI paid for it (custodied by the client, off-chain at first) | The ALLI that its 100 USDT is worth on planting day, fixed then. The USDT is debited through `ledger.post` |
 | Fruit paid in | **USDT** | **USDT** |
 | Reward pool | Mango pool | Cherry pool |
-| Lock | Set per planting by staff (OTC terms) | Chosen from a menu when planting (settings; to be decided) |
-| Selling it back after the lock | **Exactly the ALLI it holds**, to the in-app ALLI balance | **ALLI worth the USDT paid**, at the ALLI price on the day of the sale, to the in-app ALLI balance |
+| Lock | **6 months** (staff setting); staff may set another date for an OTC deal | **6 months** (staff setting) |
+| Selling it back after the lock | **Exactly the ALLI it holds**, to the in-app ALLI balance | **The ALLI its USDT bought on planting day** (100 USDT ÷ that day's ALLI price), to the in-app ALLI balance |
 | Look | Golden-orange fruit, broad dark-green canopy | Pink blossom season, then deep red cherries |
 
-- **Each tree records the price it was bought at** (its value in USDT) and what it holds (ALLI or USDT).
+- **Each tree records the price it was bought at** (its value in USDT), the ALLI price that day, and the
+  ALLI it will return. All three are fixed at planting.
   - When staff change a price, only trees planted afterwards cost the new price.
   - Trees already in the ground keep their own terms.
 - **Shares follow the price paid.** Inside a pool, each tree's share of a sale is its value in USDT,
@@ -126,7 +133,7 @@ balance, a stake or a reward.
    - the **number of trees**
      - The form shows the ALLI this holds: trees × Mango price ÷ the ALLI price today.
      - For example, 100 trees × 100 USDT at 0.05 USDT per ALLI = 200,000 ALLI.
-   - the lock end date
+   - the lock end date (6 months from today by default, from the lock setting)
    - the OTC reference (deal number or payment reference)
    - a staff-only reason, and an optional note the member sees
 3. _Recommended:_ **maker-checker**. A second staff member approves before the tree exists, because this
@@ -137,28 +144,29 @@ balance, a stake or a reward.
 
 ### Cherry (self-serve from launch)
 
-1. The member opens **Plant Cherries** and chooses:
-   - how many trees, at 100 USDT each
-   - a lock from the menu
+1. The member opens **Plant Cherries** and chooses how many trees, at 100 USDT each.
+   - The screen shows the lock (6 months, until a date) and the ALLI they will get back at the end
+     (100 USDT ÷ today's ALLI price, per tree).
+   - Planting is closed while no ALLI price is set (`alliPriceUsdt` = 0).
 2. They confirm. One transaction, with an `Idempotency-Key`:
    - the debit through `ledger.post`
-   - the stake and its history row
+   - the grove, its history row, the ALLI price used and the ALLI it will return
    - the pool's total
-3. The tree shares in every Run sale from that moment.
+   - **the Garden referral commission** to the member's sponsors (section 6a)
+3. The grove appears as **seeds**. It shares in every Run sale from that moment.
 
 ### Selling the tree back (both trees)
 
 - **Before the lock ends, there is no way out.** The tree page shows the unlock date and a progress
   vine; it has no sell button.
 - **After the lock ends**, **Sell trees** appears. ALLI buys the tree back **in ALLI**, credited to
-  the member's in-app ALLI balance (`alli_balance`, with an `alli_entries` row):
+  the member's in-app ALLI balance (`alli_balance`, with an `alli_entries` row). It returns the
+  principal, priced on the day the tree was bought (owner's decision):
   - **Mango:** exactly the ALLI it holds, whatever the ALLI price has done since.
-  - **Cherry:** ALLI worth the USDT paid for it, at **the ALLI price on the day of the sale**. That is the
-    staff-set `alliPriceUsdt`, the price the star swap uses. For example, 100 USDT at 0.05 USDT per ALLI
-    is 2,000 ALLI.
-  - The sale is refused while no ALLI price is set (`alliPriceUsdt` = 0).
-  - _To confirm (section 15):_ the price on the day of the sale, as above, or the price on the day the
-    tree was planted.
+  - **Cherry:** the ALLI its USDT bought on planting day. For example, 100 USDT planted at
+    0.05 USDT per ALLI returns 2,000 ALLI, whatever the ALLI price is on the day of the sale.
+  - Both trees are therefore the same at the end: a fixed number of ALLI, known from the first day and
+    shown on the grove page all along.
 - **The ALLI stays in the app** until sending ALLI on-chain is built, the same as swapped ALLI today.
 - **Every unpicked fruit is picked automatically** in the same transaction, and shown on the sale
   receipt. A member never loses fruit by selling.
@@ -167,6 +175,26 @@ balance, a stake or a reward.
   Journal ("Cherry #2, 182 days, 640 fruit"). Cosmetics stay with the member.
 - **For investors**, the buttons say plain words ("Sell 10 trees · returns 20,000 ALLI"). The metaphor is
   the decoration, not the label.
+
+## 6a. Garden referral commission
+
+- **A program of its own**, separate from ALLI Run's and the Card's (owner's decision).
+- **Every planting pays it:** a member's Cherry purchase, and staff-planted Mangos (_to confirm:_ section
+  15).
+- **Generations and rates are set freely by staff**, in the same shape as Run's `commissionLevels`:
+  - any depth up to 20 generations
+  - each level a percentage of the tree price, or a fixed amount per tree
+  - versioned, audited, and edited in the back office under its own permission
+- **Paid in the currency the tree was bought in, at the moment of the planting**, in the same
+  transaction:
+  - Cherry: USDT, credited through `ledger.post`, as Run commission is.
+  - Mango: ALLI, to `alli_balance`. _To confirm._
+- **Never more than the price.** Validation refuses levels that add up to more than a tree's price, as
+  it does for Run.
+- **Who qualifies** is a setting of this program, separate from Run's `requireActiveMembership`. It
+  could be "has an active membership", "owns a growing tree", or nobody needs to qualify.
+- **Commission and principal:** commission is paid from the USDT the platform receives. It does not
+  reduce what the planter gets back, which is the full principal in ALLI.
 
 ## 6. Where the fruit comes from: rain at every Run sale
 
@@ -230,6 +258,9 @@ Recommendations:
   variable.
 - **Optional cap per pool:** a yearly-yield ceiling (a setting). Rain above it goes into a **reservoir**
   (a water tank in the scene) that tops up quiet days. Staff can see the reservoir.
+  - The owner is undecided.
+  - **Launch without it.** It can be added later without touching anyone's past fruit, because it only
+    changes how future rain is shared out.
 
 ## 7. Fruit: hidden until picked
 
@@ -238,11 +269,13 @@ Recommendations:
 - **Every Run sale makes the fruit on every tree in the pool grow.** The member sees rain arriving
   through the day as fruit swelling and ripening. That is the visible form of "every USDT paid into Run
   goes to the tree owners".
-- **A fruit ripens once it holds at least a minimum** (a setting, e.g. 0.10 USDT). Then a new green fruit
-  starts. Without a minimum, a sale worth 0.0004 USDT to a small tree would be a fruit that reveals
-  "+0.0004 USDT", which feels worse than none. With the setting at 0, every sale is its own fruit.
-  - A ripe fruit holds **the sales that filled it**, so amounts vary from fruit to fruit and each pick is
-    a small surprise. It is a surprise about the member's own money, not a lottery.
+- **No condition stands between a sale and a member's fruit** (owner's decision): no minimum, no care,
+  no activity, no growth stage. Every Run sale adds to the fruit of every tree in the pool, seeds
+  included.
+  - A fruit holds **the sales since the last one ripened**, so amounts vary from fruit to fruit and each
+    pick is a small surprise. It is a surprise about the member's own money, not a lottery.
+  - **How sales become fruit is a display choice only:** one fruit per sale, or per hour of sales. It
+    keeps the tree readable, and it never holds money back.
 - **The tree shows up to 14 ripe fruit.** More than that hang as **bunches**, and a bunch is picked in
   one go. A member away for a month still sees a full tree, not a thousand sprites.
 
@@ -278,15 +311,18 @@ Recommendations:
 
 - **Blossoms and rain.** Rain falls in the scene while sales are coming in. Its intensity is today's
   community rain compared with the 7-day average, never the member's amount.
-- **A young tree that is too small to bear** puts its ripe fruit in a basket beside it. Rewards start on
-  day one. Growth never delays money.
+- **A seed that has not grown yet** puts its fruit in a basket beside it, ready to pick. Rewards start
+  the moment it is planted. Growth never delays money.
 
 ## 8. What the tree's look means
 
-- **Growth stage comes from the stake's age:** Seed (day 0) → Sprout (1–6) → Sapling (7–29) → Young
-  (30–89) → Mature (90–179) → Grand (180+).
-  - This is the "watch it grow" retention hook.
-  - It costs nothing, because it is just time.
+- **Seed, then tree** (owner's decision): a new planting shows as a seed in the ground.
+  - **The moment its owner completes their first daily activity, every seed they own grows into a full
+    tree, instantly**, with a growth animation.
+  - This is the onboarding hook. It brings a new member into the play layer on day one.
+  - It changes nothing about money: a seed earns from the moment it is planted.
+  - _Option, later:_ small seasonal or age touches on a grown tree (more blossoms after a few months).
+    Purely cosmetic.
 - **Grove size:** the number of trees is shown on a **wooden name plaque**, with tiers (a bronze, silver
   or gold border by count). It is not shown by tree size. A one-tree member's tree looks just as healthy
   and beautiful as an investor's grove.
@@ -304,7 +340,7 @@ Recommendations:
 
 | Activity | Mechanic | Earns |
 |---|---|---|
-| **Morning dew** | Tap to water each tree once a day | Streak; streak milestones unlock pots and fences |
+| **Morning dew** | Tap to water each tree once a day. **Ships at launch**: it is the first daily activity, and it grows a member's seeds into trees | Streak; streak milestones unlock pots and fences |
 | **Butterfly catch** | Butterflies cross the scene; tap to catch | Journal entries (real Thai species, a set to complete) |
 | **Sort the waste** | Existing compost minigame | Compost-themed decorations |
 | **Mulch** / **Clear the haze** | Existing minigames | Seasonal items |
@@ -337,11 +373,11 @@ The collection book: butterflies, birds, leaves, seasonal items, and the signpos
 | Screen | Content |
 |---|---|
 | **Garden (tab)** | Orchard overview: all groves, ripe-fruit counts, the rain indicator. Swipe into one grove (one planting) per page. A toggle for **Garden view / Statement view** |
-| **Grove page** | The scene with ripe and growing fruit, the plaque (tree count and type), the lock vine and the basket. What the grove holds (ALLI for Mango, USDT paid for Cherry), unlock date, picked in the last 30 days, total picked. Today's activities |
+| **Grove page** | The scene (seed or tree) with its fruit, the plaque (tree count and type), the lock vine and the basket. The ALLI it returns, unlock date, picked in the last 30 days, total picked. Today's activities, with a "Water your seeds to grow them" prompt while it is still a seed |
 | **Pick reveal** | The fruit drops, the amount appears, and a line says the balance went up |
 | **Statement view** | For investors: a table of trees, picks per day, totals, the last-30-days figure from picked fruit, and CSV/PDF export. Unpicked fruit appear as a count |
-| **Plant Cherries** | Number of trees × 100 USDT, lock menu, the USDT balance. Three clear lines: rewards vary and are not guaranteed; the money is locked until the date shown; selling back pays **ALLI** worth the USDT paid, at the ALLI price on the day of the sale. Confirm |
-| **Sell trees** | Only after the lock ends. It shows the ALLI returned (and for Cherry, the ALLI price used) and the fruit that will be picked with it. Confirm, then a receipt |
+| **Plant Cherries** | Number of trees × 100 USDT, the USDT balance, and three clear lines: rewards vary and are not guaranteed; the money is locked for 6 months, until the date shown; selling back returns **N ALLI** (today's ALLI price is shown). Confirm |
+| **Sell trees** | Only after the lock ends. It shows the ALLI returned (fixed since planting) and the fruit that will be picked with it. Confirm, then a receipt |
 | **Activities** | The shared minigame shell (already built), with collectible rewards |
 | **Journal and Decorate** | Collection pages, and an editor to place cosmetics |
 
@@ -352,14 +388,19 @@ team for ALLI holders. Contact us."_
 
 - **Garden settings** (a page like `pageQuests`):
   - **the payout ratio:** the garden share (0–100% of Run profit) and the Mango/Cherry split
-  - **tree prices** in USDT (Mango 100, Cherry 100 at launch). A Mango's ALLI amount follows from the
-    existing ALLI price (`alliPriceUsdt`)
-  - the minimum fruit value
-  - Cherry: on/off, lock menu, any maximum per member
+  - **tree prices** in USDT (Mango 100, Cherry 100 at launch). The ALLI a tree holds follows from the
+    existing ALLI price (`alliPriceUsdt`) on its planting day
+  - **the lock:** 6 months at launch, adjustable. It applies to new plantings only
+  - Cherry: on/off, any maximum per member
   - an optional cap per pool
   - each pool's on/off switch
 - **Plant Mangos:** form (member, number of trees, lock, OTC reference) plus an approval queue
   (maker-checker), and a list of groves with their OTC references.
+- **Garden commission:** its own page, like Commission Config:
+  - the levels (generations, % or fixed per tree)
+  - who qualifies
+  - whether staff-planted Mangos pay it
+  - a commission ledger filtered to the Garden
 - **Pools:**
   - today's rain
   - the running total
@@ -371,7 +412,8 @@ team for ALLI holders. Contact us."_
 - **Permissions:**
   - `garden.plant`
   - `garden.approve`
-  - `garden.settings` (a commission-level permission, since it moves money)
+  - `garden.settings` (a commission-level permission, since it moves money; it covers the Garden
+    commission levels too)
 
 ## 12. Data sketch (ALLIAPP-Current, migrations 014+)
 
@@ -381,15 +423,19 @@ garden_pools           pool ENUM('mango','cherry'), total_value (USDT), acc_per_
                        reservoir, updated_at
 garden_stakes          one row per grove (a planting of N trees):
                        id, user_id, tree ENUM('mango','cherry'), trees, price_per_tree (USDT),
-                       value (= trees × price, the weight), alli_held (Mango) / usdt_paid (Cherry),
-                       alli_price_at_plant, status ENUM('pending_approval','active','sold'),
+                       value (= trees × price, the weight), usdt_paid (Cherry), alli_price_at_plant,
+                       alli_returned_on_sale (both trees: fixed at planting),
+                       grown_at (first daily activity; display only),
+                       status ENUM('pending_approval','active','sold'),
                        planted_at, lock_until, source ENUM('staff_otc','self'), otc_ref,
                        acc_at_last_pick, last_inflow_picked, planted_by, approved_by, settings_version
 garden_stake_entries   signed history per grove (planted, sold), total after
 garden_inflows         id, pool, purchase_id, profit, rain, acc_after, settings_version
                        (UNIQUE purchase_id, pool)
 garden_picks           id, stake_id, user_id, from_inflow, to_inflow, amount, ledger_entry_id
-garden_sales           stake_id, alli_returned, alli_price_used (Cherry), fruit_picked, alli_entry_id
+garden_sales           stake_id, alli_returned, fruit_picked, alli_entry_id
+garden_commissions     stake_id, level, sponsor_id, rule ('percent:10' / 'fixed:5'), amount, currency,
+                       ledger_entry_id or alli_entry_id, settings_version
 ```
 
 **Play layer** (no money columns)
@@ -423,10 +469,12 @@ read.
      - no yearly % advertised
      - principal never used for rewards
      - the play layer separate from money
-2. **Referral commission on stakes.** `docs/referral-programs.md` plans 20/5/5% Garden commission on
-   seed purchases. On a stake, that commission would come out of **principal that must be returned.**
-   Recommend **no commission on Cherry plantings.** If the client wants a team incentive, take it from
-   the rain, and note that "commission on your team's yield" raises the regulatory risk further.
+2. **Referral commission on plantings** (decided: yes, its own program).
+   - It is paid from the USDT the platform receives. The planter's ALLI comes back in full.
+   - Multi-level commission on an investment-like product is one more thing the legal review must look
+     at (item 1).
+   - The rates in `docs/referral-programs.md` (20/5/5%) were placeholders, and the new program replaces
+     them.
 3. **Sustainability.** Fruit depends on Run sales. If Run slows, fruit shrinks. The pool can never
    overpay, so that is safe, but members must understand it. The Plant screen and the Statement view
    have to be honest about it.
@@ -434,15 +482,15 @@ read.
    office has to show it, and the client's books have to carry it.
 5. **Where OTC ALLI lives.** A Mango is a promise to buy the tree back. Is the ALLI in a client-held
    wallet? Is it reconciled?
-6. **Cherry holders get ALLI back, not USDT.** They pay 100 USDT and, when they sell back, receive ALLI
-   worth 100 USDT at the price on that day. What that ALLI is then worth depends on ALLI.
-   - **That price is set by staff** (`alliPriceUsdt`), so the client decides how much ALLI every Cherry
-     sale pays. The members have to trust that price.
-   - Show the price used on every sale receipt, and keep its history visible (it is already a
-     versioned setting).
-   - Say plainly on the Plant screen that selling back pays ALLI.
+6. **Cherry holders get ALLI back, not USDT.** They pay 100 USDT and, when they sell back, receive the
+   ALLI that 100 USDT bought on planting day. What that ALLI is worth by then depends on ALLI.
+   - **The number is fixed and shown from day one**, so nobody is surprised at the end.
+   - **The planting-day price is set by staff** (`alliPriceUsdt`). Show it on the Plant screen and on
+     the grove page.
+   - Say plainly on the Plant screen that selling back pays ALLI, not USDT.
    - **The ALLI cannot leave the app** until on-chain sending is built.
-   - **On the client's books**, the 100 USDT stays with the platform, and what it owes is ALLI.
+   - **On the client's books**, the 100 USDT stays with the platform, less commission, and what it owes
+     is a fixed amount of ALLI.
 7. **The web tree loads slowly.** The spike (section 14) proved Skia works on the web, but CanvasKit
    takes 18 s on a slow phone connection as served today. The fixes are compression or Rive.
 
@@ -454,7 +502,7 @@ read.
   earlier (Seliel's Growable Trees) does not.
 - **The web build serves image files publicly.** Some licenses require assets to be protected from
   extraction, so check that clause too.
-- **We need specific things no generic pack has:** mango and cherry trees in 6 growth stages, with
+- **We need specific things no generic pack has:** mango and cherry trees (a seed, the grow-up moment, the grown tree), with
   fruit that grows and ripens, blossoms, seasons and cosmetic slots.
 
 ### Four directions
@@ -469,7 +517,7 @@ read.
 ### Recommendation: Direction 1, built in Rive
 
 - **One `.riv` file per tree**, with a state machine that the app drives using plain numbers:
-  `stage` 0–5, `ripeFruit`, `growing` 0–1, `season`, `blossom` 0–1, `rain` 0–1, `pot`/`plaque` cosmetic
+  `grown` (seed or tree), a `grow` trigger, `ripeFruit`, `growing` 0–1, `season`, `blossom` 0–1, `rain` 0–1, `pot`/`plaque` cosmetic
   slots, and `pick`/`tapped` triggers.
   - Swaying, picking and rain animations are authored by an artist, not coded.
   - Files are small and crisp at any size.
@@ -488,7 +536,7 @@ read.
   2. Next: try a Rive tree once an artist's first file exists, before committing to Rive.
 - **Commission, don't buy.** The client then owns the IP outright, which also settles the blockchain
   licensing question. Brief the artist with:
-  - 2 trees × 6 stages
+  - 2 trees: seed, grow-up animation, grown tree
   - fruit growing, ripe and picked, in bunches
   - blossoms and 4 seasons
   - the basket, plaque, lock vine and water tank
@@ -501,7 +549,7 @@ read.
   in the leaves.
 
 **AI-generated art:** good for mood boards and briefing an artist. Risky as final art, because of
-consistency across the 12 tree states and the uncertain ownership of the output.
+consistency across the tree states and animations and the uncertain ownership of the output.
 
 ## 15. Decisions and open questions
 
@@ -529,6 +577,17 @@ consistency across the 12 tree states and the uncertain ownership of the output.
 8. **A pool with no trees:** its rain stays with the platform.
 9. **The payout ratio** (the garden share and the split) **is adjustable by staff.**
 
+### Decided by the owner, 20 Nov 2026 (third round)
+
+10. **Selling back returns the principal at the purchase-day price.** A Cherry returns the ALLI its USDT
+    bought on planting day, and a Mango returns its ALLI.
+11. **The lock is 6 months, adjustable by staff.**
+12. **No condition stands between a sale and the fruit.**
+    - A seed grows into a tree the moment its owner completes their first daily activity.
+    - That growth is visual, and the fruit comes regardless.
+13. **Plantings pay referral commission**, in a program separate from Run and the Card. Its generations
+    and rates are set freely by staff.
+
 ### To ask the client
 
 - **The starting payout ratio:** the garden share (% of Run profit after referral commission) and the
@@ -536,23 +595,24 @@ consistency across the 12 tree states and the uncertain ownership of the output.
 
 ### Still open
 
-1. **Cherry sell-back price:** ALLI at the price on the day of the sale (as designed), or the price on
-   the day the tree was planted?
-2. **The lock menu for Cherry**, and any maximum number of trees per member.
-3. **Minimum fruit value** before a fruit ripens. _Suggested:_ 0.10 USDT.
-4. **A cap or reservoir on yield:** wanted? At what level?
-5. **Referral commission on Cherry plantings:** confirm none (recommended).
-6. **OTC custody:** where the staked ALLI is held, and who reconciles it.
-7. **Legal review:** who handles it, and before which phase.
-8. **Visual direction and budget:** Direction 1 with a commissioned artist, or start with 2 or 4?
+1. **Garden commission details:**
+   - Do staff-planted (OTC) Mangos pay it?
+   - Is a Mango's commission paid in ALLI?
+   - Who qualifies to earn it?
+   - Does the Garden get its own invite links and team tree, or use the existing ALLI Run sponsor?
+2. **A cap or reservoir on yield:** the owner is undecided. The plan is to launch without one.
+3. **Any maximum number of trees per member.**
+4. **OTC custody:** where the staked ALLI is held, and who reconciles it.
+5. **Legal review:** who handles it, and before which phase.
+6. **Visual direction and budget:** Direction 1 with a commissioned artist, or start with 2 or 4?
 
 ## 16. Phasing
 
 | Phase | Ships | Depends on |
 |---|---|---|
 | **0: decide** | The remaining answers, legal opinion, art brief, the web tree spike | — |
-| **1: Launch** | Staff-planted Mangos with approval, self-serve Cherries, rain at every Run sale, fruit and picking, selling back in ALLI after the lock, the Statement view, back office. Placeholder art acceptable | The client's payout ratio; still-open questions 1–3 and 5–7 |
-| **2: Play** | Daily activities, the Journal, first cosmetics, final art | Art |
+| **1: Launch** | Staff-planted Mangos with approval, self-serve Cherries, rain at every Run sale, fruit and picking, selling back in ALLI after the lock, Garden referral commission, seeds that grow into trees, **Morning dew** (the one daily activity at launch), the Statement view, back office. Placeholder art acceptable | The client's payout ratio; still-open questions 1, 4 and 5 |
+| **2: Play** | The other daily activities, the Journal, first cosmetics, final art | Art |
 | **3: Community** | Friend visits, the weekly community goal, seasonal events, self-serve Mango, sending ALLI on-chain | ALLI payout pipeline |
 
 Every phase ships on **both** the app and the live web app. The web goes first until the store release.
