@@ -5,14 +5,14 @@ import type { LegacyAccount } from '@/services/api/legacy';
 import { colors, spacing, themed, useTheme } from '@/theme';
 import { formatAmount, tierName } from './labels';
 
-/** What an old AURA RUN account held, as the old site's admin panel showed it. */
+/** What an old AURA RUN account held, as the old site's admin panel showed it. Balances are a record: they do not move. */
 export function LegacyAccountCard({ account, title }: { account: LegacyAccount; title?: string }) {
   useTheme();
   const rows: [string, string][] = [
-    ['ALLI', formatAmount(account.alli)],
-    ['USDT', formatAmount(account.usdt, 6)],
+    ['Old ALLI balance (does not move)', formatAmount(account.alli)],
+    ['Old USDT balance (does not move)', formatAmount(account.usdt, 6)],
     ['Shoe', tierName(account.tier)],
-    ['Direct referrals', String(account.directReferrals)],
+    ['Direct referrals', account.directReferrals === null ? 'Not known yet' : String(account.directReferrals)],
   ];
   if (account.registeredAt) rows.push(['Joined AURA RUN', account.registeredAt.slice(0, 10)]);
   return (

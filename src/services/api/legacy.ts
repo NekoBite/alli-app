@@ -17,7 +17,8 @@ export type LegacyAccount = {
   usdt: string;
   referralEarned: string | null;
   questsDone: number | null;
-  directReferrals: number;
+  /** null: the archive does not have this account's profile page yet, so the number is not known. */
+  directReferrals: number | null;
 };
 
 export type LegacyRequestStatus = 'open' | 'needs_info' | 'approved' | 'rejected';

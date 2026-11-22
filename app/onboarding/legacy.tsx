@@ -3,7 +3,6 @@ import { View } from 'react-native';
 
 import { Burst, Button, Screen, Text } from '@/components';
 import { useAuthStore } from '@/features/auth/store';
-import { formatAmount } from '@/features/legacy/labels';
 import { LegacyAccountCard } from '@/features/legacy/LegacyAccountCard';
 import { LegacyRequestForm } from '@/features/legacy/LegacyRequestForm';
 import { WhatMoves } from '@/features/legacy/WhatMoves';
@@ -85,7 +84,7 @@ export default function LegacyOnboardingScreen() {
     const c = status.claimed;
     return (
       <Screen footer={<Button label="Continue" onPress={legacyDone} />}>
-        <Hero icon="checkCircle" title="Welcome back" text={`Your AURA RUN progress is here: ${formatAmount(c.alli)} ALLI and ${formatAmount(c.usdt, 6)} USDT, and your old team where they have joined ALLI Run. Your old AURA RUN wallet does not move: use your ALLI Run wallet.`} />
+        <Hero icon="checkCircle" title="Welcome back" text="Your AURA RUN shoe is here, and your old team where they have joined ALLI Run. Old AURA RUN balances (ALLI and USDT) and the old wallet do not move: use your ALLI Run wallet." />
         <LegacyAccountCard account={c} title="Moved from AURA RUN" />
       </Screen>
     );
@@ -110,7 +109,7 @@ export default function LegacyOnboardingScreen() {
           </View>
         }
       >
-        <Hero icon="refresh" title="We found your AURA RUN account" text={m.movesNow ? 'It has the same email as this account. Move your team and your progress over to ALLI Run.' : 'It has the same email as this account. Our team will check it and move your team and your progress over.'} />
+        <Hero icon="refresh" title="We found your AURA RUN account" text={m.movesNow ? 'It has the same email as this account. Move your team and your shoe over to ALLI Run.' : 'It has the same email as this account. Our team will check it and move your team and your shoe over.'} />
         <LegacyAccountCard account={m} />
         <WhatMoves />
         {error ? (
@@ -125,7 +124,7 @@ export default function LegacyOnboardingScreen() {
   if (step === 'form') {
     return (
       <Screen>
-        <Hero icon="search" title="Find my AURA RUN account" text="Tell us what you remember. Our team will find your old account and move your team and your progress here." />
+        <Hero icon="search" title="Find my AURA RUN account" text="Tell us what you remember. Our team will find your old account and move your team and your shoe here." />
         <LegacyRequestForm
           onDone={(s) => {
             setStatus(s);
@@ -146,7 +145,7 @@ export default function LegacyOnboardingScreen() {
         </View>
       }
     >
-      <Hero icon="question" title="Were you an AURA RUN member?" text="Bring your team and your progress over to ALLI Run. It does not matter if the email you used there was made up or no longer works." />
+      <Hero icon="question" title="Were you an AURA RUN member?" text="Bring your team and your shoe over to ALLI Run. It does not matter if the email you used there was made up or no longer works." />
       <WhatMoves />
     </Screen>
   );
