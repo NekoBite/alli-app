@@ -14,6 +14,7 @@ import {
   TOP_ID,
   type LaidOutNode,
 } from '../genealogy';
+import { STAND_IN_LEGEND, standInDetail } from '../standIn';
 import type { DownlineMember } from '../types';
 
 /** Avatar colours, picked by username so a member keeps theirs. */
@@ -263,6 +264,14 @@ export function GenealogyTree({ members, you, inactiveLabel }: Props) {
             {inactiveLabel}
           </Text>
         </View>
+        {members.some((m) => m.standIn) ? (
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, styles.legendStandIn]} />
+            <Text variant="label" color={colors.textDim}>
+              {STAND_IN_LEGEND}
+            </Text>
+          </View>
+        ) : null}
         <Text variant="label" color={colors.textFaint} style={styles.flex}>
           Drag to move · tap a member for details
         </Text>
@@ -270,7 +279,7 @@ export function GenealogyTree({ members, you, inactiveLabel }: Props) {
 
       <BottomSheet
         visible={!!selected?.member}
-        title={selected?.member ? `@${selected.member.handle}` : ''}
+        title={selected?.member ? (selected.member.standIn ? selected.member.handle : `@${selected.member.handle}`) : ''}
         onClose={() => setSelected(null)}
         actions={
           selected?.member ? (
@@ -281,7 +290,15 @@ export function GenealogyTree({ members, you, inactiveLabel }: Props) {
           ) : null
         }
       >
-        {selected?.member ? (
+        {selected?.member?.standIn ? (
+          <View style={styles.sheetRows}>
+            <Row label="Your old AURA RUN team" value={`Generation ${selected.member.generation}`} />
+            <Row label="Now" value={selected.member.note} />
+            <Text variant="caption" color={colors.textDim}>
+              {standInDetail(selected.member.standIn)}
+            </Text>
+          </View>
+        ) : selected?.member ? (
           <View style={styles.sheetRows}>
             <Row label="In your team" value={`Generation ${selected.member.generation}`} />
             <Row
@@ -321,19 +338,22 @@ function TreeNodeView({
   const isTop = node.id === TOP_ID;
   const name = node.member ? node.member.handle : you ?? 'You';
   const active = isTop || !!node.member?.qualified;
+  const standIn = !!node.member?.standIn;
   const size = AVATAR_SIZE * zoom;
-  const bg = isTop && !node.member ? colors.primary : active ? avatarColor(name) : '#B9BEC5';
+  const bg = isTop && !node.member ? colors.primary : standIn ? colors.surface2 : active ? avatarColor(name) : '#B9BEC5';
   return (
     <View style={[styles.node, { left, top, width }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={isTop && !node.member ? 'You' : `${name}${active ? '' : ', not active'}`}
+        accessibilityLabel={isTop && !node.member ? 'You' : `${name}${standIn ? `, old AURA RUN team: ${node.member?.note}` : active ? '' : ', not active'}`}
         onPress={onPress}
         style={styles.nodeHit}
       >
-        <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }, isTop && styles.avatarTop]}>
-          <Text style={[styles.avatarText, { fontSize: 18 * zoom }]}>{(name[0] ?? '?').toUpperCase()}</Text>
-          {!isTop ? <View style={[styles.statusDot, { backgroundColor: active ? colors.ok : colors.textFaint }]} /> : null}
+        <View
+          style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }, isTop && styles.avatarTop, standIn && styles.avatarStandIn]}
+        >
+          <Text style={[styles.avatarText, { fontSize: 18 * zoom }, standIn && styles.avatarTextStandIn]}>{(name[0] ?? '?').toUpperCase()}</Text>
+          {!isTop && !standIn ? <View style={[styles.statusDot, { backgroundColor: active ? colors.ok : colors.textFaint }]} /> : null}
         </View>
         <View style={[styles.pill, isTop && styles.pillTop, { maxWidth: width - 6 }]}>
           <Text numberOfLines={1} style={[styles.pillText, { fontSize: 11.5 * zoom }, !active && styles.pillTextOff]}>
@@ -402,6 +422,8 @@ const styles = themed(() => ({
   avatar: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
   avatarTop: { borderColor: colors.primarySoft, borderWidth: 3 },
   avatarText: { fontFamily: fonts.bold, color: '#FFFFFF' },
+  avatarStandIn: { borderStyle: 'dashed', borderColor: colors.borderStrong },
+  avatarTextStandIn: { color: colors.textFaint },
   statusDot: { position: 'absolute', right: 0, bottom: 0, width: 11, height: 11, borderRadius: 6, borderWidth: 2, borderColor: '#FFFFFF' },
   pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
   pillTop: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
@@ -425,6 +447,7 @@ const styles = themed(() => ({
   legend: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 9, height: 9, borderRadius: 5 },
+  legendStandIn: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.textFaint, backgroundColor: 'transparent' },
   sheetActions: { gap: spacing.sm, alignSelf: 'stretch' },
   sheetRows: { gap: 2 },
 }));

@@ -17,10 +17,11 @@ import { creditStepSamples } from '@/features/run/steps';
 import type { RunEntitlement, RunSummary } from '@/features/run/types';
 import type { CommissionLevel, ReferralRates } from '@/features/referrals/rules';
 import { defaultRates, REFERRAL_RULES } from '@/features/referrals/rules';
+import { standInStatus } from '@/features/referrals/standIn';
 import type { Downline, ProgramDetail, ProgramSummary, ReferralHub, ReferralProgramId } from '@/features/referrals/types';
 import { KEYS, kv } from '@/services/storage/kv';
 import { dayKey } from '@/utils/time';
-import type { Account, AccountApi, UsdtTransaction, Withdrawal } from './account';
+import type { Account, AccountApi, RunDownline, UsdtTransaction, Withdrawal } from './account';
 import type { AuthApi, AuthSession, AuthUser } from './auth';
 import { ApiError, request } from './client';
 import type { ReferralApi } from './referrals';
@@ -279,6 +280,9 @@ type LiveDownlineMember = {
   active: boolean;
 };
 
+/** Someone from the member's old AURA RUN team who is not in their team yet (see RunDownline.oldTeam). */
+type LiveOldTeamMember = NonNullable<RunDownline['oldTeam']>[number];
+
 type LiveTransaction = {
   id: number | string;
   amount: string;
@@ -317,7 +321,7 @@ export const allirunAccount: AccountApi = {
   async downline() {
     const [me, d] = await Promise.all([
       getMe(),
-      request<{ generations: number; members: LiveDownlineMember[] }>('/api/me/downline'),
+      request<{ generations: number; members: LiveDownlineMember[]; oldTeam?: LiveOldTeamMember[] }>('/api/me/downline'),
     ]);
     return { ...d, earning: me.membership.active || !me.commissionNeedsMembership };
   },
@@ -574,16 +578,29 @@ export const allirunReferrals: ReferralApi = {
     const team = await allirunAccount.downline();
     return {
       program,
+      // The team proper: stand-ins from the old AURA RUN team are drawn too, but not counted.
       total: team.members.length,
-      members: team.members.map((m, i) => ({
-        id: m.key ?? `m${i + 1}`,
-        handle: m.username ?? 'New member',
-        generation: m.generation,
-        sponsorId: m.parent ?? null,
-        tier: DEFAULT_SHOE_TIER,
-        qualified: m.active,
-        note: `joined ${new Date(m.joinedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
-      })),
+      members: [
+        ...team.members.map((m, i) => ({
+          id: m.key ?? `m${i + 1}`,
+          handle: m.username ?? 'New member',
+          generation: m.generation,
+          sponsorId: m.parent ?? null,
+          tier: DEFAULT_SHOE_TIER,
+          qualified: m.active,
+          note: `joined ${new Date(m.joinedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
+        })),
+        ...(team.oldTeam ?? []).map((m) => ({
+          id: m.key,
+          handle: m.label,
+          generation: m.generation,
+          sponsorId: m.parent,
+          tier: DEFAULT_SHOE_TIER,
+          qualified: false,
+          note: standInStatus(m.status, m.active),
+          standIn: m.status,
+        })),
+      ],
     };
   },
 

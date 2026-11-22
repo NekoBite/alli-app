@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -17,6 +17,8 @@ import { isAllirun } from '@/config/env';
 import { useAuthStore } from '@/features/auth/store';
 import { useReferralStore } from '@/features/referrals/store';
 import type { DownlineMember, ReferralProgramId } from '@/features/referrals/types';
+import { buildForest, type TreeNode } from '@/features/referrals/genealogy';
+import { standInDetail } from '@/features/referrals/standIn';
 import { GenealogyTree, TierBadge } from '@/features/referrals/ui';
 import { SHOES } from '@/features/run/shoes';
 import { colors, fonts, themed, useTheme } from '@/theme';
@@ -45,11 +47,22 @@ function DownlineScreen() {
     void loadDownline(program);
   }, [program, loadDownline]);
 
-  const members = downline?.members ?? [];
+  const members = useMemo(() => downline?.members ?? [], [downline]);
+  // The list in tree order: everyone straight under the member above them.
+  const ordered = useMemo(() => {
+    const out: DownlineMember[] = [];
+    const walk = (nodes: TreeNode[]) => nodes.forEach((n) => (out.push(n.member), walk(n.children)));
+    walk(buildForest(members));
+    return out;
+  }, [members]);
   const maxGen = Math.max(1, ...members.map((m) => m.generation));
 
+  const standIns = members.filter((m) => m.standIn).length;
+
   const detail = (m: DownlineMember) =>
-    showAlert(
+    m.standIn
+      ? showAlert(m.handle, `Old AURA RUN team · Gen ${m.generation}\n${m.note}\n\n${standInDetail(m.standIn)}`)
+      : showAlert(
       m.handle,
       `${isAllirun ? (m.qualified ? 'Active' : 'No active membership') : SHOES[m.tier].name} · Gen ${m.generation}\n${m.note}${
         m.qualified
@@ -63,7 +76,7 @@ function DownlineScreen() {
   return (
     <Screen>
       <ScreenHeader
-        eyebrow={`${downline?.total ?? '…'} members`}
+        eyebrow={`${downline?.total ?? '…'} members${standIns ? ` · +${standIns} old team` : ''}`}
         title="Downline"
         back={() => router.back()}
         right={
@@ -96,7 +109,7 @@ function DownlineScreen() {
             />
           </View>
           <Card style={styles.list}>
-            {members
+            {ordered
               .filter((m) => gen === 'all' || m.generation === Number(gen))
               .map((m, i) => (
                 <MemberRow key={m.id} m={m} indent={gen === 'all' ? m.generation - 1 : 0} first={i === 0} onPress={() => detail(m)} />
@@ -132,7 +145,7 @@ function MemberRow({ m, indent, first, onPress }: { m: DownlineMember; indent: n
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${m.handle}, generation ${m.generation}, ${m.tier}`}
+      accessibilityLabel={m.standIn ? `${m.handle}, old AURA RUN team, generation ${m.generation}, ${m.note}` : `${m.handle}, generation ${m.generation}, ${m.tier}`}
       onPress={onPress}
       style={[styles.member, { paddingLeft: indent * 22 }, !first && indent === 0 && styles.divider]}
     >
@@ -141,16 +154,24 @@ function MemberRow({ m, indent, first, onPress }: { m: DownlineMember; indent: n
           └
         </Text>
       ) : null}
-      <Initial handle={m.handle} />
+      {m.standIn ? (
+        <View style={styles.initialStandIn}>
+          <Text variant="bodyStrong" color={colors.textFaint} style={styles.initialStandInText}>
+            {m.handle[0]?.toUpperCase()}
+          </Text>
+        </View>
+      ) : (
+        <Initial handle={m.handle} />
+      )}
       <View style={styles.flex}>
-        <Text style={styles.handle} numberOfLines={1}>
+        <Text style={[styles.handle, m.standIn && styles.handleStandIn]} numberOfLines={1}>
           {m.handle}
         </Text>
-        <Text variant="caption" color={m.qualified ? colors.textDim : colors.warn} style={styles.sub}>
-          Gen {m.generation} · {m.note}
+        <Text variant="caption" color={m.standIn ? colors.textFaint : m.qualified ? colors.textDim : colors.warn} style={styles.sub}>
+          Gen {m.generation} · {m.standIn ? `Old team · ${m.note}` : m.note}
         </Text>
       </View>
-      {isAllirun ? null : <TierBadge tier={m.tier} />}
+      {isAllirun || m.standIn ? null : <TierBadge tier={m.tier} />}
     </Pressable>
   );
 }
@@ -163,6 +184,19 @@ const styles = themed(() => ({
   member: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   divider: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: 4, paddingTop: 12 },
   initial: { alignItems: 'center', justifyContent: 'center' },
+  initialStandIn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface2,
+  },
+  initialStandInText: { fontSize: 13 },
+  handleStandIn: { color: colors.textDim },
   handle: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.text },
   sub: { fontSize: 11 },
   note: { marginTop: 14 },
