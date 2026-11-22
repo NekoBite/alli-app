@@ -81,7 +81,7 @@ export default function LegacyAccountScreen() {
               {status.match.movesNow ? ' Move it here now.' : ' Our team checks it before moving it.'}
             </Text>
             <LegacyAccountCard account={status.match} title="Found on AURA RUN" />
-            <WhatMoves />
+            <WhatMoves freeMembershipDays={status.match.freeMembershipDays} />
             <Button label={status.match.movesNow ? 'Move it to this account' : 'Yes, this is mine'} loading={busy} onPress={() => void claim()} />
           </>
         ) : null}

@@ -111,7 +111,7 @@ export default function LegacyOnboardingScreen() {
       >
         <Hero icon="refresh" title="We found your AURA RUN account" text={m.movesNow ? 'It has the same email as this account. Move your team and your shoe over to ALLI Run.' : 'It has the same email as this account. Our team will check it and move your team and your shoe over.'} />
         <LegacyAccountCard account={m} />
-        <WhatMoves />
+        <WhatMoves freeMembershipDays={m.freeMembershipDays} />
         {error ? (
           <Text variant="caption" color={colors.danger} style={styles.error}>
             {error}
