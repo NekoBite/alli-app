@@ -58,6 +58,8 @@ type LiveMe = {
   membershipDays: number;
   extraRuns: { price: string; onSale: boolean; maxPerMonth: number; boughtThisMonth: number };
   withdrawals: { enabled: boolean; min: string; fee: string; dailyLimit: string };
+  /** ALLI withdrawals (absent on a back end from before them). */
+  alliWithdrawals?: { enabled: boolean; min: string; fee: string; dailyLimit: string; allowed: boolean };
   /** ALLI from swapping stars, held in ALLI Run. */
   alliBalance?: string;
   /** Step rewards for the member's shoe tier. Absent on a back end from before step rewards. */
@@ -308,6 +310,24 @@ export const allirunAccount: AccountApi = {
   async cancelWithdrawal(id) {
     await request(`/api/me/withdrawals/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
   },
+  async alliWithdrawalInfo() {
+    const me = await getMe();
+    const w = me.alliWithdrawals;
+    return {
+      balance: String(me.alliBalance ?? '0'),
+      enabled: !!w?.enabled,
+      min: w?.min ?? '0',
+      fee: w?.fee ?? '0',
+      dailyLimit: w?.dailyLimit ?? '0',
+      allowed: w?.allowed ?? false,
+      walletAddress: me.walletAddress,
+    };
+  },
+  alliWithdrawals: async () => (await request<LiveWithdrawal[]>('/api/me/withdrawals?currency=ALLI')).map(toWithdrawal),
+  requestAlliWithdrawal: async (toAddress, amount, idempotencyKey) =>
+    toWithdrawal(
+      await request<LiveWithdrawal>('/api/me/withdrawals', { method: 'POST', body: { toAddress, amount, currency: 'ALLI' }, idempotencyKey }),
+    ),
   transactions: async () =>
     (await request<LiveTransaction[]>('/api/me/transactions')).map((t) => ({
       id: String(t.id),

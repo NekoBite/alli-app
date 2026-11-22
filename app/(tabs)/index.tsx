@@ -120,13 +120,6 @@ export default function TodayScreen() {
           href="/referrals"
         />
 
-        <Button
-          label={teamSize === undefined ? 'My team' : `My team · ${teamSize} member${teamSize === 1 ? '' : 's'}`}
-          hint={standIns ? `+ ${standIns} from your old AURA RUN team, not here yet` : 'Your team members, as a tree'}
-          variant="outline"
-          icon={<Icon name="users" size={20} color={colors.text} />}
-          onPress={() => router.push({ pathname: '/referrals/[program]/tree', params: { program: 'run' } })}
-        />
 
         <Card style={styles.ringCard}>
           <StepRing steps={run.profile.stepsToday} goal={allowance ?? REWARD_RULES.dailyStepGoal}>
@@ -182,6 +175,18 @@ export default function TodayScreen() {
           <Divider />
           <WeekStrip days={weekGoals(run.history)} />
         </Card>
+
+        <Button
+          label="Run Team Member"
+          hint={
+            teamSize === undefined
+              ? undefined
+              : `${teamSize} member${teamSize === 1 ? '' : 's'}${standIns ? ` · +${standIns} from your old AURA RUN team` : ''}`
+          }
+          variant="outline"
+          icon={<Icon name="users" size={20} color={colors.text} />}
+          onPress={() => router.push({ pathname: '/referrals/[program]/tree', params: { program: 'run' } })}
+        />
 
         <SoonCover>
         <Card style={styles.tight}>

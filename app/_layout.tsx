@@ -134,6 +134,7 @@ export default function RootLayout() {
           <Stack.Screen name="market/order/[id]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="wallet/send" />
           <Stack.Screen name="wallet/receive" />
+          <Stack.Screen name="wallet/alli" />
           <Stack.Screen name="wallet/card" />
           <Stack.Screen name="referrals/index" />
           <Stack.Screen name="notifications" />

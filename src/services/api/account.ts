@@ -47,6 +47,8 @@ export type WithdrawalStatus = 'pending_review' | 'approved' | 'sending' | 'sent
 
 export type Withdrawal = {
   id: string;
+  /** USDT unless it is an ALLI withdrawal (older servers send none). */
+  currency?: 'USDT' | 'ALLI';
   toAddress: string;
   amount: string;
   fee: string;
@@ -57,6 +59,21 @@ export type Withdrawal = {
   txHash: string | null;
   createdAt: string;
   sentAt: string | null;
+};
+
+/** ALLI held in ALLI Run (from stars) and the rules for sending it to the member's own wallet. */
+export type AlliWithdrawalInfo = {
+  /** ALLI held in ALLI Run, a decimal string. */
+  balance: string;
+  enabled: boolean;
+  min: string;
+  fee: string;
+  /** Per 24 h; '0' = no limit. */
+  dailyLimit: string;
+  /** False while the member's ALLI stays in ALLI Run (free tier: they have never bought a membership). */
+  allowed: boolean;
+  /** The wallet made at sign-up, offered as the destination. */
+  walletAddress: string | null;
 };
 
 export type UsdtTransaction = {
@@ -105,7 +122,11 @@ export interface AccountApi {
   buyExtraRuns(quantity: number, idempotencyKey: string): Promise<PurchaseResult>;
   withdrawals(): Promise<Withdrawal[]>;
   requestWithdrawal(toAddress: string, amount: string, idempotencyKey: string): Promise<Withdrawal>;
+  /** Cancels a USDT or ALLI withdrawal still waiting for review. */
   cancelWithdrawal(id: string): Promise<void>;
+  alliWithdrawalInfo(): Promise<AlliWithdrawalInfo>;
+  alliWithdrawals(): Promise<Withdrawal[]>;
+  requestAlliWithdrawal(toAddress: string, amount: string, idempotencyKey: string): Promise<Withdrawal>;
   transactions(): Promise<UsdtTransaction[]>;
   downline(): Promise<RunDownline>;
 }
@@ -121,11 +142,18 @@ const live: AccountApi = {
   requestWithdrawal: (toAddress, amount, idempotencyKey) =>
     request('/v1/account/withdrawals', { method: 'POST', body: { toAddress, amount }, idempotencyKey }),
   cancelWithdrawal: (id) => request(`/v1/account/withdrawals/${id}/cancel`, { method: 'POST' }),
+  alliWithdrawalInfo: () => request('/v1/account/alli-withdrawals/info'),
+  alliWithdrawals: () => request('/v1/account/withdrawals?currency=ALLI'),
+  requestAlliWithdrawal: (toAddress, amount, idempotencyKey) =>
+    request('/v1/account/withdrawals', { method: 'POST', body: { toAddress, amount, currency: 'ALLI' }, idempotencyKey }),
   transactions: () => request('/v1/account/transactions'),
   downline: () => request('/v1/account/downline'),
 };
 
 // ---- Mock: an in-memory account, so every screen works with no backend. Amounts kept in micro-USDT. ----
+
+/** The demo's ALLI held in ALLI Run, and its ALLI withdrawals. */
+const alliState: { balance: number; withdrawals: Withdrawal[] } = { balance: 12_500, withdrawals: [] };
 
 const MICRO = 1_000_000;
 const toMicro = (s: string) => Math.round(Number(s) * MICRO);
@@ -245,11 +273,49 @@ const mock: AccountApi = {
   },
 
   async cancelWithdrawal(id) {
+    const alli = alliState.withdrawals.find((w) => w.id === id);
+    if (alli) {
+      if (alli.status !== 'pending_review') throw new Error('This withdrawal can no longer be cancelled');
+      alli.status = 'cancelled';
+      alliState.balance += Number(alli.amount);
+      return delay(undefined);
+    }
     const row = state.withdrawals.find((w) => w.id === id);
     if (!row || row.status !== 'pending_review') throw new Error('This withdrawal can no longer be cancelled');
     row.status = 'cancelled';
     book(toMicro(row.amount), 'withdrawal_reversal');
     return delay(undefined);
+  },
+
+  alliWithdrawalInfo: () =>
+    delay<AlliWithdrawalInfo>({
+      balance: String(alliState.balance),
+      enabled: true,
+      min: '1000',
+      fee: '0',
+      dailyLimit: '0',
+      allowed: true,
+      walletAddress: '0x7a3B9c2D1e4F5a6B7c8D9e0F1a2B3c4D5e6F7a8B',
+    }),
+
+  alliWithdrawals: () => delay(structuredClone(alliState.withdrawals)),
+
+  async requestAlliWithdrawal(toAddress, amount, key) {
+    const seen = state.seen.get(key);
+    if (seen) return delay(seen as Withdrawal);
+    if (!/^0x[0-9a-fA-F]{40}$/.test(toAddress)) throw new Error('Enter a valid BNB Chain (BEP-20) address');
+    const amt = Number(amount);
+    if (!(amt > 0)) throw new Error('Enter a valid amount');
+    if (amt < 1000) throw new Error('The minimum withdrawal is 1000 ALLI');
+    if (amt > alliState.balance) throw new Error('Not enough ALLI in your ALLI Run balance');
+    alliState.balance -= amt;
+    const row: Withdrawal = {
+      id: String(nextId++), currency: 'ALLI', toAddress, amount: String(amt), fee: '0', netAmount: String(amt),
+      status: 'pending_review', reason: null, txHash: null, createdAt: new Date().toISOString(), sentAt: null,
+    };
+    alliState.withdrawals.unshift(row);
+    state.seen.set(key, row);
+    return delay(row, 600);
   },
 
   transactions: () => delay(structuredClone(state.transactions)),
