@@ -9,9 +9,16 @@
  * - A computer has no motion sensor and fires no readings: the probe below says so, and the screen
  *   explains it.
  *
- * The page also holds a screen wake lock while counting, where the browser offers one: a phone that
- * locks its screen stops sending motion to the page.
+ * A browser sends no motion at all while the screen is off, and keeps no step history to read back
+ * afterwards, so a web page cannot count steps through a locked screen (the phone app can: it reads
+ * the phone's own step count). What the page does is stop the screen locking while it counts:
+ *   - a screen wake lock, taken again each time the page comes back (the browser drops it whenever the
+ *     page is hidden, so one screen-off used to end it for the rest of the run);
+ *   - on an iPhone, also a tiny muted looping video: home-screen apps before iOS 18.4 accept the wake
+ *     lock request and then ignore it, while a playing video keeps the screen on.
+ * Pressing the side button still locks the phone; the run screen then says steps were missed.
  */
+import { KEEP_AWAKE_VIDEO } from './keepAwakeVideo';
 import { createStepDetector } from './motionSteps';
 
 export type StepSubscription = { remove: () => void };
@@ -68,16 +75,79 @@ function probe(ms = 1500): Promise<boolean> {
   });
 }
 
-type WakeLock = { release: () => Promise<void> };
-async function holdScreenOn(): Promise<WakeLock | null> {
-  const nav = (typeof navigator === 'undefined' ? null : navigator) as
-    | (Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLock> } })
-    | null;
-  try {
-    return (await nav?.wakeLock?.request('screen')) ?? null;
-  } catch {
-    return null;
-  }
+type WakeLock = { release: () => Promise<void>; released?: boolean; addEventListener?: (type: 'release', fn: () => void) => void };
+type WakeNavigator = Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLock> }; standalone?: boolean };
+
+/** iPhone or iPad (an iPad's Safari says it is a Mac, but a Mac has no touch screen). */
+function isIOS(nav: WakeNavigator): boolean {
+  return /iP(hone|ad|od)/.test(nav.userAgent) || (nav.platform === 'MacIntel' && (nav.maxTouchPoints ?? 0) > 1);
+}
+
+/**
+ * Keeps the screen on until `release`: the wake lock, asked for again whenever the page is shown again, and on an
+ * iPhone a muted looping video as well (see the top of this file).
+ */
+export function keepScreenOn(): { release: () => void } {
+  if (typeof document === 'undefined' || typeof navigator === 'undefined') return { release: () => undefined };
+  const nav = navigator as WakeNavigator;
+  let lock: WakeLock | null = null;
+  let video: HTMLVideoElement | null = null;
+  let released = false;
+
+  const playVideo = () => {
+    if (!video) {
+      video = document.createElement('video');
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.setAttribute('muted', '');
+      video.setAttribute('aria-hidden', 'true');
+      video.src = KEEP_AWAKE_VIDEO;
+      Object.assign(video.style, { position: 'fixed', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none', left: '0', top: '0' });
+      document.body.appendChild(video);
+    }
+    void video.play().catch(() => undefined);
+  };
+
+  const acquire = async () => {
+    if (released || document.visibilityState !== 'visible') return;
+    if (isIOS(nav)) playVideo();
+    if (lock && !lock.released) return;
+    try {
+      const next = (await nav.wakeLock?.request('screen')) ?? null;
+      if (released) {
+        void next?.release().catch(() => undefined);
+        return;
+      }
+      lock = next;
+      lock?.addEventListener?.('release', () => (lock = null));
+      if (!lock) playVideo(); // no wake lock at all: the video is the only way
+    } catch {
+      playVideo();
+    }
+  };
+
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') void acquire();
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  void acquire();
+
+  return {
+    release() {
+      released = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      void lock?.release().catch(() => undefined);
+      lock = null;
+      if (video) {
+        video.pause();
+        video.removeAttribute('src');
+        video.remove();
+        video = null;
+      }
+    },
+  };
 }
 
 export const Pedometer = {
@@ -111,15 +181,11 @@ export const Pedometer = {
       }
     };
     w.addEventListener('devicemotion', on);
-    let lock: WakeLock | null = null;
-    let removed = false;
-    void holdScreenOn().then((l) => (removed ? void l?.release() : (lock = l)));
+    const screen = keepScreenOn();
     return {
       remove() {
-        removed = true;
         w.removeEventListener('devicemotion', on);
-        void lock?.release().catch(() => undefined);
-        lock = null;
+        screen.release();
       },
     };
   },
