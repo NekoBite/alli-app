@@ -11,7 +11,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TIERS = new Set(['LEATHER', 'BRONZE', 'SILVER', 'GOLD']);
 const STATUSES = new Set(['ACTIVE', 'SUSPENDED', 'BANNED', 'INACTIVE', 'PENDING']);
 const CUID = /^c[a-z0-9]{20,32}$/;
-const DATE_TIME = /(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/;
+const DATE_TIME = /(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AaPp])\.?\s*[Mm]\.?(?![A-Za-z]))?)?/;
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -25,16 +25,56 @@ export function parseAmount(text) {
   return cleaned ? Number(cleaned[0]) : null;
 }
 
+// The panel formats dates in the viewer's browser locale: "01/11/2026, 14:28:14" (day first, 24 h)
+// in one browser, "11/1/2026, 2:28:14 PM" (month first, 12 h) in an American-English one. Which
+// order a run saw is decided from all its dates together (detectDateOrder), then set here.
+let dateOrder = null; // 'DMY' | 'MDY' | null: decide per value
+
+/** Sets the day/month order every later parseAdminDate call uses ('DMY', 'MDY', or null to guess per value). */
+export function setDateOrder(order) {
+  dateOrder = order === 'DMY' || order === 'MDY' ? order : null;
+}
+
 /**
- * The panel prints DD/MM/YYYY, HH:mm:ss and does not say in which time zone. The result keeps the
- * wall-clock time exactly as shown, with no zone, so nothing downstream mistakes it for UTC.
+ * Decides the day/month order from many date texts of one run: a first number above 12 means day
+ * first, a second number above 12 means month first. Returns null when nothing settles it.
  */
-export function parseAdminDate(text) {
+export function detectDateOrder(texts) {
+  let dmy = 0;
+  let mdy = 0;
+  let ampm = 0;
+  for (const t of texts ?? []) {
+    const m = DATE_TIME.exec(String(t ?? ''));
+    if (!m) continue;
+    if (Number(m[1]) > 12) dmy += 1;
+    if (Number(m[2]) > 12) mdy += 1;
+    if (m[7]) ampm += 1;
+  }
+  if (mdy && !dmy) return 'MDY';
+  if (dmy && !mdy) return 'DMY';
+  if (!mdy && !dmy && ampm) return 'MDY';
+  return null;
+}
+
+/**
+ * A date as the panel prints it → "YYYY-MM-DDTHH:mm:ss" (or "YYYY-MM-DD"). The panel does not say
+ * in which time zone, so the result keeps the wall-clock time exactly as shown, with no zone, and
+ * nothing downstream mistakes it for UTC. A 12-hour time ("6:33:46 PM") becomes 24-hour.
+ */
+export function parseAdminDate(text, order = dateOrder) {
   const m = DATE_TIME.exec(String(text ?? ''));
   if (!m) return null;
-  const [, d, mo, y, h, mi, s] = m;
+  const [, a, b, y, h, mi, s, ap] = m;
+  let o = order ?? (Number(a) > 12 ? 'DMY' : Number(b) > 12 ? 'MDY' : ap ? 'MDY' : 'DMY');
+  // A value that cannot be in the given order (a "month" above 12) is in the other one.
+  if (o === 'DMY' && Number(b) > 12) o = 'MDY';
+  else if (o === 'MDY' && Number(a) > 12) o = 'DMY';
+  const [d, mo] = o === 'DMY' ? [a, b] : [b, a];
   const date = `${y}-${pad(mo)}-${pad(d)}`;
-  return h === undefined ? date : `${date}T${pad(h)}:${mi}:${s ?? '00'}`;
+  if (h === undefined) return date;
+  let hour = Number(h);
+  if (ap) hour = (hour % 12) + (/p/i.test(ap) ? 12 : 0);
+  return `${date}T${pad(hour)}:${mi}:${s ?? '00'}`;
 }
 
 /** "Showing 1–50 of 3,177 records" and "Page 1 of 64" → numbers, or null where the page has none. */

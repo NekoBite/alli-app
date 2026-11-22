@@ -37,7 +37,7 @@
 // and upload it only to the ALLI back office.
 
 // ── inlined from lib/parse.mjs ──
-var { parseAmount, parseAdminDate, parsePager, mapColumns, MEMBER_COLUMNS, COMMISSION_COLUMNS, commissionFromCells, parseMemberDetail, parseDashboard } = (() => {
+var { parseAmount, setDateOrder, detectDateOrder, parseAdminDate, parsePager, mapColumns, MEMBER_COLUMNS, COMMISSION_COLUMNS, commissionFromCells, parseMemberDetail, parseDashboard } = (() => {
 // Pure parsers for what the AURA RUN admin panel shows. No browser, no I/O.
 //
 // The crawler saves each page's visible text as a flat list of "tokens" (the text nodes in
@@ -51,7 +51,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TIERS = new Set(['LEATHER', 'BRONZE', 'SILVER', 'GOLD']);
 const STATUSES = new Set(['ACTIVE', 'SUSPENDED', 'BANNED', 'INACTIVE', 'PENDING']);
 const CUID = /^c[a-z0-9]{20,32}$/;
-const DATE_TIME = /(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/;
+const DATE_TIME = /(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AaPp])\.?\s*[Mm]\.?(?![A-Za-z]))?)?/;
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -65,16 +65,56 @@ function parseAmount(text) {
   return cleaned ? Number(cleaned[0]) : null;
 }
 
+// The panel formats dates in the viewer's browser locale: "01/11/2026, 14:28:14" (day first, 24 h)
+// in one browser, "11/1/2026, 2:28:14 PM" (month first, 12 h) in an American-English one. Which
+// order a run saw is decided from all its dates together (detectDateOrder), then set here.
+let dateOrder = null; // 'DMY' | 'MDY' | null: decide per value
+
+/** Sets the day/month order every later parseAdminDate call uses ('DMY', 'MDY', or null to guess per value). */
+function setDateOrder(order) {
+  dateOrder = order === 'DMY' || order === 'MDY' ? order : null;
+}
+
 /**
- * The panel prints DD/MM/YYYY, HH:mm:ss and does not say in which time zone. The result keeps the
- * wall-clock time exactly as shown, with no zone, so nothing downstream mistakes it for UTC.
+ * Decides the day/month order from many date texts of one run: a first number above 12 means day
+ * first, a second number above 12 means month first. Returns null when nothing settles it.
  */
-function parseAdminDate(text) {
+function detectDateOrder(texts) {
+  let dmy = 0;
+  let mdy = 0;
+  let ampm = 0;
+  for (const t of texts ?? []) {
+    const m = DATE_TIME.exec(String(t ?? ''));
+    if (!m) continue;
+    if (Number(m[1]) > 12) dmy += 1;
+    if (Number(m[2]) > 12) mdy += 1;
+    if (m[7]) ampm += 1;
+  }
+  if (mdy && !dmy) return 'MDY';
+  if (dmy && !mdy) return 'DMY';
+  if (!mdy && !dmy && ampm) return 'MDY';
+  return null;
+}
+
+/**
+ * A date as the panel prints it → "YYYY-MM-DDTHH:mm:ss" (or "YYYY-MM-DD"). The panel does not say
+ * in which time zone, so the result keeps the wall-clock time exactly as shown, with no zone, and
+ * nothing downstream mistakes it for UTC. A 12-hour time ("6:33:46 PM") becomes 24-hour.
+ */
+function parseAdminDate(text, order = dateOrder) {
   const m = DATE_TIME.exec(String(text ?? ''));
   if (!m) return null;
-  const [, d, mo, y, h, mi, s] = m;
+  const [, a, b, y, h, mi, s, ap] = m;
+  let o = order ?? (Number(a) > 12 ? 'DMY' : Number(b) > 12 ? 'MDY' : ap ? 'MDY' : 'DMY');
+  // A value that cannot be in the given order (a "month" above 12) is in the other one.
+  if (o === 'DMY' && Number(b) > 12) o = 'MDY';
+  else if (o === 'MDY' && Number(a) > 12) o = 'DMY';
+  const [d, mo] = o === 'DMY' ? [a, b] : [b, a];
   const date = `${y}-${pad(mo)}-${pad(d)}`;
-  return h === undefined ? date : `${date}T${pad(h)}:${mi}:${s ?? '00'}`;
+  if (h === undefined) return date;
+  let hour = Number(h);
+  if (ap) hour = (hour % 12) + (/p/i.test(ap) ? 12 : 0);
+  return `${date}T${pad(hour)}:${mi}:${s ?? '00'}`;
 }
 
 /** "Showing 1–50 of 3,177 records" and "Page 1 of 64" → numbers, or null where the page has none. */
@@ -413,7 +453,7 @@ function parseDashboard(tokens) {
   };
 }
 
-return { parseAmount, parseAdminDate, parsePager, mapColumns, MEMBER_COLUMNS, COMMISSION_COLUMNS, commissionFromCells, parseMemberDetail, parseDashboard };
+return { parseAmount, setDateOrder, detectDateOrder, parseAdminDate, parsePager, mapColumns, MEMBER_COLUMNS, COMMISSION_COLUMNS, commissionFromCells, parseMemberDetail, parseDashboard };
 })();
 
 // ── inlined from lib/ids.mjs ──
@@ -763,7 +803,7 @@ return { looksLikeId, idFromHref, idsFromJson, completeWallet };
     if (!listsDone && !opt.exportOnly) {
       const m = await walk('Members', urls.members, MEMBER_COLUMNS, (cells, cols) => {
         const at = (i) => (i >= 0 ? clean(cells[i]) : '');
-        return { email: at(cols.email).toLowerCase(), tier: at(cols.tier).toUpperCase(), status: at(cols.status).toUpperCase(), registered: parseAdminDate(at(cols.registered)), alli: parseAmount(at(cols.alli)), usdt: parseAmount(at(cols.usdt)) };
+        return { email: at(cols.email).toLowerCase(), tier: at(cols.tier).toUpperCase(), status: at(cols.status).toUpperCase(), registered: parseAdminDate(at(cols.registered)), registeredRaw: at(cols.registered), alli: parseAmount(at(cols.alli)), usdt: parseAmount(at(cols.usdt)) };
       }, (r) => r.email);
       members = m.records;
       await idbPut('members', members);
@@ -778,6 +818,10 @@ return { looksLikeId, idFromHref, idsFromJson, completeWallet };
       if (stopping && !downloadNow) throw Object.assign(new Error('stopped'), { stopped: true });
       if (!stopping) await idbPut('listsDone', true);
     }
+
+    // The panel prints dates in this browser's locale (day or month first): the ledger's 3,000-odd
+    // dates settle which, before any profile is read.
+    setDateOrder(detectDateOrder([...commissions.map((c) => c.atRaw), ...members.map((m) => m.registeredRaw)]));
 
     // 4. Every profile, plus anyone a profile or the ledger links to who was not in the list.
     if (!opt.skipProfiles && !downloadNow) {
@@ -844,14 +888,39 @@ return { looksLikeId, idFromHref, idsFromJson, completeWallet };
     // archive never sits in memory as one huge string (that alone can make Safari reload the tab).
     const profiles = [];
     const rawParts = [];
+    const profileDates = [];
     for (const k of await idbKeys()) {
       if (!String(k).startsWith('p:')) continue;
       const p = await idbGet(k);
       if (!p?.parsed) continue;
       rawParts.push(`${rawParts.length ? ',' : ''}${JSON.stringify(String(p.id))}:${JSON.stringify({ email: p.email, url: p.url, fetchedAt: p.fetchedAt, tokens: p.tokens })}`);
-      profiles.push({ id: p.id, email: p.email, parsed: p.parsed });
+      profiles.push({ id: p.id, email: p.email, parsed: p.parsed, tokens: p.tokens });
+      if (p.parsed.registeredRaw) profileDates.push(p.parsed.registeredRaw);
     }
     if (!members.length && !profiles.length) throw new Error('Nothing is saved in this browser yet: run the script without exportOnly first.');
+
+    // Every date is read again from the text the panel showed, in the order this run saw, so a file
+    // from an earlier version of this script (which assumed day first) comes out right.
+    const dateOrder = detectDateOrder([...commissions.map((c) => c.atRaw), ...members.map((m) => m.registeredRaw), ...profileDates]);
+    setDateOrder(dateOrder);
+    commissions = commissions.map((c) => (c.atRaw ? { ...c, at: parseAdminDate(c.atRaw) } : c));
+    let registeredDateOnly = 0;
+    members = members.map((m) => {
+      if (m.registeredRaw) return { ...m, registered: parseAdminDate(m.registeredRaw) };
+      // Saved by an earlier version, which kept only its day-first reading. In a month-first browser
+      // swap day and month back; the AM/PM is gone, so keep only the date.
+      if (dateOrder === 'MDY' && m.registered) {
+        const x = /^(\d{4})-(\d{2})-(\d{2})/.exec(m.registered);
+        if (x) { registeredDateOnly += 1; return { ...m, registered: `${x[1]}-${x[3]}-${x[2]}` }; }
+      }
+      return m;
+    });
+    for (const p of profiles) {
+      const again = parseMemberDetail(p.tokens);
+      // The wallet may have been completed from the panel's own data when the profile was read.
+      p.parsed = { ...again, wallet: p.parsed.wallet ?? again.wallet, walletTruncated: p.parsed.walletTruncated ?? again.walletTruncated };
+      delete p.tokens;
+    }
     const byEmail = new Map(profiles.map((p) => [p.parsed.email ?? p.email, p]));
     const listed = new Map(members.map((m) => [m.email, m]));
     const allEmails = new Set([...listed.keys(), ...byEmail.keys()]);
@@ -911,7 +980,8 @@ return { looksLikeId, idFromHref, idsFromJson, completeWallet };
         commissions: commissions.length,
       },
       partial: noProfile.length > 0,
-      checks: { noProfile, sponsorNotInSponsorsReferralList: sponsorMismatch, problems },
+      dateOrder,
+      checks: { noProfile, sponsorNotInSponsorsReferralList: sponsorMismatch, registeredDateOnly, problems },
       commissions,
     };
     // Written piece by piece: the head, one piece per member, then the raw page text of every

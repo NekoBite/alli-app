@@ -50,10 +50,15 @@ export function buildData(count = 45) {
   return { members, commissions };
 }
 
-const fmtDate = (iso) => {
+// How the real panel prints a date depends on the viewer's browser locale: day first and 24-hour
+// ("21/11/2026, 18:33:46"), or, in American English, month first and 12-hour ("11/21/2026, 6:33:46 PM").
+const formatDate = (iso, us) => {
   const [d, t] = iso.split('T');
   const [y, m, day] = d.split('-');
-  return `${day}/${m}/${y}, ${t}`;
+  if (!us) return day + '/' + m + '/' + y + ', ' + t;
+  const [h, mi, s] = t.split(':');
+  const hour = Number(h) % 12 || 12;
+  return Number(m) + '/' + Number(day) + '/' + y + ', ' + hour + ':' + mi + ':' + s + ' ' + (Number(h) < 12 ? 'AM' : 'PM');
 };
 
 const SIDEBAR = `
@@ -73,7 +78,8 @@ const shell = (title, body, script = '') => `<!doctype html><html><head><meta ch
  *   expireAfter: after this many profile requests the panel answers with the login page.
  *   frameDeny: every page is sent with X-Frame-Options: DENY.
  */
-export function startMockAdmin({ members: count = 45, expireAfter: initialExpire = Infinity, frameDeny = false } = {}) {
+export function startMockAdmin({ members: count = 45, expireAfter: initialExpire = Infinity, frameDeny = false, usDates = false } = {}) {
+  const fmtDate = (iso) => formatDate(iso, usDates);
   let expireAfter = initialExpire;
   const { members, commissions } = buildData(count);
   const stats = { mutations: [], profileRequests: 0, requests: 0 };
@@ -172,7 +178,7 @@ export function startMockAdmin({ members: count = 45, expireAfter: initialExpire
     const per = isMembers ? MEMBERS_PER_PAGE : COMMISSIONS_PER_PAGE;
     const script = `
       const kind = ${JSON.stringify(kind)}, per = ${per};
-      const fmt = (iso) => { const [d,t] = iso.split('T'); const [y,m,day] = d.split('-'); return day+'/'+m+'/'+y+', '+t; };
+      const fmt = (iso) => (${formatDate.toString()})(iso, ${usDates});
       async function load(page) {
         const r = await fetch('/api/admin/'+kind+'?page='+page); const j = await r.json();
         const rows = j.data.map(x => kind === 'members'

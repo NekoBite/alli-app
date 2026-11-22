@@ -135,6 +135,50 @@ describe('console archive script against the mock admin', () => {
     }
   });
 
+  it('reads month-first, 12-hour dates (an American-English browser) correctly', async () => {
+    const m = await startMockAdmin({ members: 15, usDates: true });
+    const p = await (await browser.newContext({ acceptDownloads: true })).newPage();
+    try {
+      await p.goto(m.url);
+      const { status, archive } = await paste(p, { fresh: true });
+      assert.match(status, /DONE/, status);
+      assert.equal(archive.dateOrder, 'MDY');
+      const iso = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(T([01]\d|2[0-3]):[0-5]\d:[0-5]\d)?$/;
+      for (const c of archive.commissions) assert.match(c.at, iso, c.atRaw);
+      const atByKey = new Set(m.data.commissions.map((c) => c.at));
+      for (const c of archive.commissions) assert.ok(atByKey.has(c.at), `${c.atRaw} → ${c.at}`);
+      const byEmail = new Map(archive.members.map((x) => [x.email, x]));
+      for (const x of m.data.members) assert.equal(byEmail.get(x.email).registered, x.registeredAt, x.email);
+
+      // What an earlier version of the script saved in this browser: commission and list dates read
+      // day first, AM/PM dropped, no raw list text. exportOnly must put them right.
+      await p.evaluate(async () => {
+        const db = await new Promise((r) => { const q = indexedDB.open('aura-archive', 1); q.onsuccess = () => r(q.result); });
+        const get = (k) => new Promise((r) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); });
+        const put = (k, v) => new Promise((r) => { const q = db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); q.onsuccess = () => r(); });
+        const old = (raw) => { const x = /(\d+)\/(\d+)\/(\d{4})/.exec(raw); return `${x[3]}-${x[2].padStart(2, '0')}-${x[1].padStart(2, '0')}`; }; // day first, as the old parser read it
+        await put('members', (await get('members')).map(({ registeredRaw, ...rest }) => ({ ...rest, registered: old(registeredRaw) })));
+        await put('commissions', (await get('commissions')).map((c) => ({ ...c, at: old(c.atRaw) })));
+      });
+      // Forget the profiles, so the list dates are the only ones left for those members.
+      await p.evaluate(async () => {
+        const db = await new Promise((r) => { const q = indexedDB.open('aura-archive', 1); q.onsuccess = () => r(q.result); });
+        const keys = await new Promise((r) => { const q = db.transaction('kv').objectStore('kv').getAllKeys(); q.onsuccess = () => r(q.result); });
+        await Promise.all(keys.filter((k) => String(k).startsWith('p:')).map((k) => new Promise((r) => { const q = db.transaction('kv', 'readwrite').objectStore('kv').delete(k); q.onsuccess = () => r(); })));
+      });
+      const again = await paste(p, { exportOnly: true });
+      assert.match(again.status, /DONE/, again.status);
+      assert.equal(again.archive.dateOrder, 'MDY');
+      for (const c of again.archive.commissions) assert.ok(atByKey.has(c.at), `${c.atRaw} → ${c.at}`);
+      const fixed = new Map(again.archive.members.map((x) => [x.email, x]));
+      for (const x of m.data.members) assert.equal(fixed.get(x.email).registered, x.registeredAt.slice(0, 10), x.email);
+      assert.equal(again.archive.checks.registeredDateOnly, m.data.members.length);
+    } finally {
+      await p.context().close();
+      await m.close();
+    }
+  });
+
   it('reads pages in a pop-up window when the panel refuses iframes', async () => {
     const denying = await startMockAdmin({ members: 12, frameDeny: true });
     const p = await (await browser.newContext({ acceptDownloads: true })).newPage();
