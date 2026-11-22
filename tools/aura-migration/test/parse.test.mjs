@@ -6,6 +6,7 @@ import {
   commissionFromCells,
   mapColumns,
   parseAdminDate,
+  detectDateOrder,
   parseAmount,
   parseMemberDetail,
   parsePager,
@@ -30,6 +31,25 @@ describe('parseAdminDate', () => {
     assert.equal(parseAdminDate('31/10/2026'), '2026-10-31');
     assert.equal(parseAdminDate('CONFIRMED · 26/10/2026, 08:36:18'), '2026-10-26T08:36:18');
     assert.equal(parseAdminDate('not a date'), null);
+  });
+
+  it('reads month-first 12-hour dates (an American-English browser)', () => {
+    assert.equal(parseAdminDate('11/21/2026, 6:33:46 PM', 'MDY'), '2026-11-21T18:33:46');
+    assert.equal(parseAdminDate('11/5/2026, 12:05:00 AM', 'MDY'), '2026-11-05T00:05:00');
+    assert.equal(parseAdminDate('11/5/2026, 12:05:00 PM', 'MDY'), '2026-11-05T12:05:00');
+    assert.equal(parseAdminDate('CONFIRMED · 10/26/2026, 8:36:18 AM', 'MDY'), '2026-10-26T08:36:18');
+    // Unambiguous values read right whatever order was set.
+    assert.equal(parseAdminDate('11/21/2026, 6:33:46 PM', 'DMY'), '2026-11-21T18:33:46');
+    assert.equal(parseAdminDate('21/11/2026, 18:33:46', 'MDY'), '2026-11-21T18:33:46');
+    // With no order set, AM/PM means month first.
+    assert.equal(parseAdminDate('11/5/2026, 6:33:46 PM', null), '2026-11-05T18:33:46');
+  });
+
+  it('decides the order from a whole run', () => {
+    assert.equal(detectDateOrder(['11/21/2026, 6:33:46 PM', '11/5/2026, 1:00:00 AM']), 'MDY');
+    assert.equal(detectDateOrder(['21/11/2026, 18:33:46', '05/11/2026, 01:00:00']), 'DMY');
+    assert.equal(detectDateOrder(['05/11/2026, 01:00:00']), null);
+    assert.equal(detectDateOrder(['5/11/2026, 1:00:00 AM']), 'MDY');
   });
 });
 

@@ -36,6 +36,12 @@ window.AURA_ARCHIVE = { exportOnly: true }
 Import the partial file now if you need it; run the script again later (without `exportOnly`) to read the rest and
 import the newer file. The import updates each member it already has.
 
+**Dates.** The panel prints dates in the viewer's browser locale: day first (`21/11/2026, 18:33:46`) or, in an
+American-English browser, month first with AM/PM (`11/21/2026, 6:33:46 PM`). The script works out which from the
+whole run and writes the order it used as `dateOrder` in the file. Files from the first version of the script read
+every date day first; download them again with `exportOnly` (it re-reads every date from the saved page text). The
+back office refuses a file with impossible dates.
+
 **Safari: "This webpage was reloaded because it was using significant memory".** That reload ends the script (the
 saved profiles stay). Use Chrome if you can. In Safari, close Web Inspector once the panel has started (it keeps every
 page the frame loads in memory), keep other heavy tabs closed, and paste again after a reload: it continues where it
