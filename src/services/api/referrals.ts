@@ -1,6 +1,7 @@
 import { isAllirun, isMock } from '@/config/env';
 import { allirunReferrals } from './allirun';
 import { defaultRates, inviteLink, REFERRAL_RULES, type ReferralRates } from '@/features/referrals/rules';
+import { standInStatus } from '@/features/referrals/standIn';
 import type {
   Downline,
   DownlineMember,
@@ -120,6 +121,9 @@ const RUN_DOWNLINE: DownlineMember[] = [
   { id: 'm12', handle: 'mint_moves', generation: 4, sponsorId: 'm7', tier: 'leather', qualified: true, note: 'joined Oct 2' },
   { id: 'm13', handle: 'oat_outdoor', generation: 4, sponsorId: 'm9', tier: 'leather', qualified: true, note: 'joined Oct 8' },
   { id: 'm14', handle: 'gift_g', generation: 4, sponsorId: 'm9', tier: 'leather', qualified: false, note: 'joined Oct 11' },
+  // Stand-ins: the old AURA RUN team, not in this team yet (not counted in the team size).
+  { id: 'o1', handle: 'n*****@gmail.com', generation: 1, sponsorId: null, tier: 'leather', qualified: false, note: standInStatus('not_joined', false), standIn: 'not_joined' },
+  { id: 'o2', handle: 'wanchai_r', generation: 2, sponsorId: 'm1', tier: 'leather', qualified: false, note: standInStatus('joined', false), standIn: 'joined' },
 ];
 
 const mock: ReferralApi = {
@@ -137,7 +141,7 @@ const mock: ReferralApi = {
   getDownline: (program) =>
     delay<Downline>({
       program,
-      total: program === 'run' ? RUN_DOWNLINE.length : MOCK_DETAIL[program].teamSize,
+      total: program === 'run' ? RUN_DOWNLINE.filter((m) => !m.standIn).length : MOCK_DETAIL[program].teamSize,
       members: program === 'run' ? RUN_DOWNLINE : RUN_DOWNLINE.slice(0, program === 'card' ? 0 : 4),
     }),
   getRates: () => delay<ReferralRates>(defaultRates(), 100),

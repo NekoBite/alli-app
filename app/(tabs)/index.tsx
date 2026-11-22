@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import {
   Avatar,
+  Button,
   Card,
   Divider,
   Icon,
@@ -54,6 +55,8 @@ export default function TodayScreen() {
   const quest = useQuestStore();
   const hub = useReferralStore((s) => s.hub);
   const refreshHub = useReferralStore((s) => s.refreshHub);
+  const runTeam = useReferralStore((s) => s.downlines.run);
+  const loadDownline = useReferralStore((s) => s.loadDownline);
   const user = useAuthStore((s) => s.user);
   const refreshBell = useNotificationStore((s) => s.refresh);
 
@@ -63,6 +66,7 @@ export default function TodayScreen() {
     void wallet.load();
     void quest.refresh();
     void refreshHub();
+    void loadDownline('run');
     void refreshBell();
   };
 
@@ -78,6 +82,8 @@ export default function TodayScreen() {
   const canRun = run.canStart();
   const firstName = user?.displayName?.split(/\s+/)[0] ?? 'runner';
   const noRunsLeft = run.entitlement.runsLeft <= 0 && !run.entitlementError;
+  const teamSize = runTeam?.total ?? hub?.programs.find((p) => p.program === 'run')?.teamSize;
+  const standIns = runTeam?.members.filter((m) => m.standIn).length ?? 0;
 
   const snapshot = quest.snapshot;
   const weekLeftDays = snapshot
@@ -108,6 +114,14 @@ export default function TodayScreen() {
                 : '4 referral programs · one link per feature'
           }
           href="/referrals"
+        />
+
+        <Button
+          label={teamSize === undefined ? 'My team' : `My team · ${teamSize} member${teamSize === 1 ? '' : 's'}`}
+          hint={standIns ? `+ ${standIns} from your old AURA RUN team, not here yet` : 'Your downline, as a tree'}
+          variant="outline"
+          icon={<Icon name="users" size={20} color={colors.text} />}
+          onPress={() => router.push({ pathname: '/referrals/[program]/tree', params: { program: 'run' } })}
         />
 
         <Card style={styles.ringCard}>

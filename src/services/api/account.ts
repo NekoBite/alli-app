@@ -1,4 +1,5 @@
 import { isAllirun, isMock } from '@/config/env';
+import type { StandInStatus } from '@/features/referrals/types';
 import { allirunAccount } from './allirun';
 import { delay, request } from './client';
 
@@ -79,6 +80,19 @@ export type RunDownline = {
     username: string | null;
     generation: number;
     joinedAt: string;
+    active: boolean;
+  }[];
+  /**
+   * The member's old AURA RUN team that is not in their ALLI Run team yet (after their old account was moved).
+   * `parent` is a key from `members`, another stand-in's key, or null (under you). Older servers do not send it.
+   */
+  oldTeam?: {
+    key: string;
+    parent: string | null;
+    /** Their ALLI Run username, or the old email masked. */
+    label: string;
+    generation: number;
+    status: StandInStatus;
     active: boolean;
   }[];
 };

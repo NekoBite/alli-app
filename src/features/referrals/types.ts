@@ -66,7 +66,15 @@ export type DownlineMember = {
   qualified: boolean;
   /** "upgraded Sep 2", "joined Sep 24". */
   note: string;
+  /**
+   * Set for a stand-in: someone from the member's old AURA RUN team who is not in their ALLI Run team yet. Not counted
+   * in the team size and earns nothing for the member until they are placed in the team.
+   */
+  standIn?: StandInStatus;
 };
+
+/** not_joined: not on ALLI Run yet · joined: signed up, old account not moved yet · other_team: in another team. */
+export type StandInStatus = 'not_joined' | 'joined' | 'other_team';
 
 export type Downline = {
   program: ReferralProgramId;
