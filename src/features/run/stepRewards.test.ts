@@ -1,4 +1,18 @@
-import { explainEnd, liveStepReward, type StepRewardRules } from './stepRewards';
+import { explainEnd, liveStepReward, stepAllowance, type StepRewardRules } from './stepRewards';
+
+describe('step allowance (the steps run cycles still cover)', () => {
+  it('is run cycles × steps per star, less the steps saved towards the next star', () => {
+    expect(stepAllowance(1000, { stepsPerReward: 200 })).toBe(200_000);
+    expect(stepAllowance(900, { stepsPerReward: 200 })).toBe(180_000);
+    expect(stepAllowance(900, { stepsPerReward: 200, stepCarry: 50 })).toBe(179_950);
+    expect(stepAllowance(0, { stepsPerReward: 200, stepCarry: 50 })).toBe(0);
+  });
+
+  it('is null where stars are not paid per steps', () => {
+    expect(stepAllowance(10, undefined)).toBeNull();
+    expect(stepAllowance(10, { stepsPerReward: 0 })).toBeNull();
+  });
+});
 
 const rules: StepRewardRules = { serverRunId: '1', stepsPerReward: 200, starsPerReward: 1, carryStart: 0, runCycles: 10, dailyStarsLeft: null };
 

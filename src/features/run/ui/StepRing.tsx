@@ -27,7 +27,7 @@ export function StepRing({ steps, goal, size = 280, children }: Props) {
   const c = size / 2;
   const r = c - width / 2;
   const circumference = 2 * Math.PI * r;
-  const fraction = Math.min(1, Math.max(0, steps / goal));
+  const fraction = goal > 0 ? Math.min(1, Math.max(0, steps / goal)) : 0;
   const tickOuter = r - width / 2 - 12;
 
   return (

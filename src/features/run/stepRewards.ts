@@ -57,6 +57,19 @@ export function liveStepReward(rules: StepRewardRules, steps: number): LiveStepR
   };
 }
 
+/**
+ * How many more steps the member's run cycles can pay stars for: one run cycle per `stepsPerReward` steps, less the
+ * steps already saved towards the next star. 1,000 run cycles at 200 steps each is 200,000 steps; a run of 20,000
+ * steps uses 100 of them, leaving 180,000. Null where the back end does not pay stars per steps.
+ */
+export function stepAllowance(
+  runCycles: number,
+  rules: { stepsPerReward: number; stepCarry?: number } | undefined,
+): number | null {
+  if (!rules || !(rules.stepsPerReward > 0)) return null;
+  return Math.max(0, Math.floor(runCycles) * rules.stepsPerReward - Math.max(0, Math.floor(rules.stepCarry ?? 0)));
+}
+
 /** What the server paid when the run stopped. */
 export type StepRewardResult = {
   /** Steps the server credited (at most a person's walking pace for the time the run took). */

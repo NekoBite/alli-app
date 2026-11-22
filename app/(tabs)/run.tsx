@@ -27,6 +27,7 @@ import { useYouGet } from '@/features/referrals/ui';
 import { weekGoals } from '@/features/run/goals';
 import { questProgress, REWARD_RULES, starsToAlli } from '@/features/run/rewards';
 import { SHOE_ORDER, SHOE_PRICE_USDT, SHOES, shoeFor, type ShoeTier } from '@/features/run/shoes';
+import { stepAllowance } from '@/features/run/stepRewards';
 import { useRunStore } from '@/features/run/store';
 import { RunList } from '@/features/run/ui/RunList';
 import { runApi } from '@/services/api';
@@ -52,6 +53,8 @@ export default function RunScreen() {
   const top = SHOES[SHOE_ORDER[SHOE_ORDER.length - 1] ?? 'leather'];
   const member = entitlement.membership.status === 'active';
   const noRunsLeft = entitlement.runsLeft <= 0 && !entitlementError;
+  // Where stars are paid per steps: the steps the run cycles still cover, instead of a fixed daily goal.
+  const allowance = entitlementError ? null : stepAllowance(entitlement.runsLeft, profile.stepRewards);
 
   return (
     <Screen inTabs onRefresh={refresh} refreshing={loading}>
@@ -68,19 +71,21 @@ export default function RunScreen() {
           <View style={styles.rowBetween}>
             <View style={styles.flex}>
               <Text variant="captionStrong" color={colors.textDim}>
-                Today’s quest
+                {allowance !== null ? 'Steps today · steps your run cycles cover' : 'Today’s quest'}
               </Text>
               <Text variant="figure">
                 {formatPoints(profile.stepsToday)}
                 <Text variant="body" color={colors.textDim}>
                   {' '}
-                  / {formatPoints(REWARD_RULES.dailyStepGoal)} steps
+                  / {formatPoints(allowance ?? REWARD_RULES.dailyStepGoal)} steps
                 </Text>
               </Text>
             </View>
             <Button label="Start" size="sm" disabled={!start.ok} onPress={() => router.push('/run/active')} style={styles.start} />
           </View>
-          <ProgressBar progress={questProgress(profile.stepsToday)} />
+          <ProgressBar
+            progress={allowance !== null ? (allowance > 0 ? Math.min(1, profile.stepsToday / allowance) : 0) : questProgress(profile.stepsToday)}
+          />
           {start.reason ? (
             <Text variant="caption" color={colors.warn}>
               {start.reason}
