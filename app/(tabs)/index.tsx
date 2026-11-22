@@ -29,12 +29,13 @@ import { useQuestStore } from '@/features/quests/store';
 import { useReferralStore } from '@/features/referrals/store';
 import { weekGoals } from '@/features/run/goals';
 import { REWARD_RULES } from '@/features/run/rewards';
+import { stepAllowance } from '@/features/run/stepRewards';
 import { useRunStore } from '@/features/run/store';
 import { StepRing } from '@/features/run/ui/StepRing';
 import { WeekStrip } from '@/features/run/ui/WeekStrip';
 import { useWalletStore } from '@/features/wallet/store';
 import { colors, palette, radius, spacing, themed, useTheme } from '@/theme';
-import { formatMoney, formatStars, formatToken } from '@/utils/format';
+import { formatMoney, formatPoints, formatStars, formatToken } from '@/utils/format';
 
 function greeting(hour = new Date().getHours()): string {
   if (hour < 12) return 'Good morning';
@@ -82,6 +83,9 @@ export default function TodayScreen() {
   const canRun = run.canStart();
   const firstName = user?.displayName?.split(/\s+/)[0] ?? 'runner';
   const noRunsLeft = run.entitlement.runsLeft <= 0 && !run.entitlementError;
+  // The steps the member's run cycles still pay stars for (1,000 cycles × 200 steps = 200,000), where stars are paid
+  // per steps; otherwise today's step goal.
+  const allowance = run.entitlementError ? null : stepAllowance(run.entitlement.runsLeft, run.profile.stepRewards);
   const teamSize = runTeam?.total ?? hub?.programs.find((p) => p.program === 'run')?.teamSize;
   const standIns = runTeam?.members.filter((m) => m.standIn).length ?? 0;
 
@@ -118,14 +122,14 @@ export default function TodayScreen() {
 
         <Button
           label={teamSize === undefined ? 'My team' : `My team · ${teamSize} member${teamSize === 1 ? '' : 's'}`}
-          hint={standIns ? `+ ${standIns} from your old AURA RUN team, not here yet` : 'Your downline, as a tree'}
+          hint={standIns ? `+ ${standIns} from your old AURA RUN team, not here yet` : 'Your team members, as a tree'}
           variant="outline"
           icon={<Icon name="users" size={20} color={colors.text} />}
           onPress={() => router.push({ pathname: '/referrals/[program]/tree', params: { program: 'run' } })}
         />
 
         <Card style={styles.ringCard}>
-          <StepRing steps={run.profile.stepsToday} goal={REWARD_RULES.dailyStepGoal}>
+          <StepRing steps={run.profile.stepsToday} goal={allowance ?? REWARD_RULES.dailyStepGoal}>
             <RoundButton
               icon="play"
               label="Start a run"
@@ -133,6 +137,13 @@ export default function TodayScreen() {
               onPress={() => router.push('/run/active')}
             />
           </StepRing>
+          {allowance !== null ? (
+            <Text variant="caption" color={colors.textDim} center>
+              {run.entitlement.runsLeft === 1
+                ? `Your 1 run cycle pays stars for ${formatPoints(allowance)} more steps`
+                : `Your ${formatPoints(run.entitlement.runsLeft)} run cycles pay stars for ${formatPoints(allowance)} more steps`}
+            </Text>
+          ) : null}
           {canRun.reason ? (
             <Text variant="caption" color={colors.warn} center>
               {canRun.reason}

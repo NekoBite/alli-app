@@ -7,6 +7,7 @@ import { Button, Card, Pill, ProgressBar, Screen, Text } from '@/components';
 import { GOAL_RULES, weekGoals } from '@/features/run/goals';
 import { REWARD_RULES } from '@/features/run/rewards';
 import { primeStepCounter } from '@/features/run/pedometer';
+import { formatGap, useScreenOffWhileRunning } from '@/features/run/screenOff';
 import { useRunStore } from '@/features/run/store';
 import { liveStepReward, type StepRewardRules } from '@/features/run/stepRewards';
 import type { RunSession } from '@/features/run/types';
@@ -26,6 +27,7 @@ export default function ActiveRunScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [starting, setStarting] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const screenOff = useScreenOffWhileRunning(session.status === 'running');
 
   const preview = previewReward({ distanceMetres: session.distanceMetres, steps: session.steps });
   const todayMoving = weekGoals(history).find((d) => d.isToday)?.movingSeconds ?? 0;
@@ -181,6 +183,15 @@ export default function ActiveRunScreen() {
         />
         {live ? <Pill label="● Rec" color={colors.accent} filled /> : session.status === 'paused' ? <Pill label="Paused" color={colors.warn} /> : null}
       </View>
+
+      {screenOff ? (
+        <Card tone="warn" style={styles.notice}>
+          <Text variant="caption" color={colors.textDim}>
+            Steps were not counted for {formatGap(screenOff.totalMs)} while the screen was off: a browser cannot read the
+            step sensor then. Keep this screen open during a run (it stays on by itself), and don’t press the side button.
+          </Text>
+        </Card>
+      ) : null}
 
       {session.resumedFromDraft && session.status === 'paused' ? (
         <Card tone="warn" style={styles.notice}>

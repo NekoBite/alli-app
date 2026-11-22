@@ -167,6 +167,8 @@ export const useRunStore = create<RunState>((set, get) => ({
         starsBalance: paid ? paid.totalStars : state.profile.starsBalance + summary.reward.stars,
         starsEarnedToday: state.profile.starsEarnedToday + summary.reward.stars,
         stepsToday: summary.reward.stepsToday,
+        // The steps saved towards the next star changed: the step allowance on Today counts them.
+        stepRewards: paid && state.profile.stepRewards ? { ...state.profile.stepRewards, stepCarry: paid.carry } : state.profile.stepRewards,
       },
     }));
     // The credit was spent server-side, so the balance is re-read rather than

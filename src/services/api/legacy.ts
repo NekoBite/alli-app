@@ -46,7 +46,7 @@ export type LegacyStatus = {
   /** Show the "Were you an AURA RUN member?" step. */
   prompt: boolean;
   /** An old account with the member's own email, not moved yet. `movesNow`: claiming moves it at once. */
-  match: (LegacyAccount & { movesNow: boolean }) | null;
+  match: (LegacyAccount & { movesNow: boolean; freeMembershipDays?: number }) | null;
   /** The old account already moved to this one. */
   claimed: (LegacyAccount & { movedAt: string }) | null;
   /** The latest request, with its conversation. */
@@ -116,6 +116,7 @@ const mockState: LegacyStatus = {
     questsDone: 42,
     directReferrals: 3,
     movesNow: true,
+    freeMembershipDays: 30,
   },
   claimed: null,
   request: null,

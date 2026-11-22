@@ -31,7 +31,7 @@ const PROGRAMS: { value: TreeProgram; label: string }[] = [
   { value: 'market', label: 'Market' },
 ];
 
-/** 6.6 Downline (list) and 6.6b (org chart) — one tree per program. */
+/** 6.6 Team members (list) and 6.6b (org chart) — one tree per program. */
 function DownlineScreen() {
   useTheme();
   const router = useRouter();
@@ -77,7 +77,7 @@ function DownlineScreen() {
     <Screen>
       <ScreenHeader
         eyebrow={`${downline?.total ?? '…'} members${standIns ? ` · +${standIns} old team` : ''}`}
-        title="Downline"
+        title="Team Members"
         back={() => router.back()}
         right={
           <Segmented
