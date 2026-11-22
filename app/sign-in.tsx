@@ -23,7 +23,7 @@ import {
   Text,
   toast,
 } from '@/components';
-import { isAllirun, isMock } from '@/config/env';
+import { isAllirun, isAllirunApp, isMock } from '@/config/env';
 import { useOAuth } from '@/features/auth/oauth';
 import { useAuthStore } from '@/features/auth/store';
 import { authApi, type OAuthCode } from '@/services/api';
@@ -204,10 +204,12 @@ function EnterEmail({ mode }: { mode: AuthMode }) {
 }
 
 /**
- * The live ALLI Run site: Google only, and as a full-page redirect through that server, which holds
- * the client secret and sets the session cookie on the way back.
+ * The live ALLI Run site: Google only, through that server, which holds the client secret. On the
+ * web it is a full-page redirect and the session cookie is set on the way back; in the phone app it
+ * opens the phone's browser and comes back to alli://auth (`features/auth/liveGoogle.ts`).
  */
 function LiveProviders({ busy, referralCode }: { busy: boolean; referralCode?: string }) {
+  const signInWithLiveGoogle = useAuthStore((s) => s.signInWithLiveGoogle);
   const [google, setGoogle] = useState<boolean | null>(null);
   useEffect(() => {
     publicInfo()
@@ -223,6 +225,11 @@ function LiveProviders({ busy, referralCode }: { busy: boolean; referralCode?: s
         variant="outline"
         disabled={busy || google === null}
         onPress={() => {
+          // The phone app: the phone's browser, then back to alli://auth with a one-time code.
+          if (isAllirunApp) {
+            void signInWithLiveGoogle();
+            return;
+          }
           const w = globalThis as unknown as { location?: { assign: (url: string) => void } };
           w.location?.assign(googleSignInUrl(referralCode));
         }}

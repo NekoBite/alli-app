@@ -86,6 +86,13 @@ npx expo prebuild            # generate native projects locally
 npx eas build -p android     # or use EAS (run `eas init` first)
 ```
 
+**The phone app on the live site** is the same code as alliapp.io, built with
+`EXPO_PUBLIC_DATA_SOURCE=allirun`. On Android and iPhone it calls `https://alliapp.io`
+(`EXPO_PUBLIC_API_URL` overrides it, e.g. for a staging server) and signs in with a bearer token kept in
+the keychain instead of the web build's cookie. Google opens the phone's browser and comes back to
+`alli://auth` with a one-time code (`src/features/auth/liveGoogle.ts`). It needs ALLIAPP-Current with
+migration 019 deployed. No APK has been built or tried on a phone yet: see `docs/handoff/native-apps.md`.
+
 ## Layout
 
 ```
@@ -203,11 +210,11 @@ binary and is public** — no secrets, ever.
 
 | Variable | Purpose |
 |---|---|
-| `EXPO_PUBLIC_API_URL` | Backend that validates runs and holds the star ledger |
+| `EXPO_PUBLIC_API_URL` | Backend that validates runs and holds the star ledger. With `allirun`: ignored on the web (same origin), defaults to `https://alliapp.io` in the phone app |
 | `EXPO_PUBLIC_CHAIN` | `mainnet` (chain 56) or `testnet` (chain 97) |
 | `EXPO_PUBLIC_BSC_RPC_URL` | Override the default RPC — use a dedicated node in production |
 | `EXPO_PUBLIC_ALLI_ADDRESS` | ALLI BEP-20 address, blank until deployed |
-| `EXPO_PUBLIC_DATA_SOURCE` | `mock` (default), `live` (this repo's server) or `allirun` (the live ALLI Run site, web only; see below) |
+| `EXPO_PUBLIC_DATA_SOURCE` | `mock` (default), `live` (this repo's server) or `allirun` (the live ALLI Run site: its web build, or the phone app talking to it; see below) |
 | `EXPO_PUBLIC_MOCK_SENSORS` | `on` (default under `mock`) or `off` — synthesised GPS and steps |
 | `EXPO_PUBLIC_DEMO` | `on` puts a "DEMO · sample data" tag on every screen and keeps the demo's browser storage apart |
 | `EXPO_BASE_URL` | Path a web build is served under (`/demo` for the demo). Read by `app.config.js` |

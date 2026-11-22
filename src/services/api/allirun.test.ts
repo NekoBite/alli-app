@@ -15,7 +15,7 @@ jest.mock('@/services/storage/kv', () => ({
 
 // After the mock on purpose: the factory reads `mockStore`, which must exist when kv is first required.
 // eslint-disable-next-line import/first
-import { allirunAccount, allirunAuth, allirunReferrals, allirunRun, googleSignInUrl } from './allirun';
+import { allirunAccount, allirunAuth, allirunReferrals, allirunRun, exchangeGoogleCode, googleSignInUrl } from './allirun';
 
 const ME = {
   email: 'runner@example.com',
@@ -200,5 +200,39 @@ describe('live ALLI Run adapter', () => {
     expect(googleSignInUrl('somchai')).toBe('/api/auth/google?ref=somchai');
     expect(googleSignInUrl('RUN-7KQ2XA')).toBe('/api/auth/google');
     expect(googleSignInUrl()).toBe('/api/auth/google');
+  });
+
+  it('the phone app’s Google URL carries its PKCE challenge, and the invite as before', () => {
+    const cc = 'A'.repeat(43);
+    expect(googleSignInUrl('somchai', cc)).toBe(`/api/auth/google?ref=somchai&app=1&cc=${cc}`);
+    expect(googleSignInUrl(undefined, cc)).toBe(`/api/auth/google?app=1&cc=${cc}`);
+  });
+
+  it('phone app: takes the session token from the sign-in answer and uses it for the first call', async () => {
+    routes['POST /api/auth/verify'] = { ok: true, created: true, needsUsername: true, needsPassword: true, token: 'phone-token' };
+    const session = await allirunAuth.verifyCode('runner@example.com', '123456');
+    expect(session.token).toBe('phone-token');
+    expect(calls[1]).toMatchObject({ url: '/api/me', headers: { Authorization: 'Bearer phone-token' } });
+  });
+
+  it('phone app: password sign-in takes the token the same way', async () => {
+    routes['POST /api/auth/start'] = { method: 'password' };
+    routes['POST /api/auth/login'] = { ok: true, needsUsername: false, token: 'pw-token' };
+    const session = await allirunAuth.loginWithPassword('runner@example.com', 'secret');
+    expect('token' in session && session.token).toBe('pw-token');
+  });
+
+  it('web build: no token in the answer means the cookie is the session', async () => {
+    const session = await allirunAuth.verifyCode('runner@example.com', '123456');
+    expect(session.token).toBe('cookie');
+  });
+
+  it('swaps the one-time Google code and the verifier for a session', async () => {
+    routes['POST /api/auth/app/exchange'] = { ok: true, token: 'g-token', needsUsername: true };
+    const session = await exchangeGoogleCode('one-time', 'the-verifier');
+    expect(calls[0]).toMatchObject({ url: '/api/auth/app/exchange', method: 'POST', body: { code: 'one-time', verifier: 'the-verifier' } });
+    expect(calls[0]!.headers.Authorization).toBeUndefined();
+    expect(calls[1]!.headers.Authorization).toBe('Bearer g-token');
+    expect(session).toMatchObject({ token: 'g-token', needsUsername: true });
   });
 });
