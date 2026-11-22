@@ -78,7 +78,11 @@ const shell = (title, body, script = '') => `<!doctype html><html><head><meta ch
  *   expireAfter: after this many profile requests the panel answers with the login page.
  *   frameDeny: every page is sent with X-Frame-Options: DENY.
  */
-export function startMockAdmin({ members: count = 45, expireAfter: initialExpire = Infinity, frameDeny = false, usDates = false } = {}) {
+export function startMockAdmin({ members: count = 45, expireAfter: initialExpire = Infinity, frameDeny = false, usDates = false, slowRows = 0, dropOnce = null } = {}) {
+  // slowRows: on "Next" the page number changes at once, the rows only after this many ms.
+  // dropOnce: { page }: the first time that Members page is asked for, one row is missing from it
+  //   (as when rows move between pages while the list is being read); later requests are complete.
+  let dropped = false;
   const fmtDate = (iso) => formatDate(iso, usDates);
   let expireAfter = initialExpire;
   const { members, commissions } = buildData(count);
@@ -103,7 +107,8 @@ export function startMockAdmin({ members: count = 45, expireAfter: initialExpire
     // ── API ──
     if (path === '/api/admin/members') {
       const page = Number(url.searchParams.get('page') ?? 1);
-      const rows = members.slice((page - 1) * MEMBERS_PER_PAGE, page * MEMBERS_PER_PAGE);
+      let rows = members.slice((page - 1) * MEMBERS_PER_PAGE, page * MEMBERS_PER_PAGE);
+      if (dropOnce && dropOnce.page === page && !dropped) { dropped = true; rows = rows.slice(1); }
       return json(res, {
         total: members.length,
         page,
@@ -180,6 +185,10 @@ export function startMockAdmin({ members: count = 45, expireAfter: initialExpire
       const kind = ${JSON.stringify(kind)}, per = ${per};
       const fmt = (iso) => (${formatDate.toString()})(iso, ${usDates});
       async function load(page) {
+        if (${slowRows} && kind === 'members' && page > 1) {
+          document.getElementById('pg').textContent = 'Page '+page+' of '+document.getElementById('pg').textContent.split(' of ')[1];
+          await new Promise((r) => setTimeout(r, ${slowRows}));
+        }
         const r = await fetch('/api/admin/'+kind+'?page='+page); const j = await r.json();
         const rows = j.data.map(x => kind === 'members'
           ? '<tr><td>'+x.email+'</td><td>'+x.tier+'</td><td>'+x.status+'</td><td>'+fmt(x.createdAt).split(',')[0]+'</td><td>'+x.alli+'</td><td>'+x.usdt+'</td></tr>'
