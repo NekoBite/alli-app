@@ -95,6 +95,46 @@ describe('console archive script against the mock admin', () => {
     assert.deepEqual([...new Set(mock.stats.mutations)], ['POST /api/admin/track']);
   });
 
+  it('"Download now" mid-run downloads what is saved, then exportOnly re-downloads it without opening a page', async () => {
+    const m = await startMockAdmin({ members: 30 });
+    const p = await (await browser.newContext({ acceptDownloads: true })).newPage();
+    try {
+      await p.goto(m.url);
+      // Press "Download now" once 10 profiles are read.
+      const pressed = p.waitForFunction(() => /Profiles: 1\d saved/.test(document.querySelector('#aura-archive-ui [data-status]')?.innerText ?? ''), null, { timeout: 60_000 })
+        .then(() => p.click('#aura-archive-ui [data-now]'));
+      const first = await paste(p, { fresh: true, delay: 50, recycleEvery: 3 });
+      await pressed;
+      assert.match(first.status, /DONE/, first.status);
+      const a = first.archive;
+      assert.equal(a.counts.members, 30);
+      assert.equal(a.partial, true);
+      assert.ok(a.counts.profilesRead >= 10 && a.counts.profilesRead < 30, String(a.counts.profilesRead));
+      assert.equal(a.checks.noProfile.length, 30 - a.counts.profilesRead);
+      assert.equal(Object.keys(a.raw).length, a.counts.profilesRead);
+      assert.equal(a.commissions.length, m.data.commissions.length);
+      // A member without a profile still has the Members-list figures.
+      const missing = a.members.find((x) => !x.profileRead);
+      assert.ok(missing.tier && missing.alli !== null);
+
+      const before = m.stats.profileRequests;
+      const again = await paste(p, { exportOnly: true });
+      assert.match(again.status, /DONE/, again.status);
+      assert.equal(m.stats.profileRequests, before, 'exportOnly opened no profile');
+      assert.equal(again.archive.counts.profilesRead, a.counts.profilesRead);
+      assert.deepEqual(again.archive.members, a.members);
+
+      // And pasting normally afterwards finishes the rest.
+      const rest = await paste(p, { delay: 0 });
+      assert.match(rest.status, /DONE/, rest.status);
+      assert.equal(rest.archive.counts.profilesRead, 30);
+      assert.equal(rest.archive.partial, false);
+    } finally {
+      await p.context().close();
+      await m.close();
+    }
+  });
+
   it('reads pages in a pop-up window when the panel refuses iframes', async () => {
     const denying = await startMockAdmin({ members: 12, frameDeny: true });
     const p = await (await browser.newContext({ acceptDownloads: true })).newPage();
