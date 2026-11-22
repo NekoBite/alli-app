@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Burst, Button, Field, Screen, Text } from '@/components';
+import { env, isAllirunApp } from '@/config/env';
 import { useAuthStore } from '@/features/auth/store';
 import { accountApi } from '@/services/api';
 import { colors, spacing, themed, useTheme } from '@/theme';
@@ -70,8 +71,9 @@ export default function ChooseUsernameScreen() {
   );
 }
 
-/** The site this page is served from (the live site), or the app's invite domain. */
+/** The site this page is served from (the live site), the live site from the phone app, or the app's invite domain. */
 function linkHost(): string {
+  if (isAllirunApp) return env.apiUrl.replace(/^https?:\/\//, '');
   const loc = (globalThis as unknown as { location?: { host?: string } }).location;
   return loc?.host || 'alli.app';
 }

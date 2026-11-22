@@ -1,9 +1,10 @@
 /**
  * The live ALLI Run back end (NekoBite/ALLIAPP-Current, allirun.allicoin.io) behind the app's own
- * API interfaces, for the web build that site serves (`EXPO_PUBLIC_DATA_SOURCE=allirun`).
+ * API interfaces (`EXPO_PUBLIC_DATA_SOURCE=allirun`): the web build that site serves, and the phone app.
  *
- * Same origin, so every call carries that site's httpOnly session cookie and there is no token for
- * the app to hold (`client.ts`). Only what the live back end actually does is wired here: sign-in,
+ * The web build is same origin, so every call carries that site's httpOnly session cookie and there
+ * is no token for it to hold. The phone app gets a token in the sign-in answer instead and sends it
+ * as a bearer header (`client.ts`). Only what the live back end actually does is wired here: sign-in,
  * the account and its USDT balance, memberships and extra run cycles, withdrawals, runs that pay
  * stars per 200 steps (one run cycle per star reward, leftover steps saved for the next run), the
  * star → ALLI swap held in ALLI Run, and the ALLI RUN team. Everything it does not do yet (the
@@ -117,7 +118,7 @@ const toResult = (r: LiveRunResult): StepRewardResult => ({
   endReason: r.endReason,
 });
 
-const getMe = () => request<LiveMe>('/api/me');
+const getMe = (token?: string) => request<LiveMe>('/api/me', token ? { token } : {});
 
 /** A fresh Idempotency-Key, for calls the app's interface does not hand one to. */
 function newKey(): string {
@@ -142,13 +143,14 @@ function toUser(me: LiveMe): AuthUser {
   };
 }
 
-/** The cookie is the session; this marker only tells the auth store that one exists. */
+/** On the web the cookie is the session; this marker only tells the auth store that one exists. */
 const COOKIE_SESSION = 'cookie';
 
-async function sessionFromCookie(extra: Partial<AuthSession> = {}): Promise<AuthSession> {
-  const me = await getMe();
+/** The session just started: the phone app's token from the answer, or the web build's cookie. */
+async function liveSession(token: string | undefined, extra: Partial<AuthSession> = {}): Promise<AuthSession> {
+  const me = await getMe(token);
   return {
-    token: COOKIE_SESSION,
+    token: token ?? COOKIE_SESSION,
     expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
     user: toUser(me),
     // The live site shows "Your wallet is ready" once, until the member's wallet address is saved.
@@ -167,16 +169,17 @@ export const allirunAuth: AuthApi & { loadMe: () => Promise<LiveMe> } = {
   },
 
   async verifyCode(email, code, ref) {
-    const r = await request<{ created: boolean; needsUsername: boolean; needsPassword: boolean }>('/api/auth/verify', {
+    const r = await request<{ created: boolean; needsUsername: boolean; needsPassword: boolean; token?: string }>('/api/auth/verify', {
       method: 'POST',
       body: { email, code, ...(ref ? { ref } : {}) },
       anonymous: true,
     });
-    return sessionFromCookie({ needsPassword: r.needsPassword, needsUsername: r.needsUsername });
+    return liveSession(r.token, { needsPassword: r.needsPassword, needsUsername: r.needsUsername });
   },
 
   async signInWithProvider() {
-    // Google on the live site is a full-page redirect through the server (see `googleSignInUrl`).
+    // Google on the live site goes through the server: a full-page redirect on the web
+    // (`googleSignInUrl`), the phone's browser in the app (`features/auth/liveGoogle.ts`).
     throw new Error('Use the Continue with Google button.');
   },
 
@@ -188,8 +191,8 @@ export const allirunAuth: AuthApi & { loadMe: () => Promise<LiveMe> } = {
       anonymous: true,
     });
     if (start.method === 'code') return { needsPassword: true };
-    await request('/api/auth/login', { method: 'POST', body: { email, password }, anonymous: true });
-    return sessionFromCookie({ needsPassword: false });
+    const r = await request<{ token?: string }>('/api/auth/login', { method: 'POST', body: { email, password }, anonymous: true });
+    return liveSession(r.token, { needsPassword: false });
   },
 
   me: async () => toUser(await getMe()),
@@ -199,10 +202,31 @@ export const allirunAuth: AuthApi & { loadMe: () => Promise<LiveMe> } = {
   },
 };
 
-/** Where "Continue with Google" goes: the live server runs the whole OAuth round trip. */
-export function googleSignInUrl(ref?: string): string {
+/**
+ * Where "Continue with Google" goes: the live server runs the whole OAuth round trip. The phone app
+ * adds its PKCE challenge, and the server sends it back to alli://auth with a one-time code.
+ */
+export function googleSignInUrl(ref?: string, appChallenge?: string): string {
   const valid = ref && /^[A-Za-z0-9_]{3,20}$/.test(ref) ? ref : '';
-  return `/api/auth/google${valid ? `?ref=${encodeURIComponent(valid)}` : ''}`;
+  // Built by hand: React Native's URLSearchParams has not always had set().
+  const parts = [
+    ...(valid ? [`ref=${encodeURIComponent(valid)}`] : []),
+    ...(appChallenge ? ['app=1', `cc=${encodeURIComponent(appChallenge)}`] : []),
+  ];
+  return `/api/auth/google${parts.length ? `?${parts.join('&')}` : ''}`;
+}
+
+/**
+ * The phone app's half of Google sign-in: the one-time code from alli://auth?c=…, plus the PKCE
+ * verifier only this app holds, swapped for a session.
+ */
+export async function exchangeGoogleCode(code: string, verifier: string): Promise<AuthSession> {
+  const r = await request<{ token: string; needsUsername: boolean }>('/api/auth/app/exchange', {
+    method: 'POST',
+    body: { code, verifier },
+    anonymous: true,
+  });
+  return liveSession(r.token, { needsUsername: r.needsUsername });
 }
 
 /** The ?e=<key> the live server adds when Google sign-in did not complete. */

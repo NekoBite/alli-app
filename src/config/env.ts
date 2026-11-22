@@ -2,6 +2,7 @@
  * Typed access to EXPO_PUBLIC_* variables. These are inlined into the bundle at
  * build time, so everything here is public — secrets belong on the backend.
  */
+import { Platform } from 'react-native';
 
 type Network = 'mainnet' | 'testnet';
 type DataSource = 'mock' | 'live' | 'allirun';
@@ -14,13 +15,24 @@ function str(value: string | undefined, fallback: string): string {
 const network = str(process.env.EXPO_PUBLIC_CHAIN, 'testnet') as Network;
 const dataSource = str(process.env.EXPO_PUBLIC_DATA_SOURCE, 'mock') as DataSource;
 const mockSensors = str(process.env.EXPO_PUBLIC_MOCK_SENSORS, dataSource === 'mock' ? 'on' : 'off');
+const onWeb = Platform.OS === 'web';
+/** The live ALLI Run site. The phone app (Android, iPhone) calls it there; the web build is served by it. */
+const ALLIRUN_URL = 'https://alliapp.io';
 
 export const env = {
   /**
-   * `allirun` talks to the live ALLI Run back end (NekoBite/ALLIAPP-Current) on the same origin, so
-   * the base URL is empty and the session is that server's httpOnly cookie, not a bearer token.
+   * `allirun` talks to the live ALLI Run back end (NekoBite/ALLIAPP-Current).
+   * - Web: served by that server, so the base URL is empty (same origin) and the session is its
+   *   httpOnly cookie. Never point the web build elsewhere: the cookie would not travel.
+   * - Phone: https://alliapp.io (EXPO_PUBLIC_API_URL overrides it, e.g. a staging server), and the
+   *   session is a bearer token kept in the keychain (see `services/api/client.ts`).
    */
-  apiUrl: dataSource === 'allirun' ? '' : str(process.env.EXPO_PUBLIC_API_URL, 'https://api.trilumi.xyz'),
+  apiUrl:
+    dataSource === 'allirun'
+      ? onWeb
+        ? ''
+        : str(process.env.EXPO_PUBLIC_API_URL, ALLIRUN_URL).replace(/\/+$/, '')
+      : str(process.env.EXPO_PUBLIC_API_URL, 'https://api.trilumi.xyz'),
   network: network === 'mainnet' ? 'mainnet' : 'testnet',
   rpcUrlOverride: process.env.EXPO_PUBLIC_BSC_RPC_URL?.trim() || undefined,
   alliAddressOverride: process.env.EXPO_PUBLIC_ALLI_ADDRESS?.trim() || undefined,
@@ -63,6 +75,12 @@ export const isMock = env.dataSource === 'mock';
  * their designed screens behind a "Coming soon" cover (see `src/components/ComingSoon.tsx`).
  */
 export const isAllirun = env.dataSource === 'allirun';
+/**
+ * The live ALLI Run back end from the installed phone app (not the web build). It signs in with a
+ * bearer token instead of the cookie, and Google goes through the phone's browser and back to
+ * alli://auth. Grep for this before assuming a live-site path that touches `location` works here.
+ */
+export const isAllirunApp = isAllirun && !onWeb;
 /**
  * Sample data for the features a back end does not serve yet. In mock mode that is every feature; on
  * the live ALLI Run site it is the ones shown behind the "Coming soon" cover, so their designed

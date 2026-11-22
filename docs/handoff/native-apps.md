@@ -4,6 +4,9 @@ _Verified 2026-11-22 on `main` @ `264de42` (same tree as `d745bfc`): `npx jest` 
 `eslint .` clean, CI green on NekoBite/alli-app#53. Server side (NekoBite/ALLIAPP-Current `main` @ `9c300f7`):
 `npm test` 188 passed against MariaDB, CI green. **No native binary has ever been built or run on a phone.**_
 
+_Native sign-in branch (`claude/intelligent-carson-no9xsx`, 2026-11-22): alli-app `npx jest` 378 passed, `tsc` and
+`eslint` clean, `expo export` web and android bundle; ALLIAPP-Current `npm test` 197 passed._
+
 ## Orientation
 
 **The goal:** let members install the ALLI app on their phone instead of using the home-screen web app, so runs
@@ -12,8 +15,10 @@ keep counting steps with the screen locked. A browser cannot read motion with th
 - **iPhone:** there is no direct install. Options are TestFlight (up to 10,000 testers by link, builds expire after
   90 days) or the App Store. Both need an Apple Developer account (US$99/year), which the owner has not confirmed.
 
-**The blocker:** the live mode (`EXPO_PUBLIC_DATA_SOURCE=allirun`) was written for the web build only. A native
-build today cannot sign in to alliapp.io. It would work in demo mode only. See "Not built" below.
+**Update (branch `claude/intelligent-carson-no9xsx`, both repos):** native sign-in to alliapp.io is now written and
+unit-tested, not yet tried on a phone. The server accepts `Authorization: Bearer` next to the cookie and hands the app a
+one-time code after Google; the app calls `https://alliapp.io` with a keychain token. Items 1–3 below are done; 4 needs
+a phone. **The phone app is the same code as the web build**, so it already has every feature alliapp.io has.
 
 **What runs where:**
 - This repo is the app: Expo 57, React Native 0.86, expo-router.
@@ -104,28 +109,25 @@ The sandbox has no Android SDK and no Xcode, so native builds cannot run here. S
 
 ## Not built (the work, roughly in order)
 
-1. **Base URL.** Native allirun builds call `https://alliapp.io`:
-   - set `EXPO_PUBLIC_API_URL` and use it when `Platform.OS !== 'web'`;
-   - keep `''` on web.
-2. **Session on native.**
-   - The server reads `req.cookies.sid` only. React Native's fetch keeps cookies, but persistence across app
-     restarts has not been verified on either OS.
-   - **Recommended:**
-     - the server also accepts `Authorization: Bearer <token>` (same `sessions` table);
-     - the auth endpoints return the token in the body for app clients;
-     - the app keeps it in the keychain (`src/services/storage/secure.ts`, `SECURE_KEYS.session`), as the `/v1`
-       path does;
-     - sign-out deletes it.
-3. **Google on native.** The web redirect leaves the session cookie in the system browser, not the app.
-   - **Recommended:**
-     - the app opens `https://alliapp.io/api/auth/google?app=1` with
-       `WebBrowser.openAuthSessionAsync(..., 'alli://auth')`;
-     - the server's callback redirects to `alli://auth?c=<one-time code>` (short expiry, single use);
-     - the app swaps the code for a session token.
-   - This reuses the existing Web client.
-   - The alternative, native Android/iOS OAuth clients with the app doing PKCE, needs new Google clients and a new
-     server exchange.
-4. **Email-code and password sign-in** should work once 1 and 2 are done; test them first.
+1. ~~**Base URL.**~~ Done. `src/config/env.ts`: `apiUrl` is `''` on the web and `https://alliapp.io` (or
+   `EXPO_PUBLIC_API_URL`) on a phone. `isAllirunApp` = live mode on a phone; grep it for every native-only branch.
+2. ~~**Session on native.**~~ Done.
+   - Server: `src/lib/session.js` reads `Authorization: Bearer` first, then the `sid` cookie. Sign-in answers carry
+     `token` only when the request has `X-Alli-Client: app`, and then set no cookie. Tests: `test/native-session.test.js`.
+   - App: `src/services/api/client.ts` sends `X-Alli-Client: app` and the bearer token, with `credentials: 'omit'`.
+     `rememberSession`/`forgetSession` keep the token in the keychain **and in memory**: the keychain item is
+     `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, so on iPhone it cannot be read while a run saves steps with the screen locked.
+   - Sign-out calls `/api/auth/logout` with the bearer (the server deletes the session), then forgets the token.
+3. ~~**Google on native.**~~ Done, as recommended.
+   - App: `src/features/auth/liveGoogle.ts` makes a PKCE pair and opens
+     `https://alliapp.io/api/auth/google?app=1&cc=<challenge>` with `WebBrowser.openAuthSessionAsync(…, 'alli://auth')`.
+   - Server: the callback sets no cookie and redirects to `alli://auth?c=<code>` (or `?e=<key>`). `POST
+     /api/auth/app/exchange {code, verifier}` returns the token. Codes are single use, two minutes, and burnt by a wrong
+     verifier (migration **019**, `app_sign_in_codes`). Same Web OAuth client; nothing to change at Google.
+   - `app/auth.tsx` exists only so Android's copy of the `alli://auth` link does not open "not found".
+   - **Not proven on a phone:** that Custom Tabs on Android hands `alli://auth` back to `openAuthSessionAsync`.
+4. **Email-code and password sign-in** are wired the same way (token from the answer). Test them first on a phone,
+   then Google.
 5. **APK build and download.**
    - A CI workflow builds and signs the APK, then attaches it to a GitHub Release.
    - alliapp.io gets a `/download` page linking it, served from ALLIAPP-Current. **Do not commit APKs to git**:
@@ -160,7 +162,8 @@ The sandbox has no Android SDK and no Xcode, so native builds cannot run here. S
 
 ## Where to start
 
-Begin with **items 1 and 2 server-first** in ALLIAPP-Current: bearer-token support next to the cookie, plus tests.
-That part is fully testable in this sandbox. Then point the native app at it and add the Google one-time-code
-handoff. Before building anything, ask the owner the three open questions above and confirm the package id. Then
-add the CI APK workflow, so the owner can install a build on an Android phone and walk with it locked.
+Items 1–3 are on branch `claude/intelligent-carson-no9xsx` in both repos. **Merge and deploy ALLIAPP-Current first**
+(migration 019 runs during the deploy; `web/` needs no rebuild: the web build's behaviour is unchanged), then merge
+alli-app. Next is item 5, the CI APK workflow, once the owner has answered the open questions above (package id,
+keystore, Apple account). Then the owner installs a build on an Android phone, signs in (code, password, Google) and
+walks with it locked.

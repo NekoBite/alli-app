@@ -1,9 +1,11 @@
 import { create } from 'zustand';
 
-import { isAllirun, isMock } from '@/config/env';
+import { isAllirun, isAllirunApp, isMock } from '@/config/env';
 import { ApiError, authApi, referralApi, type AuthSession, type AuthUser, type OAuthCode } from '@/services/api';
 import { allirunAuth, GOOGLE_ERRORS } from '@/services/api/allirun';
-import { secure, SECURE_KEYS } from '@/services/storage/secure';
+import { cookieSession, forgetSession, hasSession, rememberSession } from '@/services/api/client';
+
+import { signInWithGoogleInApp } from './liveGoogle';
 
 /**
  * `unknown` until the stored session has been looked at, so the router does
@@ -49,6 +51,8 @@ type AuthState = {
   requestCode: (email: string) => Promise<void>;
   verifyCode: (code: string) => Promise<void>;
   signInWithProvider: (input: OAuthCode) => Promise<void>;
+  /** The phone app on the live site: Google in the phone's browser, back to alli://auth. */
+  signInWithLiveGoogle: () => Promise<void>;
   /**
    * Email and password. An account with no password yet is emailed a code instead: the code screen
    * opens, and after it the member chooses a password.
@@ -81,16 +85,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   async restore() {
     if (isAllirun) {
-      await restoreCookieSession(set);
+      // The phone app with no token stored is signed out: no need to ask the server.
+      if (isAllirunApp && !(await hasSession())) {
+        set({ status: 'signedOut' });
+        return;
+      }
+      await restoreLiveSession(set);
       return;
     }
-    let token: string | null = null;
-    try {
-      token = await secure.get(SECURE_KEYS.session);
-    } catch {
-      token = null;
-    }
-    if (!token) {
+    if (!(await hasSession())) {
       set({ status: 'signedOut' });
       return;
     }
@@ -102,7 +105,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ user: await authApi.me() });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        await secure.remove(SECURE_KEYS.session).catch(() => undefined);
+        await forgetSession();
         set({ status: 'signedOut', user: undefined });
       }
     }
@@ -145,6 +148,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (error) {
       set({ busy: false, error: (error as Error).message });
       throw error;
+    }
+  },
+
+  async signInWithLiveGoogle() {
+    set({ busy: true, error: undefined });
+    try {
+      const session = await signInWithGoogleInApp(get().referralCode);
+      if (!session) {
+        set({ busy: false }); // closed the browser: nothing to say
+        return;
+      }
+      await signedIn(session, set);
+      void attributePending(get, set);
+    } catch (error) {
+      set({ busy: false, error: (error as Error).message });
     }
   },
 
@@ -191,7 +209,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // honours is the point, and a failed call must not keep the user in.
     if (!isMock) await authApi.logout().catch(() => undefined);
     else await authApi.logout();
-    await secure.remove(SECURE_KEYS.session).catch(() => undefined);
+    await forgetSession();
     set({
       status: 'signedOut',
       user: undefined,
@@ -221,10 +239,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 }));
 
 /**
- * The live ALLI Run site: the session is that server's httpOnly cookie, which this code cannot see,
- * so the only way to know is to ask. A Google sign-in that did not complete comes back as ?e=<key>.
+ * The live ALLI Run site. On the web the session is that server's httpOnly cookie, which this code
+ * cannot see, so the only way to know is to ask; a Google sign-in that did not complete comes back
+ * as ?e=<key>. The phone app asks the same way with its stored token, and forgets a token the server
+ * no longer accepts.
  */
-async function restoreCookieSession(set: (partial: Partial<AuthState>) => void): Promise<void> {
+async function restoreLiveSession(set: (partial: Partial<AuthState>) => void): Promise<void> {
   const loc = (globalThis as unknown as { location?: { search: string; pathname: string; hash: string } }).location;
   const failed = loc ? new URLSearchParams(loc.search).get('e') : null;
   if (failed && loc) {
@@ -243,6 +263,7 @@ async function restoreCookieSession(set: (partial: Partial<AuthState>) => void):
       error: undefined,
     });
   } catch (error) {
+    if (isAllirunApp && error instanceof ApiError && error.status === 401) await forgetSession();
     set({
       status: 'signedOut',
       user: undefined,
@@ -253,8 +274,8 @@ async function restoreCookieSession(set: (partial: Partial<AuthState>) => void):
 
 /** Stores the session and enters the signed-in state. */
 async function signedIn(session: AuthSession, set: (partial: Partial<AuthState>) => void): Promise<void> {
-  // On the live site the session is a cookie the server set; there is nothing for the app to store.
-  if (!isAllirun) await secure.set(SECURE_KEYS.session, session.token);
+  // On the live site's web build the session is a cookie the server set; there is nothing to store.
+  if (!cookieSession) await rememberSession(session.token);
   set({
     busy: false,
     status: 'signedIn',
