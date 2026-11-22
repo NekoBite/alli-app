@@ -20,11 +20,16 @@
 //     or you press Stop, log in again and paste the script again: it carries on where it stopped.
 //
 // Options (set before pasting, all optional):
-//   window.AURA_ARCHIVE = { delay: 700, limit: 50, fresh: true, skipProfiles: false }
+//   window.AURA_ARCHIVE = { delay: 700, limit: 50, fresh: true, skipProfiles: false, exportOnly: false }
 //     delay         pause between profile pages, ms
 //     limit         read only this many profiles (a trial run)
 //     fresh         forget what earlier runs saved and start again
 //     skipProfiles  lists only (Members + Commissions), no profiles
+//     exportOnly    open no pages at all: download what earlier runs already saved in this browser
+//
+// The panel also has a "Download now" button: it stops reading and downloads what is saved so far.
+// Members without a profile yet are still in the file (from the Members list) and are named in
+// checks.noProfile. Run it again later and import the newer file: the import updates each member.
 //
 // The downloaded file holds personal data (emails, wallets, balances). Keep it on your machine
 // and upload it only to the ALLI back office.
@@ -34,7 +39,7 @@
 
 (async () => {
   const VERSION = 1;
-  const opt = { delay: 700, limit: Infinity, fresh: false, skipProfiles: false, maxPages: 500, ...(window.AURA_ARCHIVE || {}) };
+  const opt = { delay: 700, limit: Infinity, fresh: false, skipProfiles: false, exportOnly: false, maxPages: 500, recycleEvery: 20, ...(window.AURA_ARCHIVE || {}) };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
   const origin = location.origin;
@@ -65,14 +70,18 @@
   ui.id = 'aura-archive-ui';
   ui.style.cssText = 'position:fixed;z-index:2147483647;right:16px;bottom:16px;width:520px;max-width:calc(100vw - 32px);background:#111827;color:#e5e7eb;border:1px solid #6366f1;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5);font:13px/1.4 system-ui,sans-serif;overflow:hidden';
   ui.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #374151">
-      <b style="flex:1">AURA archive</b><button data-stop style="background:#7f1d1d;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Stop</button></div>
+      <b style="flex:1">AURA archive</b><button data-now title="Stop reading and download everything saved so far" style="background:#3730a3;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Download now</button><button data-stop style="background:#7f1d1d;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Stop</button></div>
     <div data-status style="padding:10px 12px;white-space:pre-wrap">Starting…</div>
     <div style="height:240px;overflow:hidden;border-top:1px solid #374151;position:relative"><div data-frame style="width:1440px;height:1000px;transform:scale(.36);transform-origin:0 0"></div></div>`;
   document.body.appendChild(ui);
   let stopping = false;
+  let downloadNow = !!opt.exportOnly;
   ui.querySelector('[data-stop]').onclick = () => { stopping = true; say('Stopping after this page. Everything read so far is saved.'); };
+  ui.querySelector('[data-now]').onclick = () => { stopping = true; downloadNow = true; say('Finishing this page, then downloading everything saved so far…'); };
   const statusEl = ui.querySelector('[data-status]');
-  const say = (msg) => { statusEl.textContent = msg; console.log(`[aura-archive] ${msg}`); };
+  // Progress lines go to the panel only: an open DevTools/Web Inspector keeps every console line,
+  // and over a long run that memory is part of what makes the browser reload the tab.
+  const say = (msg, { log = true } = {}) => { statusEl.textContent = msg; if (log) console.log(`[aura-archive] ${msg}`); };
   const problems = [];
   const problem = (msg) => { problems.push(msg); console.warn(`[aura-archive] ${msg}`); };
 
@@ -81,9 +90,22 @@
   // origin as this tab, so their pages can be read; both use your existing session.
   let frameWin = null;
   let popup = null;
-  const iframe = document.createElement('iframe');
-  iframe.style.cssText = 'width:1440px;height:1000px;border:0;background:#fff';
-  ui.querySelector('[data-frame]').appendChild(iframe);
+  let iframe = null;
+  const newFrame = () => {
+    iframe = document.createElement('iframe');
+    iframe.style.cssText = 'width:1440px;height:1000px;border:0;background:#fff';
+    ui.querySelector('[data-frame]').appendChild(iframe);
+  };
+  // Throws the reading frame away and starts a clean one. Browsers (Safari above all) keep memory
+  // from every page a frame has shown; replacing the frame now and then releases it.
+  const recycleFrame = () => {
+    if (popup) return;
+    try { iframe.src = 'about:blank'; } catch { /* ignore */ }
+    iframe.remove();
+    frameWin = null;
+    newFrame();
+  };
+  if (!opt.exportOnly) newFrame();
 
   const readable = (w) => {
     try { return !!w && w.location.origin === origin && !!w.document?.body; } catch { return false; }
@@ -230,7 +252,7 @@
         if (key && !seen.has(key)) { seen.add(key); records.push(rec); }
       }
       await learnFromPage();
-      say(`${kind}: page ${pager.page ?? '?'} of ${pager.pages ?? '?'} · ${records.length}${claimed ? ` of ${claimed}` : ''}`);
+      say(`${kind}: page ${pager.page ?? '?'} of ${pager.pages ?? '?'} · ${records.length}${claimed ? ` of ${claimed}` : ''}`, { log: false });
       if (stopping || !pager.page || !pager.pages || pager.page >= pager.pages || walked >= opt.maxPages) break;
       const want = pager.page + 1;
       const first = t.rows[0]?.join('|');
@@ -288,8 +310,8 @@
 
   try {
     // 1. Dashboard
-    let dashboard = await idbGet('dashboard');
-    if (!dashboard) {
+    let dashboard = (await idbGet('dashboard')) ?? null;
+    if (!dashboard && !opt.exportOnly) {
       say('Reading the Dashboard…');
       await open(urls.dashboard, (d) => /Total Members/i.test(d.body.innerText));
       await settle();
@@ -301,7 +323,7 @@
     let members = (await idbGet('members')) ?? [];
     let commissions = (await idbGet('commissions')) ?? [];
     let listsDone = await idbGet('listsDone');
-    if (!listsDone) {
+    if (!listsDone && !opt.exportOnly) {
       const m = await walk('Members', urls.members, MEMBER_COLUMNS, (cells, cols) => {
         const at = (i) => (i >= 0 ? clean(cells[i]) : '');
         return { email: at(cols.email).toLowerCase(), tier: at(cols.tier).toUpperCase(), status: at(cols.status).toUpperCase(), registered: parseAdminDate(at(cols.registered)), alli: parseAmount(at(cols.alli)), usdt: parseAmount(at(cols.usdt)) };
@@ -309,17 +331,19 @@
       members = m.records;
       await idbPut('members', members);
       await idbPut('membersClaimed', m.claimed);
-      if (stopping) throw Object.assign(new Error('stopped'), { stopped: true });
-      const c = await walk('Commissions', urls.commissions, COMMISSION_COLUMNS, commissionFromCells, (r) => [r.atRaw, r.beneficiary, r.source, r.generation, r.percent, r.amount].join('|'));
-      commissions = c.records.map(({ atRaw, ...rest }) => ({ ...rest, atRaw }));
-      await idbPut('commissions', commissions);
-      await idbPut('commissionsClaimed', c.claimed);
-      if (stopping) throw Object.assign(new Error('stopped'), { stopped: true });
-      await idbPut('listsDone', true);
+      if (stopping && !downloadNow) throw Object.assign(new Error('stopped'), { stopped: true });
+      if (!stopping) {
+        const c = await walk('Commissions', urls.commissions, COMMISSION_COLUMNS, commissionFromCells, (r) => [r.atRaw, r.beneficiary, r.source, r.generation, r.percent, r.amount].join('|'));
+        commissions = c.records.map(({ atRaw, ...rest }) => ({ ...rest, atRaw }));
+        await idbPut('commissions', commissions);
+        await idbPut('commissionsClaimed', c.claimed);
+      }
+      if (stopping && !downloadNow) throw Object.assign(new Error('stopped'), { stopped: true });
+      if (!stopping) await idbPut('listsDone', true);
     }
 
     // 4. Every profile, plus anyone a profile or the ledger links to who was not in the list.
-    if (!opt.skipProfiles) {
+    if (!opt.skipProfiles && !downloadNow) {
       const done = new Set((await idbKeys()).filter((k) => String(k).startsWith('p:')).map((k) => String(k).slice(2)));
       const emails = new Set(members.map((m) => m.email));
       for (const c of commissions) { emails.add(c.beneficiary); emails.add(c.source); }
@@ -335,7 +359,7 @@
         if (!id && !searched.has(email)) {
           searched.add(email);
           await idbPut('searched', [...searched]);
-          say(`Looking up ${email} in the Members search…`);
+          say(`Looking up ${email} in the Members search…`, { log: false });
           id = await findIdBySearch(urls.members, email);
           if (id) idByEmail.set(email, id);
           await idbPut('ids', Object.fromEntries(idByEmail));
@@ -368,17 +392,29 @@
         }
         read += 1;
         const per = (Date.now() - t0) / read;
-        say(`Profiles: ${done.size} saved · ${queue.length - qi - 1} to go · about ${Math.round(((queue.length - qi - 1) * (per + opt.delay)) / 60000)} min left\n${email}`);
+        say(`Profiles: ${done.size} saved · ${queue.length - qi - 1} to go · about ${Math.round(((queue.length - qi - 1) * (per + opt.delay)) / 60000)} min left\n${email}\n"Download now" saves what is read so far.`, { log: false });
+        if (read % opt.recycleEvery === 0) recycleFrame();
         await sleep(opt.delay + Math.random() * opt.delay * 0.4);
       }
     }
 
-    if (stopping) throw Object.assign(new Error('stopped'), { stopped: true });
+    if (stopping && !downloadNow) throw Object.assign(new Error('stopped'), { stopped: true });
 
     // 5. Put it together and download.
     say('Building the archive file…');
+    if (iframe) { try { iframe.src = 'about:blank'; } catch { /* ignore */ } iframe.remove(); iframe = null; }
+    // Each profile's raw page text goes straight into the file as its own piece, so the whole
+    // archive never sits in memory as one huge string (that alone can make Safari reload the tab).
     const profiles = [];
-    for (const k of await idbKeys()) if (String(k).startsWith('p:')) profiles.push(await idbGet(k));
+    const rawParts = [];
+    for (const k of await idbKeys()) {
+      if (!String(k).startsWith('p:')) continue;
+      const p = await idbGet(k);
+      if (!p?.parsed) continue;
+      rawParts.push(`${rawParts.length ? ',' : ''}${JSON.stringify(String(p.id))}:${JSON.stringify({ email: p.email, url: p.url, fetchedAt: p.fetchedAt, tokens: p.tokens })}`);
+      profiles.push({ id: p.id, email: p.email, parsed: p.parsed });
+    }
+    if (!members.length && !profiles.length) throw new Error('Nothing is saved in this browser yet: run the script without exportOnly first.');
     const byEmail = new Map(profiles.map((p) => [p.parsed.email ?? p.email, p]));
     const listed = new Map(members.map((m) => [m.email, m]));
     const allEmails = new Set([...listed.keys(), ...byEmail.keys()]);
@@ -437,13 +473,17 @@
         commissionsClaimed: (await idbGet('commissionsClaimed')) ?? null,
         commissions: commissions.length,
       },
+      partial: noProfile.length > 0,
       checks: { noProfile, sponsorNotInSponsorsReferralList: sponsorMismatch, problems },
-      members: out,
       commissions,
-      // Raw page text of every profile, so the archive can be re-parsed later without the panel.
-      raw: Object.fromEntries(profiles.map((p) => [p.id, { email: p.email, url: p.url, fetchedAt: p.fetchedAt, tokens: p.tokens }])),
     };
-    const blob = new Blob([JSON.stringify(archive)], { type: 'application/json' });
+    // Written piece by piece: the head, one piece per member, then the raw page text of every
+    // profile (so the archive can be re-parsed later without the panel).
+    const head = JSON.stringify(archive);
+    const parts = [head.slice(0, -1), ',"members":['];
+    out.forEach((m, i) => parts.push((i ? ',' : '') + JSON.stringify(m)));
+    parts.push('],"raw":{', ...rawParts, '}}');
+    const blob = new Blob(parts, { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `aura-archive-${archive.capturedAt.slice(0, 10)}.json`;
@@ -451,10 +491,10 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-    window.__auraArchive = archive;
+    window.__auraArchive = { counts: archive.counts, checks: archive.checks, file: a.download };
     console.table(archive.counts);
     say(`DONE. Downloaded ${a.download}\n${out.length} members (${archive.counts.profilesRead} profiles read), ${commissions.length} commission rows.` +
-      (noProfile.length ? `\n${noProfile.length} members have no profile: see checks.noProfile in the file.` : '') +
+      (noProfile.length ? `\n${noProfile.length} members have no profile yet (they are in the file from the Members list; see checks.noProfile). Paste the script again later to read them, then import the newer file.` : '') +
       `\nUpload it in the ALLI back office: Old accounts → Import archive.\nTo start over next time: window.AURA_ARCHIVE = { fresh: true } before pasting.`);
   } catch (err) {
     if (err.loggedOut) say('The panel logged you out. Log in again in this tab, then paste the script again: it continues where it stopped.');

@@ -24,6 +24,23 @@ a credential. The output holds personal data: it stays on your machine and out o
 4. When it says **DONE**, the browser downloads `aura-archive-<date>.json`. Upload that file in the ALLI back office:
    **Old accounts → Import archive**.
 
+**You can always get a file.** The panel's **Download now** button stops reading and downloads everything saved so
+far. Members whose profile is not read yet are still in the file (with their Members-list tier, status and balances)
+and are listed in `checks.noProfile`; the file says `"partial": true`. To download what earlier runs saved without
+opening a single page (say, after the browser reloaded the tab), run this in the console, then paste the script:
+
+```js
+window.AURA_ARCHIVE = { exportOnly: true }
+```
+
+Import the partial file now if you need it; run the script again later (without `exportOnly`) to read the rest and
+import the newer file. The import updates each member it already has.
+
+**Safari: "This webpage was reloaded because it was using significant memory".** That reload ends the script (the
+saved profiles stay). Use Chrome if you can. In Safari, close Web Inspector once the panel has started (it keeps every
+page the frame loads in memory), keep other heavy tabs closed, and paste again after a reload: it continues where it
+stopped. The script replaces its reading frame every 20 profiles to release memory (`recycleEvery` changes that).
+
 If the panel logs you out, or you press **Stop**: log in again and paste the script again. Every profile is saved
 in the browser as it is read, so it carries on where it stopped. To start over from nothing, run
 `window.AURA_ARCHIVE = { fresh: true }` in the console first. A trial run of 20 profiles:
