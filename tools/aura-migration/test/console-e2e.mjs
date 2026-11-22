@@ -179,6 +179,45 @@ describe('console archive script against the mock admin', () => {
     }
   });
 
+  it('waits for slow rows, and reads a list again when a page came up short', async () => {
+    const m = await startMockAdmin({ members: 50, slowRows: 4000, dropOnce: { page: 2 } });
+    const p = await (await browser.newContext({ acceptDownloads: true })).newPage();
+    try {
+      await p.goto(m.url);
+      const { status, archive } = await paste(p, { fresh: true, skipProfiles: true });
+      assert.match(status, /DONE/, status);
+      // Page 2 came without one row the first time; the second pass found it.
+      assert.equal(archive.counts.membersInList, 50);
+      assert.equal(archive.counts.membersClaimed, 50);
+      assert.ok(archive.checks.problems.some((x) => /Members: pages with fewer rows/.test(x)), archive.checks.problems.join('\n'));
+      assert.ok(!archive.checks.problems.some((x) => /same rows/.test(x)), archive.checks.problems.join('\n'));
+      assert.deepEqual(new Set(archive.members.map((x) => x.email)), new Set(m.data.members.map((x) => x.email)));
+      assert.equal(archive.commissions.length, m.data.commissions.length);
+    } finally {
+      await p.context().close();
+      await m.close();
+    }
+  });
+
+  it('reads a short list again on the next paste, adding to what it had', async () => {
+    const m = await startMockAdmin({ members: 30, dropOnce: { page: 2 } });
+    const p = await (await browser.newContext({ acceptDownloads: true })).newPage();
+    try {
+      await p.goto(m.url);
+      // One pass only: the list comes out one short.
+      const first = await paste(p, { fresh: true, skipProfiles: true, listPasses: 1 });
+      assert.equal(first.archive.counts.membersInList, 29);
+      assert.match(first.status, /not found yet/);
+      // The next paste sees the list is short, reads it again and merges.
+      const second = await paste(p, { skipProfiles: true });
+      assert.equal(second.archive.counts.membersInList, 30);
+      assert.equal(second.archive.commissions.length, m.data.commissions.length);
+    } finally {
+      await p.context().close();
+      await m.close();
+    }
+  });
+
   it('reads pages in a pop-up window when the panel refuses iframes', async () => {
     const denying = await startMockAdmin({ members: 12, frameDeny: true });
     const p = await (await browser.newContext({ acceptDownloads: true })).newPage();

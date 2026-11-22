@@ -28,6 +28,8 @@
 //     fresh         forget what earlier runs saved and start again
 //     skipProfiles  lists only (Members + Commissions), no profiles
 //     exportOnly    open no pages at all: download what earlier runs already saved in this browser
+//     rereadLists   read Members and Commissions again (adding to what was read before), then go on
+//     listPasses    how many times one paste may read a list that comes out short (default 3)
 //
 // The panel also has a "Download now" button: it stops reading and downloads what is saved so far.
 // Members without a profile yet are still in the file (from the Members list) and are named in
@@ -710,43 +712,94 @@ return { looksLikeId, idFromHref, idsFromJson, completeWallet };
     el.click();
     return true;
   }
+  // One pass over a paginated list. A row that legitimately appears twice (two identical commission
+  // rows) shows up twice on the same page, so a key's count is the most times it was seen on one
+  // page; a page read twice (or a row the panel moved to the next page) is not counted twice.
   async function walk(kind, url, columns, toRecord, keyOf) {
     await open(url, (d) => d.querySelectorAll('tbody tr').length > 0);
     await settle();
-    const records = [];
-    const seen = new Set();
+    const byKey = new Map(); // key → { recs: [...] }
     const skipped = [];
+    const shortPages = [];
     let claimed = null;
+    let pages = null;
     for (let walked = 1; ; walked += 1) {
       if (loggedOut()) throw Object.assign(new Error('logged out'), { loggedOut: true });
       const t = readTable();
       const cols = mapColumns(t.headers, columns);
       const pager = parsePager(doc().body.innerText);
       claimed = pager.total ?? claimed;
+      pages = pager.pages ?? pages;
+      const onPage = new Map();
       for (const cells of t.rows) {
         const rec = toRecord(cells, cols);
         const key = keyOf(rec);
-        if (key && !seen.has(key)) { seen.add(key); records.push(rec); }
+        if (!key) continue;
+        (onPage.get(key) ?? onPage.set(key, []).get(key)).push(rec);
       }
+      for (const [key, recs] of onPage) if (!byKey.has(key) || byKey.get(key).length < recs.length) byKey.set(key, recs);
+      // "Showing 21–40 of 1,198": the page should hold 20 rows.
+      if (pager.from && pager.to && t.rows.length < pager.to - pager.from + 1) shortPages.push(`${pager.page}: ${t.rows.length} of ${pager.to - pager.from + 1}`);
       await learnFromPage();
-      say(`${kind}: page ${pager.page ?? '?'} of ${pager.pages ?? '?'} · ${records.length}${claimed ? ` of ${claimed}` : ''}`, { log: false });
+      const count = [...byKey.values()].reduce((n, r) => n + r.length, 0);
+      say(`${kind}: page ${pager.page ?? '?'} of ${pager.pages ?? '?'} · ${count}${claimed ? ` of ${claimed}` : ''}`, { log: false });
       if (stopping || !pager.page || !pager.pages || pager.page >= pager.pages || walked >= opt.maxPages) break;
       const want = pager.page + 1;
       const first = t.rows[0]?.join('|');
       if (!clickNext()) { problem(`${kind}: no enabled "Next" on page ${pager.page} of ${pager.pages}`); break; }
+      // Moved means the page number AND the rows changed. The number can change before the rows
+      // arrive; reading then would read the previous page again and lose this one.
       let moved = false;
-      for (let i = 0; i < 100 && !moved; i += 1) {
+      for (let i = 0; i < 150 && !moved; i += 1) {
         await sleep(200);
         const p = parsePager(doc().body.innerText);
         if (p.page > want) { for (let n = want; n < p.page; n += 1) skipped.push(n); moved = true; }
-        else if (p.page === want && (readTable().rows[0]?.join('|') !== first || i > 15)) moved = true;
+        else if (p.page === want && readTable().rows[0]?.join('|') !== first) moved = true;
       }
-      if (!moved) { problem(`${kind}: stuck leaving page ${pager.page}`); break; }
-      await settle(400);
+      if (!moved) {
+        // 30 s and the rows never changed: accept the page as it is, but say so.
+        if (parsePager(doc().body.innerText).page === want) { problem(`${kind}: page ${want} showed the same rows as page ${want - 1}`); moved = true; }
+        else { problem(`${kind}: stuck leaving page ${pager.page}`); break; }
+      }
+      await settle(800);
     }
     if (skipped.length) problem(`${kind}: SKIPPED PAGES ${skipped.join(', ')}`);
-    if (claimed && records.length < claimed) problem(`${kind}: read ${records.length} of the ${claimed} the panel claims`);
-    return { records, claimed };
+    if (shortPages.length) problem(`${kind}: pages with fewer rows than the panel said: ${shortPages.join('; ')}`);
+    return { records: [...byKey.values()].flat(), claimed, pages };
+  }
+
+  // Merges two reads of one list: each key keeps the larger count, and the newer rows on a tie.
+  function mergeRecords(older, newer, keyOf) {
+    const group = (list) => {
+      const m = new Map();
+      for (const r of list) { const k = keyOf(r); if (k) (m.get(k) ?? m.set(k, []).get(k)).push(r); }
+      return m;
+    };
+    const a = group(older);
+    const b = group(newer);
+    const out = [];
+    for (const [k, rs] of b) out.push(...((a.get(k)?.length ?? 0) > rs.length ? a.get(k) : rs));
+    for (const [k, rs] of a) if (!b.has(k)) out.push(...rs);
+    return out;
+  }
+
+  // Reads a list, and reads it again (up to `passes` times in all) while it comes out shorter than
+  // the panel's own total. Rows the panel moves between pages while it is being read turn up on
+  // another pass.
+  async function walkUntilComplete(kind, url, columns, toRecord, keyOf, previous, passes) {
+    let merged = previous ?? [];
+    let claimed = null;
+    for (let pass = 1; pass <= passes; pass += 1) {
+      const r = await walk(kind, url, columns, toRecord, keyOf);
+      claimed = r.claimed ?? claimed;
+      const before = merged.length;
+      merged = mergeRecords(merged, r.records, keyOf);
+      if (stopping || !claimed || merged.length >= claimed) break;
+      if (pass > 1 && merged.length === before) break; // another pass found nothing new
+      if (pass < passes) say(`${kind}: ${merged.length} of ${claimed} so far. Reading the list again for the rest…`);
+    }
+    if (claimed && merged.length < claimed) problem(`${kind}: read ${merged.length} of the ${claimed} the panel claims`);
+    return { records: merged, claimed };
   }
 
   // Last resort for a member whose id appeared nowhere: search the Members list for the email and
@@ -800,20 +853,31 @@ return { looksLikeId, idFromHref, idsFromJson, completeWallet };
     let members = (await idbGet('members')) ?? [];
     let commissions = (await idbGet('commissions')) ?? [];
     let listsDone = await idbGet('listsDone');
-    if (!listsDone && !opt.exportOnly) {
-      const m = await walk('Members', urls.members, MEMBER_COLUMNS, (cells, cols) => {
-        const at = (i) => (i >= 0 ? clean(cells[i]) : '');
-        return { email: at(cols.email).toLowerCase(), tier: at(cols.tier).toUpperCase(), status: at(cols.status).toUpperCase(), registered: parseAdminDate(at(cols.registered)), registeredRaw: at(cols.registered), alli: parseAmount(at(cols.alli)), usdt: parseAmount(at(cols.usdt)) };
-      }, (r) => r.email);
-      members = m.records;
-      await idbPut('members', members);
-      await idbPut('membersClaimed', m.claimed);
+    // A list that came out shorter than the panel's total is read again on the next paste (twice at
+    // most), and what it finds is added to what was read before.
+    const listTries = (await idbGet('listTries')) ?? 0;
+    const membersShort = ((await idbGet('membersClaimed')) ?? 0) > members.length;
+    const commissionsShort = ((await idbGet('commissionsClaimed')) ?? 0) > commissions.length;
+    const retry = listsDone && (opt.rereadLists || (listTries < 3 && (membersShort || commissionsShort)));
+    if ((!listsDone || retry) && !opt.exportOnly) {
+      await idbPut('listTries', listTries + 1);
+      const passes = opt.listPasses ?? 3;
+      if (!listsDone || opt.rereadLists || membersShort) {
+        const m = await walkUntilComplete('Members', urls.members, MEMBER_COLUMNS, (cells, cols) => {
+          const at = (i) => (i >= 0 ? clean(cells[i]) : '');
+          return { email: at(cols.email).toLowerCase(), tier: at(cols.tier).toUpperCase(), status: at(cols.status).toUpperCase(), registered: parseAdminDate(at(cols.registered)), registeredRaw: at(cols.registered), alli: parseAmount(at(cols.alli)), usdt: parseAmount(at(cols.usdt)) };
+        }, (r) => r.email, members, passes);
+        members = m.records;
+        await idbPut('members', members);
+        if (m.claimed) await idbPut('membersClaimed', m.claimed);
+      }
       if (stopping && !downloadNow) throw Object.assign(new Error('stopped'), { stopped: true });
-      if (!stopping) {
-        const c = await walk('Commissions', urls.commissions, COMMISSION_COLUMNS, commissionFromCells, (r) => [r.atRaw, r.beneficiary, r.source, r.generation, r.percent, r.amount].join('|'));
-        commissions = c.records.map(({ atRaw, ...rest }) => ({ ...rest, atRaw }));
+      if (!stopping && (!listsDone || opt.rereadLists || commissionsShort)) {
+        const commissionKey = (r) => [r.atRaw, r.beneficiary, r.source, r.generation, r.percent, r.amount].join('|');
+        const c = await walkUntilComplete('Commissions', urls.commissions, COMMISSION_COLUMNS, commissionFromCells, commissionKey, commissions, passes);
+        commissions = c.records;
         await idbPut('commissions', commissions);
-        await idbPut('commissionsClaimed', c.claimed);
+        if (c.claimed) await idbPut('commissionsClaimed', c.claimed);
       }
       if (stopping && !downloadNow) throw Object.assign(new Error('stopped'), { stopped: true });
       if (!stopping) await idbPut('listsDone', true);
@@ -1001,6 +1065,7 @@ return { looksLikeId, idFromHref, idsFromJson, completeWallet };
     window.__auraArchive = { counts: archive.counts, checks: archive.checks, file: a.download };
     console.table(archive.counts);
     say(`DONE. Downloaded ${a.download}\n${out.length} members (${archive.counts.profilesRead} profiles read), ${commissions.length} commission rows.` +
+      (archive.counts.membersClaimed > out.length ? `\nThe panel says ${archive.counts.membersClaimed} members; ${archive.counts.membersClaimed - out.length} not found yet. Pasting the script again reads the Members list again for them.` : '') +
       (noProfile.length ? `\n${noProfile.length} members have no profile yet (they are in the file from the Members list; see checks.noProfile). Paste the script again later to read them, then import the newer file.` : '') +
       `\nUpload it in the ALLI back office: Old accounts → Import archive.\nTo start over next time: window.AURA_ARCHIVE = { fresh: true } before pasting.`);
   } catch (err) {
