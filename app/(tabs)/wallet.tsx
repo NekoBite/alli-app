@@ -129,7 +129,13 @@ export default function WalletScreen() {
           href="/referrals/card"
         />
 
-        {isAllirun ? <LiveBalances address={account?.address} onCopy={() => void copy()} /> : null}
+        {isAllirun ? (
+          <LiveBalances address={account?.address} onCopy={() => void copy()} />
+        ) : (
+          <Card style={styles.tight}>
+            <ListRow icon="starFill" title="ALLI held in ALLI Run" subtitle="From stars · send it to your wallet" value="Withdraw" onPress={() => router.push('/wallet/alli')} />
+          </Card>
+        )}
 
         <SoonCover label="Token wallet · coming soon">
         <Card tone="hero" style={styles.total}>
@@ -279,8 +285,8 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
             icon="starFill"
             title={`${formatToken(swap.alliBalance)} ALLI`}
             subtitle={`From stars · ${formatStars(swap.stars)} ★ to swap`}
-            value={swap.enabled ? 'Swap' : 'Soon'}
-            onPress={() => router.push('/run/stars')}
+            value="Withdraw"
+            onPress={() => router.push('/wallet/alli')}
           />
         </Card>
       ) : null}

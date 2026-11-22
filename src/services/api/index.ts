@@ -23,6 +23,7 @@ export {
   type PurchaseResult,
   type RunDownline,
   type UsdtTransaction,
+  type AlliWithdrawalInfo,
   type Withdrawal,
   type WithdrawalStatus,
 } from './account';

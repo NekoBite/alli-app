@@ -174,6 +174,8 @@ let mockProfile: RunProfile = {
   streakDays: 4,
   // The tier every account starts on, issued free at registration.
   shoeTier: DEFAULT_SHOE_TIER,
+  // As on the live site: 1 star per 200 steps, so the demo's step goal is what its run cycles cover.
+  stepRewards: { stepsPerReward: 200, starsPerReward: 1, stepCarry: 0 },
 };
 
 const DAY_MS = 86_400_000;
