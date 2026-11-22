@@ -67,9 +67,8 @@ export default function LegacyAccountScreen() {
         {status?.claimed ? (
           <>
             <Text variant="body" color={colors.textDim}>
-              Your old AURA RUN account was moved here on {status.claimed.movedAt.slice(0, 10)}: your team, your ALLI (in your
-              ALLI balance) and your USDT (in your USDT balance). The old AURA RUN wallet does not move; use your ALLI Run
-              wallet.
+              Your old AURA RUN account was moved here on {status.claimed.movedAt.slice(0, 10)}: your team and your shoe. Old
+              AURA RUN balances (ALLI and USDT) and the old wallet do not move; use your ALLI Run wallet.
             </Text>
             <LegacyAccountCard account={status.claimed} title="Moved from AURA RUN" />
           </>
@@ -103,7 +102,7 @@ export default function LegacyAccountScreen() {
               <Text variant="bodyStrong">Had an AURA RUN account under another email?</Text>
               <Text variant="body" color={colors.textDim}>
                 Even one that was made up or never had an inbox. Tell us what you remember and our team will find it and
-                move your team and your progress here.
+                move your team and your shoe here.
               </Text>
               <WhatMoves />
               <Button label="Ask the ALLI team to find it" onPress={() => setAsking(true)} />

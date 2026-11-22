@@ -97,7 +97,7 @@ export function LegacyRequestForm({ onDone, submitLabel = 'Send to the ALLI team
       />
       <Text variant="caption" color={colors.textDim}>
         Our team checks every request. They may ask for a photo of your ID or a screenshot of your old account before
-        moving your team and your progress. The old wallet itself does not move. You will see their questions here and
+        moving your team and your shoe. Old balances and the old wallet do not move. You will see their questions here and
         by email.
       </Text>
       {error ? (
