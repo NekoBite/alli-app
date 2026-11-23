@@ -4,7 +4,7 @@ import { colors, radius, spacing, themed, type } from '@/theme';
 import { Text } from './Text';
 
 type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
-type Size = 'sm' | 'md' | 'lg';
+type Size = 'sm' | 'md' | 'lg' | 'xl';
 
 type Props = {
   label: string;
@@ -71,12 +71,12 @@ export function Button({
         <View style={styles.labels}>
           <View style={styles.labelRow}>
             {icon}
-            <Text style={size === 'sm' ? type.captionStrong : type.button} color={fg} numberOfLines={1}>
+            <Text style={size === 'sm' ? type.captionStrong : size === 'xl' ? styles.xlLabel : type.button} color={fg} numberOfLines={1}>
               {label}
             </Text>
           </View>
           {hint ? (
-            <Text variant="label" color={fg} style={styles.hint}>
+            <Text variant={size === 'xl' ? 'captionStrong' : 'label'} color={fg} style={styles.hint}>
               {hint}
             </Text>
           ) : null}
@@ -86,11 +86,12 @@ export function Button({
   );
 }
 
-/** Kit sizes: 58 pt for a full button, 38 for the small one inside a card. */
+/** Kit sizes: 58 pt for a full button, 38 for the small one inside a card, 76 for the one main action on a screen. */
 const sizes = StyleSheet.create({
   sm: { minHeight: 38, paddingHorizontal: spacing.lg },
   md: { minHeight: 58, paddingHorizontal: spacing.lg },
   lg: { minHeight: 58, paddingHorizontal: spacing.xl },
+  xl: { minHeight: 76, paddingHorizontal: spacing.xl },
 });
 
 const styles = themed(() => ({
@@ -109,6 +110,7 @@ const styles = themed(() => ({
   labels: { alignItems: 'center' },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   hint: { opacity: 0.8, marginTop: -2 },
+  xlLabel: { fontFamily: type.title.fontFamily, fontSize: 22, lineHeight: 30 },
   pressed: { opacity: 0.8 },
   disabled: { opacity: 0.45 },
 }));

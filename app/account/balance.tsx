@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
@@ -19,6 +20,7 @@ import {
   Text,
   toast,
 } from '@/components';
+import { BuyRunMembershipButton } from '@/features/account/BuyRunMembershipButton';
 import { accountApi, type Account, type UsdtTransaction, type Withdrawal } from '@/services/api';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 import { formatMoney } from '@/utils/format';
@@ -59,7 +61,11 @@ export default function BalanceScreen() {
   const [account, setAccount] = useState<Account | null>(null);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [txs, setTxs] = useState<UsdtTransaction[]>([]);
-  const [tab, setTab] = useState<Tab>('deposit');
+  // The wallet's buttons open this screen on the tab they name (`?tab=buy`).
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(
+    params.tab === 'buy' || params.tab === 'withdraw' ? params.tab : 'deposit',
+  );
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -231,8 +237,8 @@ function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void
           { label: 'Status', value: account.membership.active ? 'Active — a renewal stacks on top' : 'Not active' },
         ]}
       />
-      <Button
-        label={account.membership.active ? 'Renew membership' : 'Buy membership'}
+      <BuyRunMembershipButton
+        account={account}
         hint={usdt(account.membershipPrice)}
         loading={busy === 'membership'}
         disabled={busy !== null}
@@ -262,7 +268,7 @@ function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void
       <ConfirmSheet
         visible={confirm !== null}
         eyebrow="From your USDT balance"
-        title={confirm === 'membership' ? 'Buy membership' : `Buy ${runs} run credits`}
+        title={confirm === 'membership' ? 'Buy Run Membership' : `Buy ${runs} run credits`}
         lines={
           confirm === 'membership'
             ? [{ label: 'Adds', value: `${account.membershipDays} days · ${account.runCyclesPerMembership} run credits` }]

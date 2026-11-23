@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -20,6 +20,7 @@ import {
   SoonCover,
 } from '@/components';
 import { isAllirun } from '@/config/env';
+import { BuyRunMembershipButton } from '@/features/account/BuyRunMembershipButton';
 import { useAuthStore } from '@/features/auth/store';
 import { useGardenStore } from '@/features/garden/store';
 import { useNotificationStore } from '@/features/notifications/store';
@@ -34,6 +35,7 @@ import { useRunStore } from '@/features/run/store';
 import { StepRing } from '@/features/run/ui/StepRing';
 import { WeekStrip } from '@/features/run/ui/WeekStrip';
 import { useWalletStore } from '@/features/wallet/store';
+import { accountApi, type Account } from '@/services/api';
 import { colors, palette, radius, spacing, themed, useTheme } from '@/theme';
 import { formatMoney, formatPoints, formatStars, formatToken } from '@/utils/format';
 
@@ -60,6 +62,17 @@ export default function TodayScreen() {
   const loadDownline = useReferralStore((s) => s.loadDownline);
   const user = useAuthStore((s) => s.user);
   const refreshBell = useNotificationStore((s) => s.refresh);
+  // The membership button at the top: buy or renew, with the live price. Read again each time Today is shown.
+  const [account, setAccount] = useState<Account | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      accountApi.get().then((a) => live && setAccount(a), () => undefined);
+      return () => {
+        live = false;
+      };
+    }, []),
+  );
 
   const refreshAll = () => {
     void run.refresh();
@@ -108,6 +121,8 @@ export default function TodayScreen() {
       />
 
       <View style={styles.stack}>
+        <BuyRunMembershipButton account={account} onPress={() => router.push('/account/balance?tab=buy')} style={styles.membership} />
+
         <InviteBanner
           title="Invite & earn"
           subtitle={
@@ -245,6 +260,7 @@ export default function TodayScreen() {
 
 const styles = themed(() => ({
   stack: { gap: spacing.lg },
+  membership: { marginHorizontal: 2 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   ringCard: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
   progress: { gap: spacing.lg },
