@@ -74,6 +74,9 @@ type LiveMe = {
     runsPerRenewal: number;
     stepCarry: number;
   };
+  /** Every tier's step rewards, and the progress towards the next tier (absent on a back end from before them). */
+  shoeTiers?: { tier: string; name: string; active: boolean; stepsPerReward: number; starsPerReward: number }[];
+  tierProgress?: { membershipActive: boolean; silverDirects: number; goldDirectReferrals: number };
   starsToday?: number;
   activeRun?: { runId: number; steps: number; stepsCredited: number; startedAt: string } | null;
   swap?: { enabled: boolean; starValue: string; alliPriceUsdt: string; alliPerStar: string; minStars: number };
@@ -435,6 +438,10 @@ export const allirunRun: RunApi = {
       stepRewards: me.rewards
         ? { stepsPerReward: me.rewards.stepsPerReward, starsPerReward: me.rewards.starsPerReward, stepCarry: me.rewards.stepCarry }
         : undefined,
+      shoeTiers: me.shoeTiers
+        ?.filter((t) => SHOE_TIERS.includes(t.tier as ShoeTier))
+        .map((t) => ({ ...t, tier: t.tier as ShoeTier })),
+      tierProgress: me.tierProgress,
     };
   },
 
