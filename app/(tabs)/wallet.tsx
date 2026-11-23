@@ -270,9 +270,17 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
             : 'Deposit USDT to buy a membership'}
         </Text>
         <View style={styles.pairButtons}>
-          <Button label="Deposit" size="sm" onPress={() => router.push('/account/balance')} style={styles.flex} />
-          <Button label="Withdraw" size="sm" variant="secondary" onPress={() => router.push('/account/balance')} style={styles.flex} />
+          <Button label="Deposit" size="sm" onPress={() => router.push('/account/balance?tab=deposit')} style={styles.flex} />
+          <Button label="Withdraw" size="sm" variant="secondary" onPress={() => router.push('/account/balance?tab=withdraw')} style={styles.flex} />
         </View>
+        {/* The main thing the app sells: one large button straight to the Buy tab. */}
+        <Button
+          label={account?.membership.active ? 'Renew Run Membership' : 'Buy Run Membership'}
+          hint={account ? `${formatMoney(Number(account.membershipPrice))} USDT · ${account.membershipDays} days` : undefined}
+          size="xl"
+          onPress={() => router.push('/account/balance?tab=buy')}
+          style={styles.buyMembership}
+        />
         {failed ? (
           <Text variant="caption" color={colors.danger}>
             {failed}
@@ -309,6 +317,7 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
 const styles = themed(() => ({
   flex: { flex: 1 },
   pairButtons: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  buyMembership: { marginTop: spacing.xs },
   stack: { gap: 14 },
   total: { gap: spacing.sm },
   big: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, color: colors.text, letterSpacing: -0.8 },

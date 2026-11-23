@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
@@ -59,7 +60,11 @@ export default function BalanceScreen() {
   const [account, setAccount] = useState<Account | null>(null);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [txs, setTxs] = useState<UsdtTransaction[]>([]);
-  const [tab, setTab] = useState<Tab>('deposit');
+  // The wallet's buttons open this screen on the tab they name (`?tab=buy`).
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(
+    params.tab === 'buy' || params.tab === 'withdraw' ? params.tab : 'deposit',
+  );
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -232,8 +237,9 @@ function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void
         ]}
       />
       <Button
-        label={account.membership.active ? 'Renew membership' : 'Buy membership'}
+        label={account.membership.active ? 'Renew Run Membership' : 'Buy Run Membership'}
         hint={usdt(account.membershipPrice)}
+        size="xl"
         loading={busy === 'membership'}
         disabled={busy !== null}
         onPress={() => setConfirm('membership')}
@@ -262,7 +268,7 @@ function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void
       <ConfirmSheet
         visible={confirm !== null}
         eyebrow="From your USDT balance"
-        title={confirm === 'membership' ? 'Buy membership' : `Buy ${runs} run credits`}
+        title={confirm === 'membership' ? 'Buy Run Membership' : `Buy ${runs} run credits`}
         lines={
           confirm === 'membership'
             ? [{ label: 'Adds', value: `${account.membershipDays} days · ${account.runCyclesPerMembership} run credits` }]
