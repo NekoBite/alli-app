@@ -27,6 +27,28 @@ export type RunProfile = {
   shoeTier: ShoeTier;
   /** Where runs pay stars per steps (the live ALLI Run site): the tier's rule and the steps saved so far. */
   stepRewards?: { stepsPerReward: number; starsPerReward: number; stepCarry: number };
+  /** Every tier's step rewards, Leather first, as set in the back office. Absent where the back end does not send them. */
+  shoeTiers?: ShoeTierRewards[];
+  /** How far the member is towards the next tier (see `features/run/tierProgress.ts`). */
+  tierProgress?: TierProgress;
+};
+
+/** One shoe tier's step rewards: every `stepsPerReward` steps pays `starsPerReward` stars. */
+export type ShoeTierRewards = {
+  tier: ShoeTier;
+  name: string;
+  /** False: runs with this shoe are paused. */
+  active: boolean;
+  stepsPerReward: number;
+  starsPerReward: number;
+};
+
+/** A membership gives Silver; a membership and `goldDirectReferrals` direct referrals on Silver or better give Gold. */
+export type TierProgress = {
+  membershipActive: boolean;
+  /** Direct referrals (Gen 1) on Silver or better: with an active membership, or a Silver or Gold shoe. */
+  silverDirects: number;
+  goldDirectReferrals: number;
 };
 
 /** The star → ALLI swap, where the back end has one (the live ALLI Run site). */
@@ -176,6 +198,12 @@ let mockProfile: RunProfile = {
   shoeTier: DEFAULT_SHOE_TIER,
   // As on the live site: 1 star per 200 steps, so the demo's step goal is what its run cycles cover.
   stepRewards: { stepsPerReward: 200, starsPerReward: 1, stepCarry: 0 },
+  shoeTiers: [
+    { tier: 'leather', name: 'Leather', active: true, stepsPerReward: 6000, starsPerReward: 1 },
+    { tier: 'silver', name: 'Silver', active: true, stepsPerReward: 200, starsPerReward: 1 },
+    { tier: 'gold', name: 'Gold', active: true, stepsPerReward: 200, starsPerReward: 2 },
+  ],
+  tierProgress: { membershipActive: false, silverDirects: 3, goldDirectReferrals: 5 },
 };
 
 const DAY_MS = 86_400_000;
