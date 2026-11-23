@@ -20,6 +20,7 @@ import {
   Text,
   toast,
 } from '@/components';
+import { BuyRunMembershipButton } from '@/features/account/BuyRunMembershipButton';
 import { accountApi, type Account, type UsdtTransaction, type Withdrawal } from '@/services/api';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 import { formatMoney } from '@/utils/format';
@@ -236,10 +237,9 @@ function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void
           { label: 'Status', value: account.membership.active ? 'Active — a renewal stacks on top' : 'Not active' },
         ]}
       />
-      <Button
-        label={account.membership.active ? 'Renew Run Membership' : 'Buy Run Membership'}
+      <BuyRunMembershipButton
+        account={account}
         hint={usdt(account.membershipPrice)}
-        size="xl"
         loading={busy === 'membership'}
         disabled={busy !== null}
         onPress={() => setConfirm('membership')}

@@ -23,6 +23,7 @@ import {
   SoonCover,
 } from '@/components';
 import { isAllirun } from '@/config/env';
+import { BuyRunMembershipButton } from '@/features/account/BuyRunMembershipButton';
 import { useAuthStore } from '@/features/auth/store';
 import { useMarketStore } from '@/features/market/store';
 import { initialsFor } from '@/features/profile/menu';
@@ -274,13 +275,7 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
           <Button label="Withdraw" size="sm" variant="secondary" onPress={() => router.push('/account/balance?tab=withdraw')} style={styles.flex} />
         </View>
         {/* The main thing the app sells: one large button straight to the Buy tab. */}
-        <Button
-          label={account?.membership.active ? 'Renew Run Membership' : 'Buy Run Membership'}
-          hint={account ? `${formatMoney(Number(account.membershipPrice))} USDT · ${account.membershipDays} days` : undefined}
-          size="xl"
-          onPress={() => router.push('/account/balance?tab=buy')}
-          style={styles.buyMembership}
-        />
+        <BuyRunMembershipButton account={account} onPress={() => router.push('/account/balance?tab=buy')} style={styles.buyMembership} />
         {failed ? (
           <Text variant="caption" color={colors.danger}>
             {failed}
@@ -317,7 +312,7 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
 const styles = themed(() => ({
   flex: { flex: 1 },
   pairButtons: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-  buyMembership: { marginTop: spacing.xs },
+  buyMembership: { marginTop: spacing.sm },
   stack: { gap: 14 },
   total: { gap: spacing.sm },
   big: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, color: colors.text, letterSpacing: -0.8 },
