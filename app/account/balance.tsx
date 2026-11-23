@@ -16,7 +16,6 @@ import {
   ScreenHeader,
   SectionHeader,
   Segmented,
-  Stepper,
   Text,
   toast,
 } from '@/components';
@@ -201,14 +200,32 @@ function Deposit({ account }: { account: Account }) {
   );
 }
 
+/** The most extra run credits one purchase can be for (the ALLI Run back end's limit). */
+const MAX_RUNS_PER_ORDER = 10000;
+
 function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void> }) {
-  const [runs, setRuns] = useState(10);
+  // Typed, not stepped: digits only, at most five of them.
+  const [runsText, setRunsText] = useState('10');
   const [busy, setBusy] = useState<'membership' | 'runs' | null>(null);
   const [confirm, setConfirm] = useState<'membership' | 'runs' | null>(null);
   // One key per confirmation: a double tap or a retried request buys once.
   const pendingKey = useRef(key());
-  const left = Math.max(0, account.extraRuns.maxPerMonth - account.extraRuns.boughtThisMonth);
-  const runsCost = (Number(account.extraRuns.price) * runs).toFixed(6);
+  // maxPerMonth 0 means no monthly cap; the server still takes at most MAX_RUNS_PER_ORDER in one purchase.
+  const capped = account.extraRuns.maxPerMonth > 0;
+  const left = capped
+    ? Math.max(0, Math.min(MAX_RUNS_PER_ORDER, account.extraRuns.maxPerMonth - account.extraRuns.boughtThisMonth))
+    : MAX_RUNS_PER_ORDER;
+  const runs = runsText === '' ? 0 : Number(runsText);
+  const runsValid = runs >= 1 && runs <= left;
+  const runsError =
+    runsText === '' || runsValid
+      ? null
+      : runs < 1
+        ? 'Enter at least 1 run credit.'
+        : capped
+          ? `You can buy up to ${left} more this month.`
+          : `You can buy up to ${left} in one go.`;
+  const runsCost = (Number(account.extraRuns.price) * (runsValid ? runs : 0)).toFixed(6);
 
   const buy = async (what: 'membership' | 'runs') => {
     setConfirm(null);
@@ -217,7 +234,7 @@ function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void
       const r = what === 'membership'
         ? await accountApi.buyMembership(pendingKey.current)
         : await accountApi.buyExtraRuns(runs, pendingKey.current);
-      toast(r.duplicate ? 'Already bought' : what === 'membership' ? 'Membership renewed' : `${runs} run credits added`);
+      toast(r.duplicate ? 'Already bought' : what === 'membership' ? 'Membership renewed' : `${runs} run credit${runs === 1 ? '' : 's'} added`);
       pendingKey.current = key();
       await onDone();
     } catch (e) {
@@ -245,16 +262,32 @@ function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void
         onPress={() => setConfirm('membership')}
       />
 
-      <SectionHeader title="Extra runs" note={account.extraRuns.onSale ? `${left} left this month` : 'Not on sale'} />
+      <SectionHeader
+        title="Extra runs"
+        note={!account.extraRuns.onSale ? 'Not on sale' : capped ? `${left} left this month` : 'No monthly limit'}
+      />
       {account.extraRuns.onSale ? (
         <>
-          <Stepper value={runs} onChange={setRuns} min={1} max={Math.max(1, Math.min(left, 300))} label="Run credits" />
+          <Field
+            label="Run credits to buy"
+            icon="run"
+            value={runsText}
+            onChangeText={(t) => setRunsText(t.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 5))}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            placeholder={left > 0 ? `1 to ${left}` : 'None left this month'}
+            maxLength={5}
+            error={runsError}
+            editable={left > 0}
+            accessibilityLabel="Number of run credits to buy"
+            right={capped && left > 0 ? <Button label="Max" variant="ghost" size="sm" onPress={() => setRunsText(String(left))} /> : null}
+          />
           <Button
-            label={`Buy ${runs} run credits`}
-            hint={`${formatMoney(Number(runsCost))} USDT · ${account.extraRuns.price} each`}
+            label={runsValid ? `Buy ${runs} run credit${runs === 1 ? '' : 's'}` : 'Buy run credits'}
+            hint={runsValid ? `${formatMoney(Number(runsCost))} USDT · ${account.extraRuns.price} each` : `${account.extraRuns.price} USDT each`}
             variant="secondary"
             loading={busy === 'runs'}
-            disabled={busy !== null || !account.membership.active || left < 1}
+            disabled={busy !== null || !account.membership.active || !runsValid}
             onPress={() => setConfirm('runs')}
           />
           {!account.membership.active ? (
@@ -268,7 +301,7 @@ function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void
       <ConfirmSheet
         visible={confirm !== null}
         eyebrow="From your USDT balance"
-        title={confirm === 'membership' ? 'Buy Run Membership' : `Buy ${runs} run credits`}
+        title={confirm === 'membership' ? 'Buy Run Membership' : `Buy ${runs} run credit${runs === 1 ? '' : 's'}`}
         lines={
           confirm === 'membership'
             ? [{ label: 'Adds', value: `${account.membershipDays} days · ${account.runCyclesPerMembership} run credits` }]
