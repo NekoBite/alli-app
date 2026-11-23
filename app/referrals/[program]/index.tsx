@@ -10,20 +10,21 @@ import {
   Icon,
   Pill,
   ProgressBar,
-  RankBadge,
   Screen,
   ScreenHeader,
   SectionHeader,
+  ShoeMedal,
   StatTile,
   Text,
   toast,
   comingSoon,
 } from '@/components';
 import { isAllirun } from '@/config/env';
-import { MAX_RANK, rankForTeamSize } from '@/features/referrals/rank';
 import { REFERRAL_RULES } from '@/features/referrals/rules';
 import { useReferralStore } from '@/features/referrals/store';
 import type { ProgramDetail, ReferralProgramId } from '@/features/referrals/types';
+import { useRunStore } from '@/features/run/store';
+import { SHOE_ORDER, SHOES, shoeFor } from '@/features/run/shoes';
 import { Disclaimer, PROGRAM_COPY, ratesLabel, triggerOf, useRates } from '@/features/referrals/ui';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatMoney, formatToken } from '@/utils/format';
@@ -85,7 +86,16 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
     toast('Invite link copied', 'ok');
   };
   const rolledUp = detail.rolledUp.usdt || detail.rolledUp.alli;
-  const rank = rankForTeamSize(detail.teamSize);
+  const shoeTier = useRunStore((s) => s.profile.shoeTier);
+  const refreshRun = useRunStore((s) => s.refresh);
+  const shoe = shoeFor(shoeTier);
+  const tierIndex = SHOE_ORDER.indexOf(shoe.tier);
+  const nextTier = SHOE_ORDER[tierIndex + 1];
+
+  // The shoe tier lives on the Run profile, which this screen may be the first to need.
+  useEffect(() => {
+    void refreshRun();
+  }, [refreshRun]);
 
   return (
     <Screen footer={<Button label="Share invite" onPress={onShare} />}>
@@ -108,21 +118,34 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
       </View>
 
       <Card style={[styles.rank, styles.block]}>
-        <RankBadge level={rank.level} size={72} />
+        <ShoeMedal tier={shoe.tier} size={72} />
         <View style={[styles.flex, styles.gap]}>
           <View style={styles.rowBetween}>
             <Text variant="label" color={colors.textFaint}>
-              Your rank
+              Your shoe tier
             </Text>
             <Text variant="data" color={colors.accent}>
-              Level {rank.level} / {MAX_RANK}
+              {shoe.name} · {tierIndex + 1} / {SHOE_ORDER.length}
             </Text>
           </View>
-          <ProgressBar progress={rank.progress} />
+          <View style={styles.tiers}>
+            {SHOE_ORDER.map((tier, i) => (
+              <View
+                key={tier}
+                style={[styles.tier, i > tierIndex && styles.tierLocked]}
+                accessibilityLabel={`${SHOES[tier].name} shoe, ${i <= tierIndex ? 'owned' : 'locked'}`}
+              >
+                <ShoeMedal tier={tier} size={28} />
+                <Text variant="label" color={tier === shoe.tier ? colors.accent : colors.textFaint}>
+                  ×{SHOES[tier].rewardMultiplier}
+                </Text>
+              </View>
+            ))}
+          </View>
           <Text variant="caption" color={colors.textDim}>
-            {rank.nextAt === null
-              ? 'Top rank. Your team is 500 or more.'
-              : `${rank.toNext} more in your team for Level ${rank.level + 1} (team of ${rank.nextAt}).`}
+            {nextTier
+              ? `×${shoe.rewardMultiplier} on the daily quest. ${SHOES[nextTier].name} pays ×${SHOES[nextTier].rewardMultiplier}.`
+              : `Top tier. ×${shoe.rewardMultiplier} on the daily quest.`}
           </Text>
         </View>
       </Card>
@@ -284,6 +307,9 @@ const styles = themed(() => ({
   gap: { gap: spacing.md },
   block: { marginTop: 14 },
   rank: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  tiers: { flexDirection: 'row', gap: spacing.md },
+  tier: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  tierLocked: { opacity: 0.35 },
   big: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 42, color: colors.text, letterSpacing: -0.6 },
   code: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 38, color: colors.text },
   stats: { flexDirection: 'row', gap: spacing.sm, marginTop: 14 },
