@@ -18,6 +18,8 @@ type Props = {
   title: string;
   body?: string;
   primary: Action;
+  /** A third, outlined action between the two (for example "Invite friends"). */
+  extra?: Action;
   secondary?: Action;
   onClose: () => void;
 };
@@ -26,7 +28,7 @@ type Props = {
  * The kit's centred dialog: a brand disc, a title, a line or two, then a filled pill over a soft
  * one. Permission requests, "level up", sign-out.
  */
-export function Dialog({ visible, icon, art, title, body, primary, secondary, onClose }: Props) {
+export function Dialog({ visible, icon, art, title, body, primary, extra, secondary, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.center}>
@@ -45,6 +47,7 @@ export function Dialog({ visible, icon, art, title, body, primary, secondary, on
           </View>
           <View style={styles.actions}>
             <Button label={primary.label} onPress={primary.onPress} loading={primary.loading} />
+            {extra ? <Button label={extra.label} variant="outline" onPress={extra.onPress} loading={extra.loading} /> : null}
             {secondary ? <Button label={secondary.label} variant="secondary" onPress={secondary.onPress} /> : null}
           </View>
         </View>

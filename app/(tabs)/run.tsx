@@ -18,15 +18,13 @@ import {
   SectionHeader,
   ShoeMedal,
   Text,
-  toast,
-  SoonCover,
   Icon,
 } from '@/components';
 import { isAllirun } from '@/config/env';
 import { useYouGet } from '@/features/referrals/ui';
 import { weekGoals } from '@/features/run/goals';
 import { questProgress, REWARD_RULES, starsToAlli } from '@/features/run/rewards';
-import { SHOE_ORDER, SHOE_PRICE_USDT, SHOES, shoeFor, type ShoeTier } from '@/features/run/shoes';
+import { SHOE_ORDER, SHOES, shoeFor, type ShoeTier } from '@/features/run/shoes';
 import { stepAllowance } from '@/features/run/stepRewards';
 import { useRunStore } from '@/features/run/store';
 import { RunList } from '@/features/run/ui/RunList';
@@ -157,7 +155,6 @@ export default function RunScreen() {
           </Text>
         </Card>
 
-        <SoonCover>
         <Card style={styles.gap}>
           <SectionHeader title="Your shoes" note={`up to ${top.rewardMultiplier}×`} />
           <View style={styles.shoes}>
@@ -182,7 +179,6 @@ export default function RunScreen() {
             })}
           </View>
         </Card>
-        </SoonCover>
 
         <Card style={styles.gap}>
           <SectionHeader title="This week" actionLabel="Report" onAction={() => router.push('/run/report')} />
@@ -210,44 +206,76 @@ export default function RunScreen() {
         )}
       </View>
 
-      <ShoeDialog tier={shoeOpen} ownedTier={shoe.tier} onClose={() => setShoeOpen(null)} />
+      <ShoeDialog
+        tier={shoeOpen}
+        ownedTier={shoe.tier}
+        member={member}
+        membershipPriceUsdt={entitlement.membership.priceUsdt}
+        invitesNeeded={profile.tierProgress?.goldDirectReferrals ?? 5}
+        invitesSoFar={profile.tierProgress?.silverDirects ?? 0}
+        onClose={() => setShoeOpen(null)}
+      />
     </Screen>
   );
 }
 
-/** What a shoe does and, for one not owned yet, the upgrade. */
-function ShoeDialog({ tier, ownedTier, onClose }: { tier: ShoeTier | null; ownedTier: ShoeTier; onClose: () => void }) {
-  const upgradeShoe = useRunStore((s) => s.upgradeShoe);
-  const [busy, setBusy] = useState(false);
+/**
+ * What a shoe does and, for one not owned yet, how to get it. Shoes are not bought: a membership gives Silver, and a
+ * membership plus `invitesNeeded` direct referrals on Silver or better gives Gold (the server decides).
+ */
+function ShoeDialog({
+  tier,
+  ownedTier,
+  member,
+  membershipPriceUsdt,
+  invitesNeeded,
+  invitesSoFar,
+  onClose,
+}: {
+  tier: ShoeTier | null;
+  ownedTier: ShoeTier;
+  member: boolean;
+  membershipPriceUsdt: number;
+  invitesNeeded: number;
+  invitesSoFar: number;
+  onClose: () => void;
+}) {
+  const router = useRouter();
   if (!tier) return null;
   const shoe = SHOES[tier];
   const owned = SHOE_ORDER.indexOf(tier) <= SHOE_ORDER.indexOf(ownedTier);
-  const price = SHOE_PRICE_USDT[tier];
-  const canBuy = !owned && !!price;
-
-  const buy = async () => {
-    setBusy(true);
-    try {
-      await upgradeShoe(tier as Exclude<ShoeTier, 'leather'>);
-      toast(`${shoe.name} shoe is yours — ×${shoe.rewardMultiplier.toFixed(1)} from the next quest`, 'ok');
-      onClose();
-    } catch (error) {
-      toast((error as Error).message, 'error');
-    } finally {
-      setBusy(false);
-    }
+  const gold = tier === 'gold';
+  const go = (path: '/run/credits' | '/referrals/run') => {
+    onClose();
+    router.push(path);
   };
+
+  const owns = `${shoe.blurb} ×${shoe.rewardMultiplier.toFixed(1)} on the daily quest.`;
+  let body = owns;
+  if (!owned) {
+    if (!member) {
+      body = gold
+        ? `Not owned yet: upgrade by becoming a member and successfully inviting ${invitesNeeded} members.`
+        : 'Not owned yet: upgrade by becoming a member.';
+    } else {
+      body = `Not owned yet: upgrade by successfully inviting ${invitesNeeded} members (${Math.min(invitesSoFar, invitesNeeded)} of ${invitesNeeded} so far).`;
+    }
+  }
+
+  const upgrade = { label: `Upgrade · ${membershipPriceUsdt} USDT per month`, onPress: () => go('/run/credits') };
+  const invite = { label: 'Invite friends', onPress: () => go('/referrals/run') };
+  const needsMembership = !owned && !member;
+  const primary = owned ? { label: 'OK', onPress: onClose } : needsMembership ? upgrade : invite;
 
   return (
     <Dialog
       visible
       art={<ShoeMedal tier={tier} size={120} />}
-      title={`${shoe.name} NFT shoe`}
-      body={`${shoe.blurb} ×${shoe.rewardMultiplier.toFixed(1)} on the daily quest.${
-        owned ? '' : ' Not owned yet: upgrades are NFTs on BNB Smart Chain, paid in USDT.'
-      }`}
-      primary={canBuy ? { label: `Upgrade · ${price} USDT`, onPress: () => void buy(), loading: busy } : { label: 'OK', onPress: onClose }}
-      secondary={canBuy ? { label: 'Not now', onPress: onClose } : undefined}
+      title={`${shoe.name} shoe`}
+      body={body}
+      primary={primary}
+      extra={!owned && gold && needsMembership ? invite : undefined}
+      secondary={owned ? undefined : { label: 'Not now', onPress: onClose }}
       onClose={onClose}
     />
   );
