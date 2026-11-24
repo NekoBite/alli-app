@@ -29,6 +29,7 @@ import { stepAllowance } from '@/features/run/stepRewards';
 import { useRunStore } from '@/features/run/store';
 import { RunList } from '@/features/run/ui/RunList';
 import { runApi } from '@/services/api';
+import { publicInfo } from '@/services/api/allirun';
 import { colors, palette, radius, spacing, themed, useTheme } from '@/theme';
 import { formatPoints, formatStars, formatToken } from '@/utils/format';
 
@@ -41,6 +42,15 @@ export default function RunScreen() {
   const week = weekGoals(history);
   const [day, setDay] = useState(week.length - 1);
   const [shoeOpen, setShoeOpen] = useState<ShoeTier | null>(null);
+  // Free run cycles every new account gets: what the Leather shoe says it gives.
+  const [freeRuns, setFreeRuns] = useState<number | null>(null);
+  useEffect(() => {
+    if (!isAllirun) return;
+    publicInfo().then(
+      (info) => setFreeRuns(info.signupRunCycles ?? null),
+      () => undefined,
+    );
+  }, []);
 
   useEffect(() => {
     void refresh();
@@ -213,6 +223,7 @@ export default function RunScreen() {
         membershipPriceUsdt={entitlement.membership.priceUsdt}
         invitesNeeded={profile.tierProgress?.goldDirectReferrals ?? 5}
         invitesSoFar={profile.tierProgress?.silverDirects ?? 0}
+        freeRuns={freeRuns}
         onClose={() => setShoeOpen(null)}
       />
     </Screen>
@@ -230,6 +241,7 @@ function ShoeDialog({
   membershipPriceUsdt,
   invitesNeeded,
   invitesSoFar,
+  freeRuns,
   onClose,
 }: {
   tier: ShoeTier | null;
@@ -238,6 +250,7 @@ function ShoeDialog({
   membershipPriceUsdt: number;
   invitesNeeded: number;
   invitesSoFar: number;
+  freeRuns: number | null;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -252,6 +265,8 @@ function ShoeDialog({
 
   const owns = `${shoe.blurb} ×${shoe.rewardMultiplier.toFixed(1)} on the daily quest.`;
   let body = owns;
+  // Leather is the free shoe: it says what comes free with it.
+  if (tier === 'leather' && freeRuns && freeRuns > 0) body = `Enjoy free ${freeRuns} run cycle${freeRuns === 1 ? '' : 's'}`;
   if (!owned) {
     if (!member) {
       body = gold
