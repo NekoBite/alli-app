@@ -256,7 +256,8 @@ async function restoreLiveSession(set: (partial: Partial<AuthState>) => void): P
     set({
       status: 'signedIn',
       user: await authApi.me(),
-      isNewAccount: !me.onboarded,
+      // The live site no longer makes a wallet at sign-up, so there is no wallet-ready screen to show.
+      isNewAccount: false,
       needsPassword: false,
       needsUsername: !me.username,
       needsLegacy: me.legacyPrompt === true,
@@ -281,7 +282,7 @@ async function signedIn(session: AuthSession, set: (partial: Partial<AuthState>)
     status: 'signedIn',
     user: session.user,
     pendingEmail: undefined,
-    isNewAccount: session.isNew === true,
+    isNewAccount: !isAllirun && session.isNew === true,
     needsPassword: session.needsPassword === true,
     // Only the live ALLI Run site makes the username the invite link today; elsewhere it stays optional.
     needsUsername: isAllirun && session.needsUsername === true,

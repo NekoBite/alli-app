@@ -15,7 +15,7 @@ jest.mock('@/services/storage/kv', () => ({
 
 // After the mock on purpose: the factory reads `mockStore`, which must exist when kv is first required.
 // eslint-disable-next-line import/first
-import { allirunAccount, allirunAuth, allirunReferrals, allirunRun, exchangeGoogleCode, googleSignInUrl } from './allirun';
+import { allirunAccount, allirunAuth, allirunReferrals, allirunRun, allirunWallet, exchangeGoogleCode, googleSignInUrl } from './allirun';
 
 const ME = {
   email: 'runner@example.com',
@@ -86,9 +86,14 @@ describe('live ALLI Run adapter', () => {
     const session = await allirunAuth.verifyCode('runner@example.com', '123456', 'somchai');
     expect(calls[0]).toMatchObject({ url: '/api/auth/verify', method: 'POST', body: { email: 'runner@example.com', code: '123456', ref: 'somchai' } });
     expect(calls[0]!.headers.Authorization).toBeUndefined();
-    expect(session.isNew).toBe(true); // not onboarded yet: the wallet screen shows
+    expect(session.isNew).toBe(false); // no wallet is made at sign-up on the live site: no wallet screen, even before onboarding
     expect(session.needsPassword).toBe(true);
     expect(session.user.username).toBe('runner');
+  });
+
+  it('never hands out the wallet made at sign-up: the live site has no wallet of the member’s own', async () => {
+    await expect(allirunWallet.getAccount()).rejects.toThrow(/Coming soon/);
+    expect(calls).toHaveLength(0);
   });
 
   it('maps the live account to the app’s: run cycles are the app’s run credits', async () => {
