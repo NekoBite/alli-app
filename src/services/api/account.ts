@@ -61,17 +61,30 @@ export type Withdrawal = {
   sentAt: string | null;
 };
 
-/** ALLI held in ALLI Run (from stars) and the rules for sending it to the member's own wallet. */
+/**
+ * ALLI held in ALLI Run (swapped from stars, or deposited as the ALLI token), and the rules for sending it to the
+ * member's own wallet.
+ */
 export type AlliWithdrawalInfo = {
-  /** ALLI held in ALLI Run, a decimal string. */
+  /** ALLI held in ALLI Run, a decimal string: from stars plus deposits, less withdrawals. */
   balance: string;
+  /** All-time ALLI swapped from stars (and old AURA RUN credit), a decimal string. */
+  fromStars: string;
+  /** All-time ALLI deposited to the member's deposit address, a decimal string. */
+  deposited: string;
+  /** Where to send ALLI to deposit it: the same address as USDT deposits (null while ALLI deposits are off). */
+  depositAddress: string | null;
+  /** The ALLI token contract on BNB Smart Chain (null where the back end has none). */
+  alliToken: string | null;
   enabled: boolean;
   min: string;
   fee: string;
   /** Per 24 h; '0' = no limit. */
   dailyLimit: string;
-  /** False while the member's ALLI stays in ALLI Run (free tier: they have never bought a membership). */
+  /** False while all the member's ALLI stays in ALLI Run (free tier: never bought a membership, deposited no ALLI). */
   allowed: boolean;
+  /** Free tier: the most they may withdraw now (ALLI they deposited, less what they withdrew); null when no limit. */
+  ownLimit: string | null;
   /** The wallet made at sign-up, offered as the destination. */
   walletAddress: string | null;
 };
@@ -152,8 +165,13 @@ const live: AccountApi = {
 
 // ---- Mock: an in-memory account, so every screen works with no backend. Amounts kept in micro-USDT. ----
 
-/** The demo's ALLI held in ALLI Run, and its ALLI withdrawals. */
-const alliState: { balance: number; withdrawals: Withdrawal[] } = { balance: 12_500, withdrawals: [] };
+/** The demo's ALLI held in ALLI Run (10,000 from stars, 2,500 deposited), and its ALLI withdrawals. */
+const alliState: { balance: number; fromStars: number; deposited: number; withdrawals: Withdrawal[] } = {
+  balance: 12_500,
+  fromStars: 10_000,
+  deposited: 2_500,
+  withdrawals: [],
+};
 
 const MICRO = 1_000_000;
 const toMicro = (s: string) => Math.round(Number(s) * MICRO);
@@ -290,11 +308,16 @@ const mock: AccountApi = {
   alliWithdrawalInfo: () =>
     delay<AlliWithdrawalInfo>({
       balance: String(alliState.balance),
+      fromStars: String(alliState.fromStars),
+      deposited: String(alliState.deposited),
+      depositAddress: state.account.depositAddress,
+      alliToken: '0x823FD06ADaA5588140552C50e453885d35a5A1Fd',
       enabled: true,
       min: '1000',
       fee: '0',
       dailyLimit: '0',
       allowed: true,
+      ownLimit: null,
       walletAddress: '0x7a3B9c2D1e4F5a6B7c8D9e0F1a2B3c4D5e6F7a8B',
     }),
 

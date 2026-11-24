@@ -60,9 +60,13 @@ type LiveMe = {
   extraRuns: { price: string; onSale: boolean; maxPerMonth: number; boughtThisMonth: number };
   withdrawals: { enabled: boolean; min: string; fee: string; dailyLimit: string };
   /** ALLI withdrawals (absent on a back end from before them). */
-  alliWithdrawals?: { enabled: boolean; min: string; fee: string; dailyLimit: string; allowed: boolean };
-  /** ALLI from swapping stars, held in ALLI Run. */
+  alliWithdrawals?: { enabled: boolean; min: string; fee: string; dailyLimit: string; allowed: boolean; ownLimit?: string | null };
+  /** ALLI held in ALLI Run: from swapping stars, and ALLI deposited to the deposit address. */
   alliBalance?: string;
+  /** All-time totals of where that ALLI came from (absent on a back end from before ALLI deposits). */
+  alliSources?: { stars: string; deposits: string };
+  /** The ALLI token contract members deposit (absent before ALLI deposits; null on a network without one). */
+  alliToken?: string | null;
   /** Step rewards for the member's shoe tier. Absent on a back end from before step rewards. */
   rewards?: {
     tier: string;
@@ -342,11 +346,18 @@ export const allirunAccount: AccountApi = {
     const w = me.alliWithdrawals;
     return {
       balance: String(me.alliBalance ?? '0'),
+      // A back end from before ALLI deposits sends no sources: all of it came from stars.
+      fromStars: me.alliSources?.stars ?? String(me.alliBalance ?? '0'),
+      deposited: me.alliSources?.deposits ?? '0',
+      // ALLI deposits need a back end that watches for them; an older one would never credit them.
+      depositAddress: me.alliSources && me.alliToken ? me.depositAddress : null,
+      alliToken: me.alliToken ?? null,
       enabled: !!w?.enabled,
       min: w?.min ?? '0',
       fee: w?.fee ?? '0',
       dailyLimit: w?.dailyLimit ?? '0',
       allowed: w?.allowed ?? false,
+      ownLimit: w?.ownLimit ?? null,
       walletAddress: me.walletAddress,
     };
   },

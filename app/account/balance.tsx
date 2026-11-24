@@ -194,7 +194,8 @@ function Deposit({ account }: { account: Account }) {
       </Card>
       <Text variant="caption" color={colors.textDim}>
         Send only USDT on BNB Smart Chain (BEP-20) to this address. It is yours alone and is credited once the transfer has
-        enough confirmations, usually within a few minutes. Other tokens or networks are lost.
+        enough confirmations, usually within a few minutes. ALLI (BEP-20) sent here goes to your ALLI balance (Wallet ›
+        ALLI). Other tokens or networks are lost.
       </Text>
     </View>
   );

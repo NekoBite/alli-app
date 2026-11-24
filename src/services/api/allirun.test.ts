@@ -153,6 +153,28 @@ describe('live ALLI Run adapter', () => {
     expect(call.body).toEqual({ stars: 2 });
   });
 
+  it('reads the ALLI balance with its two sources, stars and deposits, and the address to deposit ALLI to', async () => {
+    routes['GET /api/me'] = {
+      ...ME,
+      alliBalance: '3500.000000000000000000',
+      alliSources: { stars: '1000', deposits: '2500' },
+      alliToken: '0x823FD06ADaA5588140552C50e453885d35a5A1Fd',
+      alliWithdrawals: { enabled: true, min: '1000', fee: '10', dailyLimit: '0', allowed: true, ownLimit: '2500' },
+    };
+    expect(await allirunAccount.alliWithdrawalInfo()).toMatchObject({
+      balance: '3500.000000000000000000',
+      fromStars: '1000',
+      deposited: '2500',
+      depositAddress: ME.depositAddress,
+      alliToken: '0x823FD06ADaA5588140552C50e453885d35a5A1Fd',
+      allowed: true,
+      ownLimit: '2500',
+    });
+    // A back end from before ALLI deposits: all of it is from stars, and no address is offered for ALLI.
+    routes['GET /api/me'] = { ...ME, alliBalance: '12', alliWithdrawals: { enabled: true, min: '1', fee: '0', dailyLimit: '0', allowed: true } };
+    expect(await allirunAccount.alliWithdrawalInfo()).toMatchObject({ fromStars: '12', deposited: '0', depositAddress: null, ownLimit: null });
+  });
+
   it('reads the entitlement from the live account', async () => {
     const e = await allirunRun.getEntitlement();
     expect(e.runsLeft).toBe(7);
