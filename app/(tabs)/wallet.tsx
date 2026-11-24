@@ -28,7 +28,7 @@ import { useAuthStore } from '@/features/auth/store';
 import { useMarketStore } from '@/features/market/store';
 import { initialsFor } from '@/features/profile/menu';
 import { useWalletStore } from '@/features/wallet/store';
-import { accountApi, runApi, type Account, type StarSwapInfo } from '@/services/api';
+import { accountApi, runApi, type Account, type AlliWithdrawalInfo, type StarSwapInfo } from '@/services/api';
 import { explorerTxUrl, tokenMeta, type TokenSymbol } from '@/services/chain';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatFiat, formatMoney, formatStars, formatToken, shortAddress } from '@/utils/format';
@@ -242,6 +242,7 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
   const [account, setAccount] = useState<Account | null>(null);
   const [failed, setFailed] = useState<string>();
   const [swap, setSwap] = useState<StarSwapInfo | null>(null);
+  const [alli, setAlli] = useState<AlliWithdrawalInfo | null>(null);
   useFocusEffect(
     useCallback(() => {
       let live = true;
@@ -252,6 +253,11 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
       runApi
         .getStarSwap?.()
         .then((s) => live && setSwap(s))
+        .catch(() => undefined);
+      // The ALLI held in ALLI Run: from stars and deposited, one balance.
+      accountApi
+        .alliWithdrawalInfo()
+        .then((a) => live && setAlli(a))
         .catch(() => undefined);
       return () => {
         live = false;
@@ -282,15 +288,22 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
           </Text>
         ) : null}
       </Card>
-      {swap ? (
-        <Card style={styles.tight}>
+      {alli || swap ? (
+        <Card style={styles.alliCard}>
           <ListRow
             icon="starFill"
-            title={`${formatToken(swap.alliBalance)} ALLI`}
-            subtitle={`From stars · ${formatStars(swap.stars)} ★ to swap`}
-            value="Withdraw"
+            title={`${formatToken(alli ? Number(alli.balance) : (swap?.alliBalance ?? 0))} ALLI`}
+            subtitle={
+              alli
+                ? `${formatToken(Number(alli.fromStars))} from stars · ${formatToken(Number(alli.deposited))} deposited`
+                : `From stars · ${formatStars(swap?.stars ?? 0)} ★ to swap`
+            }
             onPress={() => router.push('/wallet/alli')}
           />
+          <View style={styles.pairButtons}>
+            <Button label="Deposit ALLI" size="sm" variant="secondary" onPress={() => router.push('/wallet/alli?tab=deposit')} style={styles.flex} />
+            <Button label="Withdraw" size="sm" variant="secondary" onPress={() => router.push('/wallet/alli')} style={styles.flex} />
+          </View>
         </Card>
       ) : null}
       {address ? (
@@ -331,4 +344,5 @@ const styles = themed(() => ({
   pressed: { opacity: 0.8 },
   notice: { flexDirection: 'row', gap: spacing.md },
   tight: { paddingVertical: 6 },
+  alliCard: { paddingTop: 6, gap: spacing.xs },
 }));
