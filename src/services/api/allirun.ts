@@ -22,7 +22,7 @@ import { standInStatus } from '@/features/referrals/standIn';
 import type { Downline, ProgramDetail, ProgramSummary, ReferralHub, ReferralProgramId } from '@/features/referrals/types';
 import { KEYS, kv } from '@/services/storage/kv';
 import { dayKey } from '@/utils/time';
-import type { Account, AccountApi, RunDownline, UsdtTransaction, Withdrawal } from './account';
+import type { Account, AccountApi, AlliEntry, AlliOwnWallet, RunDownline, UsdtTransaction, Withdrawal } from './account';
 import type { AuthApi, AuthSession, AuthUser } from './auth';
 import { ApiError, request } from './client';
 import type { ReferralApi } from './referrals';
@@ -362,6 +362,13 @@ export const allirunAccount: AccountApi = {
     };
   },
   alliWithdrawals: async () => (await request<LiveWithdrawal[]>('/api/me/withdrawals?currency=ALLI')).map(toWithdrawal),
+  alliHistory: async () =>
+    (
+      await request<
+        { id: number; kind: AlliEntry['kind']; amount: string; balanceAfter: string; stars: number | null; txHash?: string | null; createdAt: string }[]
+      >('/api/me/alli')
+    ).map((e) => ({ ...e, id: String(e.id), txHash: e.txHash ?? null })),
+  alliOwnWallet: () => request<AlliOwnWallet>('/api/me/alli-wallet'),
   requestAlliWithdrawal: async (toAddress, amount, idempotencyKey) =>
     toWithdrawal(
       await request<LiveWithdrawal>('/api/me/withdrawals', { method: 'POST', body: { toAddress, amount, currency: 'ALLI' }, idempotencyKey }),

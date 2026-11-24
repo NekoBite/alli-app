@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { Button, Card, EmptyState, Field, KeyValueCard, ListRow, Screen, ScreenHeader, SectionHeader, Segmented, Text, toast } from '@/components';
-import { accountApi, type AlliWithdrawalInfo, type Withdrawal } from '@/services/api';
+import { accountApi, type AlliEntry, type AlliWithdrawalInfo, type Withdrawal } from '@/services/api';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatToken, shortAddress } from '@/utils/format';
 
@@ -22,6 +22,14 @@ const STATUS_LABEL: Record<Withdrawal['status'], string> = {
 };
 
 const alli = (s: string | number) => `${formatToken(Number(s))} ALLI`;
+
+const ENTRY_LABEL: Record<AlliEntry['kind'], string> = {
+  swap: 'Swapped from stars',
+  legacy_import: 'From your AURA RUN account',
+  deposit: 'Deposit',
+  withdrawal: 'Withdrawal',
+  withdrawal_reversal: 'Withdrawal refunded',
+};
 const newKey = () => `alli-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /**
@@ -36,6 +44,7 @@ export default function AlliScreen() {
   const [tab, setTab] = useState<Tab>(params.tab === 'deposit' ? 'deposit' : 'withdraw');
   const [info, setInfo] = useState<AlliWithdrawalInfo | null>(null);
   const [list, setList] = useState<Withdrawal[]>([]);
+  const [history, setHistory] = useState<AlliEntry[]>([]);
   const [failed, setFailed] = useState<string>();
   const [address, setAddress] = useState('');
   const [amount, setAmount] = useState('');
@@ -49,6 +58,11 @@ export default function AlliScreen() {
       setInfo(i);
       setList(w);
       setFailed(undefined);
+      // The history is an extra: the page works without it.
+      accountApi
+        .alliHistory?.()
+        .then(setHistory)
+        .catch(() => undefined);
     } catch (e) {
       setFailed((e as Error).message);
     }
@@ -220,6 +234,28 @@ export default function AlliScreen() {
                 </Card>
               </>
             ) : null}
+          </>
+        ) : null}
+
+        {history.length ? (
+          <>
+            <SectionHeader title="ALLI history" />
+            <Card style={styles.list}>
+              {history.map((e) => {
+                const out = e.kind === 'withdrawal';
+                return (
+                  <ListRow
+                    key={e.id}
+                    icon={e.kind === 'deposit' ? 'download' : out ? 'upload' : e.kind === 'swap' ? 'starFill' : 'coins'}
+                    title={e.kind === 'swap' && e.stars ? `${ENTRY_LABEL.swap} (${e.stars} ★)` : ENTRY_LABEL[e.kind]}
+                    subtitle={`${new Date(e.createdAt).toLocaleDateString()}${e.txHash ? ` · ${shortAddress(e.txHash, 6, 4)}` : ''}`}
+                    value={`${out ? '−' : '+'}${alli(e.amount)}`}
+                    valueColor={out ? colors.text : colors.ok}
+                    valueSub={`${alli(e.balanceAfter)} after`}
+                  />
+                );
+              })}
+            </Card>
           </>
         ) : null}
       </View>

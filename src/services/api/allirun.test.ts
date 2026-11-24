@@ -175,6 +175,19 @@ describe('live ALLI Run adapter', () => {
     expect(await allirunAccount.alliWithdrawalInfo()).toMatchObject({ fromStars: '12', deposited: '0', depositAddress: null, ownLimit: null });
   });
 
+  it('reads the ALLI history with transaction hashes, and the ALLI in the member\'s own wallet', async () => {
+    routes['GET /api/me/alli'] = [
+      { id: 7, kind: 'deposit', amount: '2500', balanceAfter: '3500', stars: null, txHash: '0xabc', createdAt: '2026-11-24T00:00:00.000Z' },
+      { id: 6, kind: 'swap', amount: '1000', balanceAfter: '1000', stars: 40, createdAt: '2026-11-20T00:00:00.000Z' },
+    ];
+    expect(await allirunAccount.alliHistory!()).toEqual([
+      { id: '7', kind: 'deposit', amount: '2500', balanceAfter: '3500', stars: null, txHash: '0xabc', createdAt: '2026-11-24T00:00:00.000Z' },
+      { id: '6', kind: 'swap', amount: '1000', balanceAfter: '1000', stars: 40, txHash: null, createdAt: '2026-11-20T00:00:00.000Z' },
+    ]);
+    routes['GET /api/me/alli-wallet'] = { available: true, walletAddress: '0x8aBa', wallet: '123.5' };
+    expect(await allirunAccount.alliOwnWallet!()).toEqual({ available: true, walletAddress: '0x8aBa', wallet: '123.5' });
+  });
+
   it('reads the entitlement from the live account', async () => {
     const e = await allirunRun.getEntitlement();
     expect(e.runsLeft).toBe(7);
