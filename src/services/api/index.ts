@@ -24,6 +24,8 @@ export {
   type RunDownline,
   type UsdtTransaction,
   type AlliWithdrawalInfo,
+  type AlliEntry,
+  type AlliOwnWallet,
   type Withdrawal,
   type WithdrawalStatus,
 } from './account';
