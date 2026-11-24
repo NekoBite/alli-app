@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { Button, Card, EmptyState, Field, KeyValueCard, ListRow, Screen, ScreenHeader, SectionHeader, Segmented, Text, toast } from '@/components';
-import { accountApi, type AlliEntry, type AlliOwnWallet, type AlliWithdrawalInfo, type Withdrawal } from '@/services/api';
+import { accountApi, type AlliEntry, type AlliWithdrawalInfo, type Withdrawal } from '@/services/api';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatToken, shortAddress } from '@/utils/format';
 
@@ -45,7 +45,6 @@ export default function AlliScreen() {
   const [info, setInfo] = useState<AlliWithdrawalInfo | null>(null);
   const [list, setList] = useState<Withdrawal[]>([]);
   const [history, setHistory] = useState<AlliEntry[]>([]);
-  const [own, setOwn] = useState<AlliOwnWallet | null>(null);
   const [failed, setFailed] = useState<string>();
   const [address, setAddress] = useState('');
   const [amount, setAmount] = useState('');
@@ -58,16 +57,11 @@ export default function AlliScreen() {
       const [i, w] = await Promise.all([accountApi.alliWithdrawalInfo(), accountApi.alliWithdrawals()]);
       setInfo(i);
       setList(w);
-      setAddress((a) => a || i.walletAddress || '');
       setFailed(undefined);
-      // The history and the own-wallet read are extras: the page works without them.
+      // The history is an extra: the page works without it.
       accountApi
         .alliHistory?.()
         .then(setHistory)
-        .catch(() => undefined);
-      accountApi
-        .alliOwnWallet?.()
-        .then(setOwn)
         .catch(() => undefined);
     } catch (e) {
       setFailed((e as Error).message);
@@ -155,24 +149,6 @@ export default function AlliScreen() {
           </Text>
           <Button label="Swap more stars" size="sm" variant="secondary" onPress={() => router.push('/run/stars')} />
         </Card>
-
-        {own?.walletAddress ? (
-          <Card style={styles.own}>
-            <ListRow
-              icon="wallet"
-              title="Your own wallet"
-              subtitle={shortAddress(own.walletAddress, 6, 4)}
-              value={own.wallet != null ? alli(own.wallet) : '—'}
-              valueSub="on chain"
-            />
-            <Text variant="caption" color={colors.textDim}>
-              {own.wallet != null && Number(own.wallet) > 0
-                ? 'This ALLI is in your own wallet and is not part of your ALLI balance above. To add it, send it to your deposit address.'
-                : 'ALLI in your own wallet stays yours. To add ALLI to your balance above, send it to your deposit address.'}
-            </Text>
-            {tab !== 'deposit' ? <Button label="Show my deposit address" size="sm" variant="secondary" onPress={() => setTab('deposit')} /> : null}
-          </Card>
-        ) : null}
 
         <Segmented<Tab>
           options={[
@@ -331,7 +307,6 @@ const styles = themed(() => ({
   hero: { gap: spacing.sm, alignItems: 'flex-start' },
   big: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 42, color: colors.text, letterSpacing: -0.6 },
   sources: { flexDirection: 'row', gap: spacing.xl },
-  own: { gap: spacing.sm, alignItems: 'flex-start' },
   source: { gap: 2 },
   qr: { alignItems: 'center', gap: spacing.lg },
   qrBox: { padding: spacing.md, borderRadius: radius.lg, backgroundColor: '#FFFFFF' },

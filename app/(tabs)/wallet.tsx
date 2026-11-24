@@ -28,7 +28,7 @@ import { useAuthStore } from '@/features/auth/store';
 import { useMarketStore } from '@/features/market/store';
 import { initialsFor } from '@/features/profile/menu';
 import { useWalletStore } from '@/features/wallet/store';
-import { accountApi, runApi, type Account, type AlliOwnWallet, type AlliWithdrawalInfo, type StarSwapInfo } from '@/services/api';
+import { accountApi, runApi, type Account, type AlliWithdrawalInfo, type StarSwapInfo } from '@/services/api';
 import { explorerTxUrl, tokenMeta, type TokenSymbol } from '@/services/chain';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatFiat, formatMoney, formatStars, formatToken, shortAddress } from '@/utils/format';
@@ -131,7 +131,7 @@ export default function WalletScreen() {
         />
 
         {isAllirun ? (
-          <LiveBalances address={account?.address} onCopy={() => void copy()} />
+          <LiveBalances />
         ) : (
           <Card style={styles.tight}>
             <ListRow icon="starFill" title="ALLI held in ALLI Run" subtitle="From stars · send it to your wallet" value="Withdraw" onPress={() => router.push('/wallet/alli')} />
@@ -234,16 +234,19 @@ export default function WalletScreen() {
 
 /**
  * The live site: the USDT balance the ALLI Run back end holds for the member (deposits, membership,
- * commission, withdrawals), and the address of the wallet they made at sign-up. The token side of
- * the wallet is not live yet and sits under the cover below.
+ * commission, withdrawals), and their deposit address. The token side of the wallet is not live yet
+ * and sits under the cover below.
+ *
+ * "Your wallet" shows the member's deposit address, where USDT and ALLI are credited. It used to show
+ * the self-custody wallet made at sign-up, whose keys only the member held: members sent tokens there,
+ * nothing was credited, and without their recovery phrase no one could move them.
  */
-function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => void }) {
+function LiveBalances() {
   const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
   const [failed, setFailed] = useState<string>();
   const [swap, setSwap] = useState<StarSwapInfo | null>(null);
   const [alli, setAlli] = useState<AlliWithdrawalInfo | null>(null);
-  const [own, setOwn] = useState<AlliOwnWallet | null>(null);
   useFocusEffect(
     useCallback(() => {
       let live = true;
@@ -260,16 +263,12 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
         .alliWithdrawalInfo()
         .then((a) => live && setAlli(a))
         .catch(() => undefined);
-      // ALLI in the member's own wallet, on chain (shown on the "Your wallet" row).
-      accountApi
-        .alliOwnWallet?.()
-        .then((o) => live && setOwn(o))
-        .catch(() => undefined);
       return () => {
         live = false;
       };
     }, []),
   );
+  const depositAddress = account?.depositAddress ?? null;
   return (
     <>
       <Card tone="hero" style={styles.total} onPress={() => router.push('/account/balance')} accessibilityLabel="Open your USDT balance">
@@ -312,15 +311,15 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
           </View>
         </Card>
       ) : null}
-      {address ? (
+      {depositAddress ? (
         <Card style={styles.tight}>
           <ListRow
             icon="wallet"
             title="Your wallet"
-            subtitle={`${shortAddress(address, 6, 4)}${own?.wallet != null ? ` · ${formatToken(Number(own.wallet))} ALLI on chain` : ''}`}
+            subtitle={shortAddress(depositAddress, 6, 4)}
             value="Copy"
             chevron={false}
-            onPress={onCopy}
+            onPress={() => void Clipboard.setStringAsync(depositAddress).then(() => toast('Deposit address copied', 'ok'))}
           />
         </Card>
       ) : null}
