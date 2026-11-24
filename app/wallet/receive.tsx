@@ -1,8 +1,10 @@
+import { Redirect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
+import { isAllirun } from '@/config/env';
 import {
   Button,
   Card,
@@ -13,7 +15,6 @@ import {
   Segmented,
   Text,
   toast,
-  comingSoon,
 } from '@/components';
 import { useWalletStore } from '@/features/wallet/store';
 import { chain, tokenMeta, type TokenSymbol } from '@/services/chain';
@@ -133,7 +134,9 @@ const styles = themed(() => ({
   helper: { gap: spacing.sm, marginTop: 14 },
 }));
 
-export default comingSoon(ReceiveScreen, {
-  title: 'ALLI wallet',
-  blurb: 'Send and receive ALLI, USDT and BNB on BNB Smart Chain from your own wallet.',
-});
+/** The live site has no wallet of the member's own: sending and receiving happen on the USDT balance page. */
+function LiveRedirect() {
+  return <Redirect href="/account/balance?tab=deposit" />;
+}
+
+export default isAllirun ? LiveRedirect : ReceiveScreen;

@@ -160,8 +160,8 @@ async function liveSession(token: string | undefined, extra: Partial<AuthSession
     token: token ?? COOKIE_SESSION,
     expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
     user: toUser(me),
-    // The live site shows "Your wallet is ready" once, until the member's wallet address is saved.
-    isNew: !me.onboarded,
+    // No wallet is made at sign-up on the live site, so there is no "Your wallet is ready" screen.
+    isNew: false,
     needsUsername: !me.username,
     needsLegacy: me.legacyPrompt === true,
     ...extra,
@@ -266,11 +266,6 @@ export function publicInfo(): Promise<PublicInfo> {
     throw error;
   });
   return infoCache;
-}
-
-/** Saves the address of the wallet made in this browser, which also ends onboarding. */
-export async function saveWalletAddress(address: string): Promise<void> {
-  await request('/api/me/wallet-ready', { method: 'POST', body: { address } });
 }
 
 // ---------------------------------------------------------------- account
@@ -694,14 +689,13 @@ export const SOON_PROGRAMS = (Object.keys(REFERRAL_RULES) as ReferralProgramId[]
 // ---------------------------------------------------------------- wallet
 
 /**
- * The member's own wallet: made in their browser at sign-up, only the address is on the server. No
- * balances or prices are read for it yet; the Wallet tab shows its token side as Coming soon.
+ * The live site has no self-custody wallet. Members used to get one at sign-up (keys made in their browser and
+ * shown once); members sent tokens to it that nothing credited and that no one could move without the recovery
+ * phrase. Its address is never shown again: deposits go to the member's deposit address.
  */
 export const allirunWallet: WalletApi = {
   async getAccount() {
-    const me = await getMe();
-    if (!me.walletAddress) throw new Error('No wallet yet.');
-    return { address: me.walletAddress as `0x${string}`, custody: 'self', backedUp: true };
+    throw new Error(COMING_SOON);
   },
   getTransactions: async () => [],
   getPrices: async () => ({ ALLI: 0, USDT: 1, BNB: 0, asOf: Date.now() }),

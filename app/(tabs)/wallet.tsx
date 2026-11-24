@@ -20,7 +20,6 @@ import {
   Text,
   toast,
   Button,
-  SoonCover,
 } from '@/components';
 import { isAllirun } from '@/config/env';
 import { BuyRunMembershipButton } from '@/features/account/BuyRunMembershipButton';
@@ -138,7 +137,9 @@ export default function WalletScreen() {
           </Card>
         )}
 
-        <SoonCover label="Token wallet · coming soon">
+        {/* The self-custody token wallet. Not on the live site: it has no wallet whose keys the app holds. */}
+        {isAllirun ? null : (
+          <>
         <Card tone="hero" style={styles.total}>
           <Text variant="label" color={colors.textFaint}>
             Total balance
@@ -220,7 +221,8 @@ export default function WalletScreen() {
           )}
         </View>
 
-        </SoonCover>
+          </>
+        )}
 
         {error && !isAllirun ? (
           <Text variant="caption" color={colors.danger}>

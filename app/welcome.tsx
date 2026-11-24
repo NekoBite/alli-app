@@ -23,12 +23,18 @@ const MAX = 960;
 const HIGHLIGHTS: { icon: IconName; title: string; body: string }[] = [
   { icon: 'link', title: 'On-chain on BNB', body: 'Rewards in ALLICOIN (BEP-20)' },
   { icon: 'shield', title: 'Verifiable token', body: 'The contract is public on BscScan' },
-  { icon: 'wallet', title: 'Wallet included', body: 'Your wallet is created when you sign up' },
+  isAllirun
+    ? { icon: 'wallet', title: 'Your own deposit address', body: 'USDT and ALLI sent to it are added to your balance' }
+    : { icon: 'wallet', title: 'Wallet included', body: 'Your wallet is created when you sign up' },
   { icon: 'download', title: 'Withdraw anytime', body: 'Send USDT to your own BNB Chain wallet' },
 ];
 
 const STEPS: { icon: IconName; title: string; body: string }[] = [
-  { icon: 'addUser', title: 'Sign up free', body: 'Create an account with your email. Your wallet is created for you.' },
+  {
+    icon: 'addUser',
+    title: 'Sign up free',
+    body: isAllirun ? 'Create an account with your email. Your deposit address is ready at once.' : 'Create an account with your email. Your wallet is created for you.',
+  },
   { icon: 'download', title: 'Deposit USDT', body: 'Send USDT (BEP-20) to your address. It shows in your balance once confirmed.' },
   { icon: 'lightning', title: 'Activate membership', body: 'Activate your membership from your balance to unlock run cycles and team commission.' },
   { icon: 'users', title: 'Invite & earn more', body: 'Build a team and earn commission every time a member of your team activates.' },
@@ -120,7 +126,7 @@ export default function WelcomeScreen() {
               <Button label="Sign in" variant="secondary" onPress={() => go('signin')} style={styles.ctaButton} />
             </View>
             <Text variant="caption" center color={colors.textDim}>
-              Sign up with just your email. Your wallet is ready in seconds.
+              {isAllirun ? 'Sign up with just your email. It takes a minute.' : 'Sign up with just your email. Your wallet is ready in seconds.'}
             </Text>
           </View>
 
