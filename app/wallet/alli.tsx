@@ -48,7 +48,6 @@ export default function AlliScreen() {
       const [i, w] = await Promise.all([accountApi.alliWithdrawalInfo(), accountApi.alliWithdrawals()]);
       setInfo(i);
       setList(w);
-      setAddress((a) => a || i.walletAddress || '');
       setFailed(undefined);
     } catch (e) {
       setFailed((e as Error).message);

@@ -131,7 +131,7 @@ export default function WalletScreen() {
         />
 
         {isAllirun ? (
-          <LiveBalances address={account?.address} onCopy={() => void copy()} />
+          <LiveBalances />
         ) : (
           <Card style={styles.tight}>
             <ListRow icon="starFill" title="ALLI held in ALLI Run" subtitle="From stars · send it to your wallet" value="Withdraw" onPress={() => router.push('/wallet/alli')} />
@@ -234,10 +234,14 @@ export default function WalletScreen() {
 
 /**
  * The live site: the USDT balance the ALLI Run back end holds for the member (deposits, membership,
- * commission, withdrawals), and the address of the wallet they made at sign-up. The token side of
- * the wallet is not live yet and sits under the cover below.
+ * commission, withdrawals), and their deposit address. The token side of the wallet is not live yet
+ * and sits under the cover below.
+ *
+ * "Your wallet" shows the member's deposit address, where USDT and ALLI are credited. It used to show
+ * the self-custody wallet made at sign-up, whose keys only the member held: members sent tokens there,
+ * nothing was credited, and without their recovery phrase no one could move them.
  */
-function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => void }) {
+function LiveBalances() {
   const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
   const [failed, setFailed] = useState<string>();
@@ -264,6 +268,7 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
       };
     }, []),
   );
+  const depositAddress = account?.depositAddress ?? null;
   return (
     <>
       <Card tone="hero" style={styles.total} onPress={() => router.push('/account/balance')} accessibilityLabel="Open your USDT balance">
@@ -306,15 +311,15 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
           </View>
         </Card>
       ) : null}
-      {address ? (
+      {depositAddress ? (
         <Card style={styles.tight}>
           <ListRow
             icon="wallet"
             title="Your wallet"
-            subtitle={shortAddress(address, 6, 4)}
+            subtitle={shortAddress(depositAddress, 6, 4)}
             value="Copy"
             chevron={false}
-            onPress={onCopy}
+            onPress={() => void Clipboard.setStringAsync(depositAddress).then(() => toast('Deposit address copied', 'ok'))}
           />
         </Card>
       ) : null}
