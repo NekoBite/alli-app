@@ -30,6 +30,9 @@ username that doubles as the invite link, and a password for signing in after th
 Staff run all of it from the back office the API serves at `/admin/` ([`server/README.md`](server/README.md)). The contracts live in
 [`contracts/`](contracts/README.md), the API in [`server/`](server/README.md).
 
+**Specification:** what the app must do in each environment, as numbered requirements, decisions and known
+gaps, is in [`docs/project-spec.md`](docs/project-spec.md).
+
 This is a **scaffold**: navigation, state, types, reward math and the service boundaries are real
 and tested. Everything that needs a backend, a deployed token or a card issuer runs against
 in-memory mocks behind a typed interface, marked with `TODO`. Nothing here moves real money.
