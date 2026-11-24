@@ -252,6 +252,8 @@ export type PublicInfo = {
   membershipPrice: string;
   membershipDays: number;
   runCyclesPerMembership: number;
+  /** Free run cycles every new account gets (the back office sets it; 0 = none). */
+  signupRunCycles?: number;
   commissionLevels: CommissionLevel[];
   googleEnabled: boolean;
   referralRequired: boolean;
