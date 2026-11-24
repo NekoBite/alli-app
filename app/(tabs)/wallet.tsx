@@ -28,7 +28,7 @@ import { useAuthStore } from '@/features/auth/store';
 import { useMarketStore } from '@/features/market/store';
 import { initialsFor } from '@/features/profile/menu';
 import { useWalletStore } from '@/features/wallet/store';
-import { accountApi, runApi, type Account, type AlliWithdrawalInfo, type StarSwapInfo } from '@/services/api';
+import { accountApi, runApi, type Account, type AlliOwnWallet, type AlliWithdrawalInfo, type StarSwapInfo } from '@/services/api';
 import { explorerTxUrl, tokenMeta, type TokenSymbol } from '@/services/chain';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatFiat, formatMoney, formatStars, formatToken, shortAddress } from '@/utils/format';
@@ -243,6 +243,7 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
   const [failed, setFailed] = useState<string>();
   const [swap, setSwap] = useState<StarSwapInfo | null>(null);
   const [alli, setAlli] = useState<AlliWithdrawalInfo | null>(null);
+  const [own, setOwn] = useState<AlliOwnWallet | null>(null);
   useFocusEffect(
     useCallback(() => {
       let live = true;
@@ -258,6 +259,11 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
       accountApi
         .alliWithdrawalInfo()
         .then((a) => live && setAlli(a))
+        .catch(() => undefined);
+      // ALLI in the member's own wallet, on chain (shown on the "Your wallet" row).
+      accountApi
+        .alliOwnWallet?.()
+        .then((o) => live && setOwn(o))
         .catch(() => undefined);
       return () => {
         live = false;
@@ -311,7 +317,7 @@ function LiveBalances({ address, onCopy }: { address?: string; onCopy: () => voi
           <ListRow
             icon="wallet"
             title="Your wallet"
-            subtitle={shortAddress(address, 6, 4)}
+            subtitle={`${shortAddress(address, 6, 4)}${own?.wallet != null ? ` · ${formatToken(Number(own.wallet))} ALLI on chain` : ''}`}
             value="Copy"
             chevron={false}
             onPress={onCopy}

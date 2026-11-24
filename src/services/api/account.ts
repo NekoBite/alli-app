@@ -89,6 +89,22 @@ export type AlliWithdrawalInfo = {
   walletAddress: string | null;
 };
 
+/** One change to the ALLI held in ALLI Run. Amounts are unsigned decimal strings; the kind gives the direction. */
+export type AlliEntry = {
+  id: string;
+  kind: 'swap' | 'legacy_import' | 'deposit' | 'withdrawal' | 'withdrawal_reversal';
+  amount: string;
+  balanceAfter: string;
+  /** Stars given up, for a swap. */
+  stars: number | null;
+  /** The on-chain transaction of a deposit, or of a withdrawal once sent. */
+  txHash: string | null;
+  createdAt: string;
+};
+
+/** The ALLI in the member's own wallet (made at sign-up), read on chain. `wallet` is null when it could not be read. */
+export type AlliOwnWallet = { available: boolean; walletAddress: string | null; wallet: string | null };
+
 export type UsdtTransaction = {
   id: string;
   amount: string;
@@ -140,6 +156,10 @@ export interface AccountApi {
   alliWithdrawalInfo(): Promise<AlliWithdrawalInfo>;
   alliWithdrawals(): Promise<Withdrawal[]>;
   requestAlliWithdrawal(toAddress: string, amount: string, idempotencyKey: string): Promise<Withdrawal>;
+  /** Every change to the ALLI held in ALLI Run: swaps, deposits, withdrawals. Absent where the back end has none. */
+  alliHistory?(): Promise<AlliEntry[]>;
+  /** The ALLI in the member's own wallet on chain. Absent where the back end cannot read the chain. */
+  alliOwnWallet?(): Promise<AlliOwnWallet>;
   transactions(): Promise<UsdtTransaction[]>;
   downline(): Promise<RunDownline>;
 }
@@ -322,6 +342,17 @@ const mock: AccountApi = {
     }),
 
   alliWithdrawals: () => delay(structuredClone(alliState.withdrawals)),
+
+  alliHistory: () =>
+    delay<AlliEntry[]>([
+      ...alliState.withdrawals.map((w, i) => ({
+        id: `w${i}`, kind: 'withdrawal' as const, amount: w.amount, balanceAfter: String(alliState.balance), stars: null, txHash: w.txHash, createdAt: w.createdAt,
+      })),
+      { id: 'd1', kind: 'deposit', amount: '2500', balanceAfter: '12500', stars: null, txHash: `0x${'ab'.repeat(32)}`, createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString() },
+      { id: 's1', kind: 'swap', amount: '10000', balanceAfter: '10000', stars: 40, txHash: null, createdAt: new Date(Date.now() - 9 * 86_400_000).toISOString() },
+    ]),
+
+  alliOwnWallet: () => delay<AlliOwnWallet>({ available: true, walletAddress: '0x7a3B9c2D1e4F5a6B7c8D9e0F1a2B3c4D5e6F7a8B', wallet: '750' }),
 
   async requestAlliWithdrawal(toAddress, amount, key) {
     const seen = state.seen.get(key);
