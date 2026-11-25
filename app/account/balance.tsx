@@ -20,7 +20,7 @@ import {
   toast,
 } from '@/components';
 import { BuyRunMembershipButton } from '@/features/account/BuyRunMembershipButton';
-import { accountApi, transferCounterpart, type Account, type MemberTransfer, type UsdtTransaction, type Withdrawal } from '@/services/api';
+import { accountApi, addressTarget, transferCounterpart, type Account, type MemberTransfer, type UsdtTransaction, type Withdrawal } from '@/services/api';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
@@ -361,21 +361,61 @@ function Withdraw({ account, withdrawals, onDone }: { account: Account; withdraw
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The address turned out to be another member's deposit address: confirm sending it instantly instead.
+  const [memberSend, setMemberSend] = useState<{ username: string; address: string; amount: string } | null>(null);
   const pendingKey = useRef(key());
   const w = account.withdrawals;
   const n = Number(amount);
-  const valid = /^0x[0-9a-fA-F]{40}$/.test(address.trim()) && Number.isFinite(n) && n >= Number(w.min) && n > Number(w.fee);
+  // The server checks the minimum: a transfer to a member has its own (usually smaller) one, so the
+  // button cannot decide it from the withdrawal rules alone.
+  const valid = /^0x[0-9a-fA-F]{40}$/.test(address.trim()) && Number.isFinite(n) && n > 0;
 
   const submit = async () => {
     setBusy(true);
     setError(null);
+    const to = address.trim();
+    const value = amount.trim();
     try {
-      await accountApi.requestWithdrawal(address.trim(), amount.trim(), pendingKey.current);
+      // Another member's deposit address is not an external wallet: offer the instant transfer instead of
+      // letting the withdrawal be refused (the back end refuses in-platform addresses by design).
+      if (account.transfers?.enabled) {
+        const lookup = await accountApi.lookupTransferRecipient(to).catch(() => null);
+        if (lookup && addressTarget(lookup) === 'member') {
+          if (lookup.suspended) {
+            setError('That member is suspended and cannot receive transfers.');
+            return;
+          }
+          setMemberSend({ username: lookup.username ?? '', address: to, amount: value });
+          return;
+        }
+      }
+      await accountApi.requestWithdrawal(to, value, pendingKey.current);
       pendingKey.current = key();
       setAmount('');
       toast('Withdrawal requested. It is reviewed before it is sent.');
       await onDone();
     } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Confirmed: pay a member instantly as an internal transfer (no fee, no review). */
+  const sendToMember = async () => {
+    const plan = memberSend;
+    if (!plan) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await accountApi.sendTransfer({ to: plan.address, currency: 'USDT', amount: plan.amount }, pendingKey.current);
+      pendingKey.current = key();
+      setMemberSend(null);
+      setAmount('');
+      toast(`Sent ${plan.amount} USDT to @${plan.username}`, 'ok');
+      await onDone();
+    } catch (e) {
+      setMemberSend(null);
       setError((e as Error).message);
     } finally {
       setBusy(false);
@@ -458,6 +498,21 @@ function Withdraw({ account, withdrawals, onDone }: { account: Account; withdraw
           </Card>
         </>
       ) : null}
+
+      <ConfirmSheet
+        visible={memberSend !== null}
+        eyebrow="Instant transfer"
+        title={`Send to @${memberSend?.username ?? ''}`}
+        lines={[
+          { label: 'Amount', value: `${memberSend?.amount ?? ''} USDT` },
+          { label: 'Fee', value: '0.00 USDT' },
+        ]}
+        total={{ label: 'Arrives now', value: `${memberSend?.amount ?? ''} USDT` }}
+        note="That address belongs to another member, so this is an instant internal transfer, not an on-chain withdrawal: no fee, no review, and it cannot be reversed."
+        confirmLabel="Send now"
+        onConfirm={() => void sendToMember()}
+        onCancel={() => setMemberSend(null)}
+      />
     </View>
   );
 }

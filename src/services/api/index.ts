@@ -31,6 +31,7 @@ export {
 } from './account';
 export {
   TRANSFER_NOTE_MAX,
+  addressTarget,
   transferAmountError,
   transferAmountLabel,
   transferCounterpart,
@@ -43,5 +44,6 @@ export {
   type TransferInput,
   type TransferLimits,
   type TransferRecipient,
+  type TransferRecipientLookup,
   type TransferSettings,
 } from './transfers';

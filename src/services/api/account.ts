@@ -11,6 +11,7 @@ import {
   type SentTransfer,
   type TransferCurrency,
   type TransferInput,
+  type TransferRecipientLookup,
   type TransferSettings,
 } from './transfers';
 
@@ -175,6 +176,12 @@ export interface AccountApi {
   sendTransfer(input: TransferInput, idempotencyKey: string): Promise<SentTransfer>;
   /** The member's transfers in one currency, newest first (`GET /api/me/transfers`). */
   transfers(currency?: TransferCurrency): Promise<MemberTransfer[]>;
+  /**
+   * Whether an address is another member's deposit address (`GET /api/me/transfers/lookup`). The
+   * withdraw screen asks this before refusing an in-platform address: a member's address can be paid
+   * instantly as a transfer instead. Returns "nobody's" where the back end has no transfers.
+   */
+  lookupTransferRecipient(address: string): Promise<TransferRecipientLookup>;
   /** Cancels a USDT or ALLI withdrawal still waiting for review. */
   cancelWithdrawal(id: string): Promise<void>;
   alliWithdrawalInfo(): Promise<AlliWithdrawalInfo>;
@@ -203,6 +210,8 @@ const live: AccountApi = {
     throw new Error('Member transfers are not available on this back end.');
   },
   transfers: async () => [],
+  // The reference back end has no member-to-member transfers, so no address is a member's.
+  lookupTransferRecipient: async () => ({ member: false, self: false, suspended: false, username: null }),
   cancelWithdrawal: (id) => request(`/v1/account/withdrawals/${id}/cancel`, { method: 'POST' }),
   alliWithdrawalInfo: () => request('/v1/account/alli-withdrawals/info'),
   alliWithdrawals: () => request('/v1/account/withdrawals?currency=ALLI'),
@@ -276,6 +285,9 @@ function debit(priceMicro: number): void {
 
 const mock: AccountApi = {
   get: () => delay(structuredClone(state.account)),
+
+  // The demo has no deposit addresses, so an address never resolves to a member; sending by @username still works.
+  lookupTransferRecipient: async () => ({ member: false, self: false, suspended: false, username: null }),
 
   async setUsername(username) {
     if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Error('Username must be 3–20 characters: letters, numbers and _ only');

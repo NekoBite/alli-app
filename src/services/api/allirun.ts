@@ -27,7 +27,7 @@ import type { AuthApi, AuthSession, AuthUser } from './auth';
 import { ApiError, request } from './client';
 import type { ReferralApi } from './referrals';
 import type { RunApi, RunProfile } from './run';
-import type { MemberTransfer, SentTransfer, TransferCurrency } from './transfers';
+import type { MemberTransfer, SentTransfer, TransferCurrency, TransferRecipientLookup } from './transfers';
 import type { WalletApi } from './wallet';
 
 /** What the live site says it cannot do yet. One sentence, used everywhere it is refused. */
@@ -423,6 +423,9 @@ export const allirunAccount: AccountApi = {
       }),
     );
   },
+  // Is this address another member's deposit address? The withdraw screen asks before refusing it.
+  lookupTransferRecipient: (address) =>
+    request<TransferRecipientLookup>(`/api/me/transfers/lookup?address=${encodeURIComponent(address)}`),
   async transfers(currency) {
     const rows = await request<LiveTransfer[]>(`/api/me/transfers${currency ? `?currency=${currency}` : ''}`);
     // The endpoint answers newest first; keep that order for the screen.

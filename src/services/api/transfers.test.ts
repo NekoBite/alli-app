@@ -25,6 +25,7 @@ import {
   transferNoteError,
   transferRecipient,
   transferRecipientError,
+  addressTarget,
 } from './transfers';
 
 const ADDRESS = '0xAbCdEf0123456789aBcDeF0123456789AbCdEf01';
@@ -149,5 +150,13 @@ describe('the demo account’s member transfers', () => {
     }
     expect(rows.every((t) => t.currency === 'USDT' || t.currency === 'ALLI')).toBe(true);
     expect(rows.some((t) => t.direction === 'in')).toBe(true);
+  });
+});
+
+describe('addressTarget', () => {
+  it('separates another member, your own address, and a stranger', () => {
+    expect(addressTarget({ member: true, self: false, suspended: false, username: 'mali' })).toBe('member');
+    expect(addressTarget({ member: false, self: true, suspended: false, username: 'me' })).toBe('self');
+    expect(addressTarget({ member: false, self: false, suspended: false, username: null })).toBe('external');
   });
 });
