@@ -8,6 +8,11 @@ describe('notification labels', () => {
     expect(noticeIcon('something_new').icon).toBe('notification');
   });
 
+  it('points member transfers the way the money went', () => {
+    expect(noticeIcon('transfer_in')).toEqual({ icon: 'arrowDownLeft', tone: 'outline' });
+    expect(noticeIcon('transfer_out')).toEqual({ icon: 'arrowUpRight', tone: 'outline' });
+  });
+
   it('says how long ago, then the date', () => {
     const now = Date.parse('2026-11-20T12:00:00Z');
     expect(timeAgo('2026-11-20T11:59:40Z', now)).toBe('now');

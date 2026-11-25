@@ -75,7 +75,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   // never gets one: it has the httpOnly cookie).
   if (isAllirunApp) headers['X-Alli-Client'] = 'app';
 
-  // The live ALLI Run site's web build signs in with an httpOnly cookie on the same origin: no bearer token.
+  // The live ALLI APP site's web build signs in with an httpOnly cookie on the same origin: no bearer token.
   if (!anonymous && !cookieSession) {
     const token = given ?? (await sessionToken());
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -92,7 +92,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   if (!response.ok) {
     const detail = await response.json().catch(() => null);
-    // This app's own server answers { message }; the live ALLI Run back end answers { error }.
+    // This app's own server answers { message }; the live ALLI APP back end answers { error }.
     const shaped = detail as { message?: string; error?: string } | null;
     const message = shaped?.message ?? shaped?.error ?? `Request failed (${response.status})`;
     throw new ApiError(message, response.status, (detail as { code?: string } | null)?.code);

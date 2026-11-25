@@ -135,6 +135,7 @@ export default function RootLayout() {
           <Stack.Screen name="wallet/send" />
           <Stack.Screen name="wallet/receive" />
           <Stack.Screen name="wallet/alli" />
+          <Stack.Screen name="wallet/transfer" />
           <Stack.Screen name="wallet/card" />
           <Stack.Screen name="referrals/index" />
           <Stack.Screen name="notifications" />

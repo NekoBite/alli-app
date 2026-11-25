@@ -61,7 +61,7 @@ One build setting, `EXPO_PUBLIC_DATA_SOURCE`, decides what the app talks to.
 |---|---|---|
 | `mock` (default) | In-memory mocks behind typed interfaces | Development, simulators, `/demo/` |
 | `live` | This repo's `server/` (Fastify and Postgres) | Reference back end |
-| `allirun` | The live ALLI Run back end (ALLIAPP-Current) | **alliapp.io** web build and the phone app against it |
+| `allirun` | The live ALLI APP back end (ALLIAPP-Current) | **alliapp.io** web build and the phone app against it |
 
 - **ENV-1** Screens never import `ethers` or `fetch` directly. They go through `src/services`, so every screen renders
   with no network. Each API module has a live and a mock implementation.
@@ -114,7 +114,7 @@ Other variables: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_CHAIN` (`mainnet` 56 or `te
   been run on a phone** (section 9).
 - **RUN-7** An in-progress run is saved to local storage every 10 s so it can be resumed. (A long track is large for
   AsyncStorage; moving it to SQLite is a known gap.)
-- **STAR-1** Stars exchange for ALLI held in ALLI Run through the swap screen (`app/run/stars.tsx`). The swap is closed on
+- **STAR-1** Stars exchange for ALLI held in the ALLI APP balance through the swap screen (`app/run/stars.tsx`). The swap is closed on
   the live site until staff price ALLI and switch it on.
 
 ### 4.3 Wallet and balances
@@ -243,7 +243,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | ID | Decision | Date |
 |---|---|---|
 | DEC-1 | **No self-custody wallet on the live site.** The browser-made sign-up wallet, the token-wallet preview and every use of that address are removed. Members use their deposit address | 24 Nov 2026 |
-| DEC-2 | **USDT is custodial**, as on the live ALLI Run back end | Nov 2026 |
+| DEC-2 | **USDT is custodial**, as on the live ALLI APP back end | Nov 2026 |
 | DEC-3 | **The web build is the member site until the store release**, which waits for the DUNS number | Nov 2026 |
 | DEC-4 | **Steps judge a run, GPS does not** | 2 Nov 2026 |
 | DEC-5 | **Referral programmes are separate** per feature, each with its own tree and rates | Nov 2026 |

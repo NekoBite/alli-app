@@ -11,8 +11,8 @@ describe('run-cycle history', () => {
   });
 
   it('says the team added or removed cycles, by the sign of the change', () => {
-    expect(cycleEntryTitle({ kind: 'admin_adjustment', amount: 5 })).toBe('Added by the ALLI Run team');
-    expect(cycleEntryTitle({ kind: 'admin_adjustment', amount: -2 })).toBe('Removed by the ALLI Run team');
+    expect(cycleEntryTitle({ kind: 'admin_adjustment', amount: 5 })).toBe('Added by the ALLI APP team');
+    expect(cycleEntryTitle({ kind: 'admin_adjustment', amount: -2 })).toBe('Removed by the ALLI APP team');
     expect(isTeamGift({ kind: 'admin_adjustment', amount: 5 })).toBe(true);
     expect(isTeamGift({ kind: 'admin_adjustment', amount: -2 })).toBe(false);
     expect(isTeamGift({ kind: 'signup', amount: 1 })).toBe(false);

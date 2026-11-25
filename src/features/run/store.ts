@@ -52,7 +52,7 @@ type RunState = {
   renewing: boolean;
   error?: string;
   /**
-   * The rules of the run under way, where the back end pays stars per 200 steps (the live ALLI Run site):
+   * The rules of the run under way, where the back end pays stars per 200 steps (the live ALLI APP site):
    * what the run screen counts stars with. Null between runs, and on back ends without step rewards.
    */
   liveRun: StepRewardRules | null;

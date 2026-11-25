@@ -89,7 +89,7 @@ export default function WelcomeScreen() {
         <View style={styles.barInner}>
           <View style={styles.brand}>
             <Logo size={30} />
-            <Text variant="heading">ALLI Run</Text>
+            <Text variant="heading">ALLI APP</Text>
           </View>
           <View style={styles.barActions}>
             <Button label="Sign in" variant="ghost" size="sm" onPress={() => go('signin')} />
@@ -290,7 +290,7 @@ export default function WelcomeScreen() {
           </Card>
 
           <Text variant="caption" center color={colors.textFaint} style={styles.foot}>
-            © 2026 ALLI Run · Built on BNB Smart Chain. Digital assets are volatile and can lose value. This is not financial advice.
+            © 2026 ALLI APP · Built on BNB Smart Chain. Digital assets are volatile and can lose value. This is not financial advice.
           </Text>
         </View>
       </ScrollView>

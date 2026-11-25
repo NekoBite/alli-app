@@ -1,5 +1,5 @@
 /**
- * app.json, plus the path the web build is served under. The live ALLI Run site serves the real app
+ * app.json, plus the path the web build is served under. The live ALLI APP site serves the real app
  * at its root and the investor demo at /demo, so the demo is built with EXPO_BASE_URL=/demo.
  * Native builds ignore it.
  */

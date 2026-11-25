@@ -47,7 +47,7 @@ export type RunSession = {
   steps?: number;
   /** Raw pedometer totals over the run, for the server to re-credit. */
   stepSamples?: StepSample[];
-  /** The server's id for the run, where the back end opens a run when it starts (the live ALLI Run site). */
+  /** The server's id for the run, where the back end opens a run when it starts (the live ALLI APP site). */
   serverRunId?: string;
 };
 

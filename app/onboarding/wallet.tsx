@@ -12,7 +12,7 @@ import { shortAddress } from '@/utils/format';
 
 /**
  * 1.3 Wallet ready — shown once, straight after the sign-in that created the account. Only where the app keeps a
- * wallet on the device; the live ALLI Run site makes no wallet at sign-up and never shows this screen.
+ * wallet on the device; the live ALLI APP site makes no wallet at sign-up and never shows this screen.
  */
 export default function WalletReadyScreen() {
   useTheme();

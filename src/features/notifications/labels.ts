@@ -17,6 +17,12 @@ export function noticeIcon(kind: string): { icon: IconName; tone: 'outline' | 'w
       return { icon: 'arrowDownLeft', tone: 'outline' };
     case 'withdrawal':
       return { icon: 'arrowUpRight', tone: 'outline' };
+    case 'transfer_in':
+      // Money a member sent you.
+      return { icon: 'arrowDownLeft', tone: 'outline' };
+    case 'transfer_out':
+      // Money you sent a member.
+      return { icon: 'arrowUpRight', tone: 'outline' };
     case 'legacy':
       return { icon: 'refresh', tone: 'outline' };
     default:

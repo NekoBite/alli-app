@@ -2,7 +2,7 @@ import { isAllirun, isMock } from '@/config/env';
 import { delay, request } from './client';
 
 /**
- * The member's old AURA RUN account (the site ALLI Run replaced). Two roads to bring it over:
+ * The member's old AURA RUN account (the site ALLI APP replaced). Two roads to bring it over:
  *  - `match`: an old account with the member's own email. The sign-in code proved the email, so the member moves
  *    it themselves (`claim`); it moves at once, or waits for staff when the old site never verified that email.
  *  - a request (`createRequest`): the member used another email on AURA RUN, often one with no inbox. Staff find the
@@ -92,10 +92,10 @@ const none: LegacyApi = {
     throw new Error('There is no old AURA RUN account to move.');
   },
   createRequest: async () => {
-    throw new Error('Old AURA RUN accounts are moved on the live ALLI Run site.');
+    throw new Error('Old AURA RUN accounts are moved on the live ALLI APP site.');
   },
   reply: async () => {
-    throw new Error('Old AURA RUN accounts are moved on the live ALLI Run site.');
+    throw new Error('Old AURA RUN accounts are moved on the live ALLI APP site.');
   },
   dismiss: async () => undefined,
   markRead: async () => undefined,

@@ -46,7 +46,7 @@ export function LegacyConversation({ request, onChange }: { request: LegacyReque
         {request.messages.map((m) => (
           <Card key={m.id} tone={m.author === 'member' ? 'muted' : m.author === 'staff' ? 'accent' : 'default'} style={[styles.bubble, m.author === 'member' ? styles.mine : styles.theirs]}>
             <Text variant="label" color={colors.textDim}>
-              {m.author === 'member' ? 'You' : m.author === 'staff' ? 'ALLI team' : 'ALLI Run'} · {m.createdAt.slice(0, 16).replace('T', ' ')}
+              {m.author === 'member' ? 'You' : m.author === 'staff' ? 'ALLI team' : 'ALLI APP'} · {m.createdAt.slice(0, 16).replace('T', ' ')}
             </Text>
             <Text variant="body">{m.body}</Text>
           </Card>

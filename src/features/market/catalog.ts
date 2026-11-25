@@ -28,7 +28,7 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'prod-tee-01',
-    name: 'ALLI Run Tee',
+    name: 'ALLI APP Tee',
     category: 'apparel',
     blurb: 'Breathable recycled-poly running tee with the ALLI mark. Limited Genesis run of 500.',
     priceUsd: 32,
@@ -43,7 +43,7 @@ export const PRODUCTS: Product[] = [
     ],
     featured: {
       eyebrow: 'Genesis drop',
-      title: 'ALLI Run Tee · Limited',
+      title: 'ALLI APP Tee · Limited',
       blurb: 'Pay in ALLI, get 10% back in stars.',
     },
   },

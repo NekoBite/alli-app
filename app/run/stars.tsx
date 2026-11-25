@@ -186,7 +186,7 @@ const styles = themed(() => ({
 const newKey = () => `swap-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /**
- * The live ALLI Run site: stars are swapped for ALLI held in ALLI Run, at the rate the team sets
+ * The live ALLI APP site: stars are swapped for ALLI held in the ALLI APP balance, at the rate the team sets
  * (1 star = the star's USD value of ALLI). Wallet › ALLI sends it to the member's own wallet.
  */
 function SwapScreen() {
@@ -273,7 +273,7 @@ function SwapScreen() {
         <Card tone="warn" style={styles.notice}>
           <Text variant="bodyStrong">The swap opens soon</Text>
           <Text variant="caption" color={colors.textDim}>
-            Keep collecting stars: each one is worth {info.starValue ? `${formatToken(info.starValue)} USD` : 'its value'} of ALLI once the ALLI Run team opens
+            Keep collecting stars: each one is worth {info.starValue ? `${formatToken(info.starValue)} USD` : 'its value'} of ALLI once the ALLI APP team opens
             the swap.
           </Text>
         </Card>
@@ -350,7 +350,7 @@ function SwapScreen() {
         />
       </View>
       <Text variant="caption" color={colors.textFaint} style={styles.note}>
-        The ALLI is held in your ALLI Run account. Send it to your own wallet from Wallet › ALLI.
+        The ALLI is held in your ALLI APP account. Send it to your own wallet from Wallet › ALLI.
       </Text>
       <Button label="Withdraw ALLI" variant="secondary" onPress={() => router.push('/wallet/alli')} />
     </Screen>

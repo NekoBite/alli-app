@@ -6,7 +6,7 @@ import { notificationsApi } from '@/services/api/notifications';
 import { colors, spacing, themed, useTheme } from '@/theme';
 
 /**
- * Account › Notifications: whether ALLI Run emails you about your team, your commissions and announcements. Every
+ * Account › Notifications: whether ALLI APP emails you about your team, your commissions and announcements. Every
  * notice still shows under the bell. Emails about your own money and sign-in codes always come.
  */
 export default function NotificationSettingsScreen() {

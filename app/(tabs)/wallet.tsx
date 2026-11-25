@@ -133,9 +133,19 @@ export default function WalletScreen() {
           <LiveBalances />
         ) : (
           <Card style={styles.tight}>
-            <ListRow icon="starFill" title="ALLI held in ALLI Run" subtitle="From stars · send it to your wallet" value="Withdraw" onPress={() => router.push('/wallet/alli')} />
+            <ListRow icon="starFill" title="ALLI held in your ALLI APP balance" subtitle="From stars · send it to your wallet" value="Withdraw" onPress={() => router.push('/wallet/alli')} />
           </Card>
         )}
+
+        {/* Member-to-member: USDT from the balance or ALLI held in the app, straight to another member. */}
+        <Card style={styles.tight}>
+          <ListRow
+            icon="send"
+            title="Send to a member"
+            subtitle="Instant · by @username or deposit address · no fee"
+            onPress={() => router.push('/wallet/transfer')}
+          />
+        </Card>
 
         {/* The self-custody token wallet. Not on the live site: it has no wallet whose keys the app holds. */}
         {isAllirun ? null : (
@@ -235,7 +245,7 @@ export default function WalletScreen() {
 }
 
 /**
- * The live site: the USDT balance the ALLI Run back end holds for the member (deposits, membership,
+ * The live site: the USDT balance the ALLI APP back end holds for the member (deposits, membership,
  * commission, withdrawals), and their deposit address. The token side of the wallet is not live yet
  * and sits under the cover below.
  *
@@ -260,7 +270,7 @@ function LiveBalances() {
         .getStarSwap?.()
         .then((s) => live && setSwap(s))
         .catch(() => undefined);
-      // The ALLI held in ALLI Run: from stars and deposited, one balance.
+      // The ALLI held in your ALLI APP balance: from stars and deposited, one balance.
       accountApi
         .alliWithdrawalInfo()
         .then((a) => live && setAlli(a))

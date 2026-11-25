@@ -1,5 +1,5 @@
 /**
- * The API client on the live ALLI Run back end. The phone app sends its bearer token and says it is
+ * The API client on the live ALLI APP back end. The phone app sends its bearer token and says it is
  * the app (so sign-in answers carry a token); the web build sends neither and rides the cookie.
  */
 const mockKeychain = new Map<string, string>();
@@ -44,7 +44,7 @@ afterEach(() => {
   process.env = { ...saved };
 });
 
-describe('API client, live ALLI Run back end', () => {
+describe('API client, live ALLI APP back end', () => {
   it('phone app: calls alliapp.io with the stored token, says it is the app, and sends no cookies', async () => {
     mockKeychain.set('alli.session', 'tok-1');
     const c = load('android');

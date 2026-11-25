@@ -239,7 +239,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 }));
 
 /**
- * The live ALLI Run site. On the web the session is that server's httpOnly cookie, which this code
+ * The live ALLI APP site. On the web the session is that server's httpOnly cookie, which this code
  * cannot see, so the only way to know is to ask; a Google sign-in that did not complete comes back
  * as ?e=<key>. The phone app asks the same way with its stored token, and forgets a token the server
  * no longer accepts.
@@ -284,7 +284,7 @@ async function signedIn(session: AuthSession, set: (partial: Partial<AuthState>)
     pendingEmail: undefined,
     isNewAccount: !isAllirun && session.isNew === true,
     needsPassword: session.needsPassword === true,
-    // Only the live ALLI Run site makes the username the invite link today; elsewhere it stays optional.
+    // Only the live ALLI APP site makes the username the invite link today; elsewhere it stays optional.
     needsUsername: isAllirun && session.needsUsername === true,
     needsLegacy: session.needsLegacy === true,
   });

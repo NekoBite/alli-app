@@ -68,7 +68,7 @@ export default function LegacyAccountScreen() {
           <>
             <Text variant="body" color={colors.textDim}>
               Your old AURA RUN account was moved here on {status.claimed.movedAt.slice(0, 10)}: your team and your shoe. Old
-              AURA RUN balances (ALLI and USDT) and the old wallet do not move; use your ALLI Run wallet.
+              AURA RUN balances (ALLI and USDT) and the old wallet do not move; use your ALLI APP wallet.
             </Text>
             <LegacyAccountCard account={status.claimed} title="Moved from AURA RUN" />
           </>

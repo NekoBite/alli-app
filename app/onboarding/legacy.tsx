@@ -12,7 +12,7 @@ import { colors, spacing, themed, useTheme } from '@/theme';
 type Step = 'loading' | 'match' | 'ask' | 'form' | 'moved' | 'sent' | 'error';
 
 /**
- * The last onboarding step, shown once: "Were you an AURA RUN member?" (the site ALLI Run replaced).
+ * The last onboarding step, shown once: "Were you an AURA RUN member?" (the site ALLI APP replaced).
  *  - An old account with this email: move it here (the sign-in code proved the email is theirs).
  *  - Another email, often one with no inbox: tell the ALLI team what they remember, and the team moves it.
  *  - New to ALLI: carry on. Account › Old AURA RUN account offers the same later.
@@ -84,7 +84,7 @@ export default function LegacyOnboardingScreen() {
     const c = status.claimed;
     return (
       <Screen footer={<Button label="Continue" onPress={legacyDone} />}>
-        <Hero icon="checkCircle" title="Welcome back" text="Your AURA RUN shoe is here, and your old team where they have joined ALLI Run. Old AURA RUN balances (ALLI and USDT) and the old wallet do not move: use your ALLI Run wallet." />
+        <Hero icon="checkCircle" title="Welcome back" text="Your AURA RUN shoe is here, and your old team where they have joined ALLI APP. Old AURA RUN balances (ALLI and USDT) and the old wallet do not move: use your ALLI APP wallet." />
         <LegacyAccountCard account={c} title="Moved from AURA RUN" />
       </Screen>
     );
@@ -109,7 +109,7 @@ export default function LegacyOnboardingScreen() {
           </View>
         }
       >
-        <Hero icon="refresh" title="We found your AURA RUN account" text={m.movesNow ? 'It has the same email as this account. Move your team and your shoe over to ALLI Run.' : 'It has the same email as this account. Our team will check it and move your team and your shoe over.'} />
+        <Hero icon="refresh" title="We found your AURA RUN account" text={m.movesNow ? 'It has the same email as this account. Move your team and your shoe over to ALLI APP.' : 'It has the same email as this account. Our team will check it and move your team and your shoe over.'} />
         <LegacyAccountCard account={m} />
         <WhatMoves freeMembershipDays={m.freeMembershipDays} />
         {error ? (
@@ -145,7 +145,7 @@ export default function LegacyOnboardingScreen() {
         </View>
       }
     >
-      <Hero icon="question" title="Were you an AURA RUN member?" text="Bring your team and your shoe over to ALLI Run. It does not matter if the email you used there was made up or no longer works." />
+      <Hero icon="question" title="Were you an AURA RUN member?" text="Bring your team and your shoe over to ALLI APP. It does not matter if the email you used there was made up or no longer works." />
       <WhatMoves />
     </Screen>
   );

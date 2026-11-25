@@ -8,7 +8,7 @@ import { runApi } from '@/services/api';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 
 /**
- * Run cycle history: free cycles, runs started, and cycles the ALLI Run team added or removed, with
+ * Run cycle history: free cycles, runs started, and cycles the ALLI APP team added or removed, with
  * the note they wrote. Bought cycles are in the USDT balance history instead.
  */
 export default function RunCycleHistoryScreen() {
@@ -75,7 +75,7 @@ export default function RunCycleHistoryScreen() {
       ) : null}
 
       {rows && rows.length === 0 ? (
-        <EmptyState icon="history" title="Nothing yet" body="Free run cycles, cycles your runs used for stars, and cycles from the ALLI Run team show up here." />
+        <EmptyState icon="history" title="Nothing yet" body="Free run cycles, cycles your runs used for stars, and cycles from the ALLI APP team show up here." />
       ) : (
         <Card style={styles.list}>
           {(rows ?? []).map((e, i) => {

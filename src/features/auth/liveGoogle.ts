@@ -1,5 +1,5 @@
 /**
- * "Continue with Google" in the phone app, on the live ALLI Run back end.
+ * "Continue with Google" in the phone app, on the live ALLI APP back end.
  *
  * The web build sends the whole page to the server's Google flow and gets the session cookie on the
  * way back. A phone app cannot see a cookie set in the system browser, so instead:
