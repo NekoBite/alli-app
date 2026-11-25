@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { goBack } from '@/utils/back';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -71,14 +72,14 @@ export function MinigameShell({ game, Game, onWon }: Props) {
   const done = async () => {
     if (phase.kind !== 'result') return;
     if (!phase.success) {
-      router.back();
+      goBack(router);
       return;
     }
     setSaving(true);
     setSaveError(null);
     try {
       await onWon();
-      router.back();
+      goBack(router);
     } catch (error) {
       setSaveError((error as Error).message);
     } finally {
