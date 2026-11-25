@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { goBack } from '@/utils/back';
 import { useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -78,7 +79,7 @@ export default function AchievementsScreen() {
 function BackButtonOnBrand() {
   return (
     <View style={styles.back}>
-      <BackButton onPress={() => router.back()} color={colors.onPrimary} />
+      <BackButton onPress={() => goBack(router)} color={colors.onPrimary} />
     </View>
   );
 }

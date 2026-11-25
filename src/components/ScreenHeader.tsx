@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/theme';
+import { goBack } from '@/utils/back';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { Text } from './Text';
@@ -26,7 +27,7 @@ type Props = {
  * a slot on the right.
  */
 export function ScreenHeader({ eyebrow, title, right, back }: Props) {
-  const onBack = typeof back === 'function' ? back : () => router.back();
+  const onBack = typeof back === 'function' ? back : () => goBack(router);
   return (
     <View style={styles.root}>
       {back ? <BackButton onPress={onBack} /> : <Logo size={28} />}

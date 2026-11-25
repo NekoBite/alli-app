@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/utils/back';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -136,7 +137,7 @@ export default function ActiveRunScreen() {
         style: 'destructive',
         onPress: () => {
           session.reset();
-          router.back();
+          goBack(router);
         },
       },
     ]);
@@ -145,7 +146,7 @@ export default function ActiveRunScreen() {
   const footer =
     session.status === 'idle' ? (
       <View style={styles.pair}>
-        <Button label="Back" variant="secondary" onPress={() => router.back()} style={styles.flex} />
+        <Button label="Back" variant="secondary" onPress={() => goBack(router)} style={styles.flex} />
         <Button label="Start run" loading={starting} onPress={() => void begin()} style={styles.flex} />
       </View>
     ) : (
