@@ -19,7 +19,7 @@ program:
 4. **Wallet** — ALLI / USDT / BNB balances, send and receive, and a Visa card pairing flow.
 
 Plus **Invite & earn**: one referral link and team per feature
-([`docs/referral-programs.md`](docs/referral-programs.md)). ALLI RUN pays exactly as the live ALLI Run
+([`docs/referral-programs.md`](docs/referral-programs.md)). ALLI RUN pays exactly as the live ALLI APP
 back end does: commission on every membership and on extra runs, per generation, credited to the
 sponsor's USDT balance at once, nothing for a sponsor whose membership has lapsed (§2a there). Garden
 and Market pay with roll-up.
@@ -217,14 +217,14 @@ binary and is public** — no secrets, ever.
 | `EXPO_PUBLIC_CHAIN` | `mainnet` (chain 56) or `testnet` (chain 97) |
 | `EXPO_PUBLIC_BSC_RPC_URL` | Override the default RPC — use a dedicated node in production |
 | `EXPO_PUBLIC_ALLI_ADDRESS` | ALLI BEP-20 address, blank until deployed |
-| `EXPO_PUBLIC_DATA_SOURCE` | `mock` (default), `live` (this repo's server) or `allirun` (the live ALLI Run site: its web build, or the phone app talking to it; see below) |
+| `EXPO_PUBLIC_DATA_SOURCE` | `mock` (default), `live` (this repo's server) or `allirun` (the live ALLI APP site: its web build, or the phone app talking to it; see below) |
 | `EXPO_PUBLIC_MOCK_SENSORS` | `on` (default under `mock`) or `off` — synthesised GPS and steps |
 | `EXPO_PUBLIC_DEMO` | `on` puts a "DEMO · sample data" tag on every screen and keeps the demo's browser storage apart |
 | `EXPO_BASE_URL` | Path a web build is served under (`/demo` for the demo). Read by `app.config.js` |
 
 ## The web app on allirun.allicoin.io
 
-Until the store releases, the live ALLI Run site serves this app to members in the browser. The
+Until the store releases, the live ALLI APP site serves this app to members in the browser. The
 same code builds for the web, so a screen added here appears on the site too.
 [NekoBite/ALLIAPP-Current](https://github.com/NekoBite/ALLIAPP-Current) builds two web versions
 with its `scripts/build-web.sh`, commits them, and serves them:
@@ -252,14 +252,14 @@ What the `allirun` source does (`src/services/api/allirun.ts`):
 - **Old AURA RUN accounts:** the last onboarding step, shown once (also to members already signed in), asks "Were
   you an AURA RUN member?" (`app/onboarding/legacy.tsx`). What moves is the member's **team** (sponsor and downline)
   and **progress** (ALLI and USDT balances, shoe); the **AURA RUN wallet does not move** (its vendor held the keys), so
-  the member uses their ALLI Run wallet (`src/features/legacy/WhatMoves.tsx` says so on every screen). An old account
+  the member uses their ALLI APP wallet (`src/features/legacy/WhatMoves.tsx` says so on every screen). An old account
   with the member's own email moves over at a tap; otherwise the member tells the ALLI team what they remember (old email, often made up, old wallet, sponsor,
   phone or LINE) and staff move it after checking. Account → Old AURA RUN account (`app/account/legacy.tsx`) has the
   request and its conversation with staff. API in `src/services/api/legacy.ts`; the server side, the back office and
   the browser-console script that reads the old admin panel (`tools/aura-migration/console-archive.js`) are
   described in ALLIAPP-Current's README, "Old AURA RUN accounts".
 - **Run cycle history** (`app/run/cycles.tsx`, from the Run tab's Run balance card): free cycles, runs
-  started, and cycles the ALLI Run team added or removed in the back office, with the note they wrote
+  started, and cycles the ALLI APP team added or removed in the back office, with the note they wrote
   for the member (`GET /api/me/run-cycles`; labels in `src/features/run/cycleHistory.ts`, tested).
 - **Team tree:** the Downline screen opens on a genealogy chart (`src/features/referrals/ui/GenealogyTree.tsx`,
   layout in `genealogy.ts`, tested): you on top, each member under the one they joined under, by
@@ -320,7 +320,7 @@ and picking wrong costs more than the code saved.
 
 ### 1. Key custody — the biggest one
 
-**Decided for USDT (November 2026): custodial, as the live ALLI Run back end runs it.** Members hold a
+**Decided for USDT (November 2026): custodial, as the live ALLI APP back end runs it.** Members hold a
 USDT balance on the server; deposits arrive at per-member addresses derived from an xpub (the seed stays
 offline), and withdrawals go out from a payout hot wallet with a small float. The server never holds the
 deposit keys. ALLI and the on-device wallet below are still undecided.

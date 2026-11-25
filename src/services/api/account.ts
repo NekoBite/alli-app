@@ -2,6 +2,17 @@ import { isAllirun, isMock } from '@/config/env';
 import type { StandInStatus } from '@/features/referrals/types';
 import { allirunAccount } from './allirun';
 import { delay, request } from './client';
+import {
+  transferAmountError,
+  transferNoteError,
+  transferRecipient,
+  transferRecipientError,
+  type MemberTransfer,
+  type SentTransfer,
+  type TransferCurrency,
+  type TransferInput,
+  type TransferSettings,
+} from './transfers';
 
 /**
  * The member's own account on the server: profile, the custodial USDT balance, buying membership and
@@ -30,6 +41,11 @@ export type Account = {
   runCyclesPerMembership: number;
   extraRuns: { price: string; onSale: boolean; maxPerMonth: number; boughtThisMonth: number };
   withdrawals: { enabled: boolean; min: string; fee: string; dailyLimit: string };
+  /**
+   * Member-to-member transfers: the switch and per-currency limits. Absent on a back end from before
+   * them, and then the transfer screen says they are not open.
+   */
+  transfers?: TransferSettings;
 };
 
 export type PaidCommission = { generation: number; username: string | null; amount: string };
@@ -62,11 +78,11 @@ export type Withdrawal = {
 };
 
 /**
- * ALLI held in ALLI Run (swapped from stars, or deposited as the ALLI token), and the rules for sending it to the
+ * ALLI held in the ALLI APP balance (swapped from stars, or deposited as the ALLI token), and the rules for sending it to the
  * member's own wallet.
  */
 export type AlliWithdrawalInfo = {
-  /** ALLI held in ALLI Run, a decimal string: from stars plus deposits, less withdrawals. */
+  /** ALLI held in the ALLI APP balance, a decimal string: from stars plus deposits, less withdrawals. */
   balance: string;
   /** All-time ALLI swapped from stars (and old AURA RUN credit), a decimal string. */
   fromStars: string;
@@ -81,7 +97,7 @@ export type AlliWithdrawalInfo = {
   fee: string;
   /** Per 24 h; '0' = no limit. */
   dailyLimit: string;
-  /** False while all the member's ALLI stays in ALLI Run (free tier: never bought a membership, deposited no ALLI). */
+  /** False while all the member's ALLI stays in the ALLI APP balance (free tier: never bought a membership, deposited no ALLI). */
   allowed: boolean;
   /** Free tier: the most they may withdraw now (ALLI they deposited, less what they withdrew); null when no limit. */
   ownLimit: string | null;
@@ -89,7 +105,7 @@ export type AlliWithdrawalInfo = {
   walletAddress: string | null;
 };
 
-/** One change to the ALLI held in ALLI Run. Amounts are unsigned decimal strings; the kind gives the direction. */
+/** One change to the ALLI held in the ALLI APP balance. Amounts are unsigned decimal strings; the kind gives the direction. */
 export type AlliEntry = {
   id: string;
   kind: 'swap' | 'legacy_import' | 'deposit' | 'withdrawal' | 'withdrawal_reversal';
@@ -129,13 +145,13 @@ export type RunDownline = {
     active: boolean;
   }[];
   /**
-   * The member's old AURA RUN team that is not in their ALLI Run team yet (after their old account was moved).
+   * The member's old AURA RUN team that is not in their ALLI APP team yet (after their old account was moved).
    * `parent` is a key from `members`, another stand-in's key, or null (under you). Older servers do not send it.
    */
   oldTeam?: {
     key: string;
     parent: string | null;
-    /** Their ALLI Run username, or the old email masked. */
+    /** Their ALLI APP username, or the old email masked. */
     label: string;
     generation: number;
     status: StandInStatus;
@@ -151,12 +167,20 @@ export interface AccountApi {
   buyExtraRuns(quantity: number, idempotencyKey: string): Promise<PurchaseResult>;
   withdrawals(): Promise<Withdrawal[]>;
   requestWithdrawal(toAddress: string, amount: string, idempotencyKey: string): Promise<Withdrawal>;
+  /**
+   * Sends USDT from the balance, or ALLI held in the app, to another member by @username or deposit
+   * address. Instant and final: no fee, no review, and no way back. One idempotency key per attempt,
+   * reused only to retry that same attempt.
+   */
+  sendTransfer(input: TransferInput, idempotencyKey: string): Promise<SentTransfer>;
+  /** The member's transfers in one currency, newest first (`GET /api/me/transfers`). */
+  transfers(currency?: TransferCurrency): Promise<MemberTransfer[]>;
   /** Cancels a USDT or ALLI withdrawal still waiting for review. */
   cancelWithdrawal(id: string): Promise<void>;
   alliWithdrawalInfo(): Promise<AlliWithdrawalInfo>;
   alliWithdrawals(): Promise<Withdrawal[]>;
   requestAlliWithdrawal(toAddress: string, amount: string, idempotencyKey: string): Promise<Withdrawal>;
-  /** Every change to the ALLI held in ALLI Run: swaps, deposits, withdrawals. Absent where the back end has none. */
+  /** Every change to the ALLI held in the ALLI APP balance: swaps, deposits, withdrawals. Absent where the back end has none. */
   alliHistory?(): Promise<AlliEntry[]>;
   /** The ALLI in the member's own wallet on chain. Absent where the back end cannot read the chain. */
   alliOwnWallet?(): Promise<AlliOwnWallet>;
@@ -174,6 +198,11 @@ const live: AccountApi = {
   withdrawals: () => request('/v1/account/withdrawals'),
   requestWithdrawal: (toAddress, amount, idempotencyKey) =>
     request('/v1/account/withdrawals', { method: 'POST', body: { toAddress, amount }, idempotencyKey }),
+  // The reference back end has no member-to-member transfers: refuse honestly instead of moving money it cannot move.
+  async sendTransfer() {
+    throw new Error('Member transfers are not available on this back end.');
+  },
+  transfers: async () => [],
   cancelWithdrawal: (id) => request(`/v1/account/withdrawals/${id}/cancel`, { method: 'POST' }),
   alliWithdrawalInfo: () => request('/v1/account/alli-withdrawals/info'),
   alliWithdrawals: () => request('/v1/account/withdrawals?currency=ALLI'),
@@ -185,7 +214,7 @@ const live: AccountApi = {
 
 // ---- Mock: an in-memory account, so every screen works with no backend. Amounts kept in micro-USDT. ----
 
-/** The demo's ALLI held in ALLI Run (10,000 from stars, 2,500 deposited), and its ALLI withdrawals. */
+/** The demo's ALLI held in the ALLI APP balance (10,000 from stars, 2,500 deposited), and its ALLI withdrawals. */
 const alliState: { balance: number; fromStars: number; deposited: number; withdrawals: Withdrawal[] } = {
   balance: 12_500,
   fromStars: 10_000,
@@ -215,6 +244,7 @@ const state: { account: Account; withdrawals: Withdrawal[]; transactions: UsdtTr
     runCyclesPerMembership: 30,
     extraRuns: { price: '0.8333333', onSale: true, maxPerMonth: 300, boughtThisMonth: 0 },
     withdrawals: { enabled: true, min: '10', fee: '1', dailyLimit: '1000' },
+    transfers: { enabled: true, usdt: { min: '1', dailyLimit: '500' }, alli: { min: '1000', dailyLimit: '0' } },
   },
   withdrawals: [],
   transactions: [
@@ -225,6 +255,14 @@ const state: { account: Account; withdrawals: Withdrawal[]; transactions: UsdtTr
 };
 
 let nextId = 3;
+/** The demo's member transfers: two that came in (so the screen shows both directions), and what it sends. */
+const transferState: { history: MemberTransfer[]; seen: Map<string, SentTransfer> } = {
+  history: [
+    { id: 't-in-usdt', currency: 'USDT', amount: '10', note: null, direction: 'in', counterpart: '@somchai', createdAt: new Date(Date.now() - 86_400_000).toISOString() },
+    { id: 't-in-alli', currency: 'ALLI', amount: '2500', note: 'Welcome!', direction: 'in', counterpart: '@mali_runs', createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString() },
+  ],
+  seen: new Map(),
+};
 function book(amountMicro: number, kind: UsdtTransaction['kind']): void {
   state.account.balance = fromMicro(toMicro(state.account.balance) + amountMicro);
   state.transactions.unshift({
@@ -310,6 +348,60 @@ const mock: AccountApi = {
     return delay(row, 600);
   },
 
+  async sendTransfer(input, key) {
+    const seen = transferState.seen.get(key);
+    if (seen) return delay({ ...seen, duplicate: true });
+    const settings = state.account.transfers;
+    if (!settings?.enabled) throw new Error('Transfers are not open yet.');
+    const recipient = transferRecipient(input.to);
+    if (!recipient) throw new Error(transferRecipientError(input.to) ?? 'Enter a @username or a 0x… deposit address.');
+    const note = input.note?.trim() ?? '';
+    const noteError = transferNoteError(note);
+    if (noteError) throw new Error(noteError);
+    const usdt = input.currency === 'USDT';
+    const limits = usdt ? settings.usdt : settings.alli;
+    const balance = usdt ? Number(state.account.balance) : alliState.balance;
+    const amountError = transferAmountError(input.amount, { currency: input.currency, min: limits.min, balance });
+    if (amountError) throw new Error(amountError);
+    const counterpart = recipient.kind === 'username' ? `@${recipient.username}` : recipient.address;
+    // The demo moves its own fixture balance, so a refused transfer is refused for the same reasons as live.
+    let amount: string;
+    if (usdt) {
+      const micro = Math.min(toMicro(input.amount), toMicro(state.account.balance));
+      state.account.balance = fromMicro(toMicro(state.account.balance) - micro);
+      amount = fromMicro(micro);
+    } else {
+      alliState.balance -= Number(input.amount);
+      amount = String(Number(input.amount));
+    }
+    const row: SentTransfer = {
+      id: `mock-transfer-${nextId++}`,
+      currency: input.currency,
+      amount,
+      note: note || null,
+      direction: 'out',
+      counterpart,
+      // The demo has no member directory to resolve a deposit address against.
+      toUsername: recipient.kind === 'username' ? recipient.username : '',
+      createdAt: new Date().toISOString(),
+      duplicate: false,
+    };
+    transferState.history.unshift({
+      id: row.id, currency: row.currency, amount: row.amount, note: row.note, direction: 'out', counterpart, createdAt: row.createdAt,
+    });
+    transferState.seen.set(key, row);
+    return delay(row, 600);
+  },
+
+  transfers: (currency) =>
+    delay(
+      structuredClone(
+        (currency ? transferState.history.filter((t) => t.currency === currency) : transferState.history)
+          .slice()
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+      ),
+    ),
+
   async cancelWithdrawal(id) {
     const alli = alliState.withdrawals.find((w) => w.id === id);
     if (alli) {
@@ -361,7 +453,7 @@ const mock: AccountApi = {
     const amt = Number(amount);
     if (!(amt > 0)) throw new Error('Enter a valid amount');
     if (amt < 1000) throw new Error('The minimum withdrawal is 1000 ALLI');
-    if (amt > alliState.balance) throw new Error('Not enough ALLI in your ALLI Run balance');
+    if (amt > alliState.balance) throw new Error('Not enough ALLI in your ALLI APP balance');
     alliState.balance -= amt;
     const row: Withdrawal = {
       id: String(nextId++), currency: 'ALLI', toAddress, amount: String(amt), fee: '0', netAmount: String(amt),

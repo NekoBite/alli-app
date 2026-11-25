@@ -1,5 +1,5 @@
 /**
- * Step rewards on the live ALLI Run back end: every `stepsPerReward` steps (200 at launch) is one reward,
+ * Step rewards on the live ALLI APP back end: every `stepsPerReward` steps (200 at launch) is one reward,
  * which uses one run cycle and pays the shoe tier's stars. Steps short of a whole reward are saved for the
  * next run. A run can pay at most as many rewards as the member has run cycles, and at most what the tier's
  * daily star limit leaves; once it cannot pay more, the app stops it.

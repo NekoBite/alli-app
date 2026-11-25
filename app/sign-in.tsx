@@ -204,7 +204,7 @@ function EnterEmail({ mode }: { mode: AuthMode }) {
 }
 
 /**
- * The live ALLI Run site: Google only, through that server, which holds the client secret. On the
+ * The live ALLI APP site: Google only, through that server, which holds the client secret. On the
  * web it is a full-page redirect and the session cookie is set on the way back; in the phone app it
  * opens the phone's browser and comes back to alli://auth (`features/auth/liveGoogle.ts`).
  */

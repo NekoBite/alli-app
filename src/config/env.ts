@@ -16,12 +16,12 @@ const network = str(process.env.EXPO_PUBLIC_CHAIN, 'testnet') as Network;
 const dataSource = str(process.env.EXPO_PUBLIC_DATA_SOURCE, 'mock') as DataSource;
 const mockSensors = str(process.env.EXPO_PUBLIC_MOCK_SENSORS, dataSource === 'mock' ? 'on' : 'off');
 const onWeb = Platform.OS === 'web';
-/** The live ALLI Run site. The phone app (Android, iPhone) calls it there; the web build is served by it. */
+/** The live ALLI APP site. The phone app (Android, iPhone) calls it there; the web build is served by it. */
 const ALLIRUN_URL = 'https://alliapp.io';
 
 export const env = {
   /**
-   * `allirun` talks to the live ALLI Run back end (NekoBite/ALLIAPP-Current).
+   * `allirun` talks to the live ALLI APP back end (NekoBite/ALLIAPP-Current).
    * - Web: served by that server, so the base URL is empty (same origin) and the session is its
    *   httpOnly cookie. Never point the web build elsewhere: the cookie would not travel.
    * - Phone: https://alliapp.io (EXPO_PUBLIC_API_URL overrides it, e.g. a staging server), and the
@@ -71,19 +71,19 @@ export const env = {
 
 export const isMock = env.dataSource === 'mock';
 /**
- * The web build served by the live ALLI Run site. Features that back end does not have yet keep
+ * The web build served by the live ALLI APP site. Features that back end does not have yet keep
  * their designed screens behind a "Coming soon" cover (see `src/components/ComingSoon.tsx`).
  */
 export const isAllirun = env.dataSource === 'allirun';
 /**
- * The live ALLI Run back end from the installed phone app (not the web build). It signs in with a
+ * The live ALLI APP back end from the installed phone app (not the web build). It signs in with a
  * bearer token instead of the cookie, and Google goes through the phone's browser and back to
  * alli://auth. Grep for this before assuming a live-site path that touches `location` works here.
  */
 export const isAllirunApp = isAllirun && !onWeb;
 /**
  * Sample data for the features a back end does not serve yet. In mock mode that is every feature; on
- * the live ALLI Run site it is the ones shown behind the "Coming soon" cover, so their designed
+ * the live ALLI APP site it is the ones shown behind the "Coming soon" cover, so their designed
  * screens still draw, blurred, with nothing in them readable or tappable.
  */
 export const usePreviewData = isMock || isAllirun;

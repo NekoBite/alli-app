@@ -3,7 +3,7 @@ import type { ShoeTierRewards, TierProgress } from '@/services/api';
 import type { ShoeTier } from './shoes';
 
 /**
- * Moving up a shoe tier on the live site (the ALLI Run back end decides; this only explains it):
+ * Moving up a shoe tier on the live site (the ALLI APP back end decides; this only explains it):
  *
  *   Leather  everyone, from sign-up.
  *   Silver   an active membership.

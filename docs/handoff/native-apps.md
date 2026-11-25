@@ -24,7 +24,7 @@ a phone. **The phone app is the same code as the web build**, so it already has 
 - This repo is the app: Expo 57, React Native 0.86, expo-router.
 - The live back end is NekoBite/ALLIAPP-Current (Fastify + MariaDB) at **https://alliapp.io**. The back office is
   at admin.allicoin.io.
-- This repo's `server/` is a different back end (the `/v1` API). ALLI Run does not use it.
+- This repo's `server/` is a different back end (the `/v1` API). ALLI APP does not use it.
 
 **See the app in this sandbox (web only):**
 ```bash
@@ -50,7 +50,7 @@ The sandbox has no Android SDK and no Xcode, so native builds cannot run here. S
 - **`app/sign-in.tsx`, `LiveProviders`:** the Google button calls `globalThis.location.assign(...)`. This is web
   only, so on a phone it does nothing.
 - **`src/features/auth/oauth.ts`:** native PKCE sign-in, written for the `/v1` back end (`POST /v1/auth/oauth`).
-  It is **not** wired to ALLI Run.
+  It is **not** wired to ALLI APP.
 - **`app/onboarding/wallet.tsx`**
   - The sign-up wallet is created in the app with `Wallet.createRandom()` (line ~118) and shown once for backup.
   - Only the address goes to the server; the key is dropped.
@@ -77,7 +77,7 @@ The sandbox has no Android SDK and no Xcode, so native builds cannot run here. S
 - **Steps are paid from raw samples, recomputed on the server** (`creditStepSamples`, same function both sides).
   The native app must send the samples, not a total. If it sent a total, a modified app could mint stars.
 - **The wallet's private key never leaves the phone.** The server stores the address only. Sending the key or
-  phrase would make ALLI Run custodian of keys it promised members it does not hold.
+  phrase would make ALLI APP custodian of keys it promised members it does not hold.
 - **The web session must stay an httpOnly cookie.** If you add a bearer token for native, accept it *in addition
   to* the cookie, and never return it to the web build. A token in web JS can be stolen by any XSS.
 - **Pick the Android signing key once and keep it forever.** Android only installs an update signed with the same

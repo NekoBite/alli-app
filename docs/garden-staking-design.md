@@ -18,7 +18,7 @@ price staff set:
 - A **Mango** costs **100 USDT worth of ALLI** and holds that ALLI. Staff plant it for OTC investors.
 - A **Cherry** costs **100 USDT**. Members plant it themselves from their USDT balance.
 
-Both trees pay in **USDT**. Every time someone buys something in ALLI Run, part of the profit, after
+Both trees pay in **USDT**. Every time someone buys something in ALLI APP, part of the profit, after
 referral commission, goes to the tree owners **at that moment**. That share is set by staff and can be
 changed at any time. On each tree it hangs as **fruit whose amount is hidden**. The member **picks** a
 fruit to reveal the amount, and it is added to their USDT balance.
@@ -36,7 +36,7 @@ a stake or a reward.
 Plantings pay **Garden referral commission**: a program of its own, with generations and rates that
 staff set freely.
 
-> Every run in ALLI Run brings rain to the Garden. The rain becomes fruit, and the fruit is yours to pick.
+> Every run in ALLI APP brings rain to the Garden. The rain becomes fruit, and the fruit is yours to pick.
 
 ## 2. What changes from the current Garden design
 
@@ -178,7 +178,7 @@ staff set freely.
 
 ## 6a. Garden referral commission
 
-- **A program of its own**, separate from ALLI Run's and the Card's (owner's decision).
+- **A program of its own**, separate from the ALLI RUN and Card programs (owner's decision).
 - **Every planting pays it:** a member's Cherry purchase, and staff-planted Mangos (_to confirm:_ section
   15).
 - **Generations and rates are set freely by staff**, in the same shape as Run's `commissionLevels`:
@@ -199,7 +199,7 @@ staff set freely.
 ## 6. Where the fruit comes from: rain at every Run sale
 
 ```
-A member buys a membership or extra runs in ALLI Run
+A member buys a membership or extra runs in ALLI APP
         │  price − referral commission paid on that sale  =  Run profit on the sale
         │  × garden share  (staff setting, freely adjustable 0–100%)
         ▼
@@ -599,7 +599,7 @@ consistency across the tree states and animations and the uncertain ownership of
    - Do staff-planted (OTC) Mangos pay it?
    - Is a Mango's commission paid in ALLI?
    - Who qualifies to earn it?
-   - Does the Garden get its own invite links and team tree, or use the existing ALLI Run sponsor?
+   - Does the Garden get its own invite links and team tree, or use the existing ALLI RUN sponsor?
 2. **A cap or reservoir on yield:** the owner is undecided. The plan is to launch without one.
 3. **Any maximum number of trees per member.**
 4. **OTC custody:** where the staked ALLI is held, and who reconciles it.

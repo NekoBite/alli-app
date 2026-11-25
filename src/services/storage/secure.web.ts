@@ -1,6 +1,6 @@
 /**
  * Web has no keychain. The session lives in sessionStorage: gone when the tab closes, never shared
- * with another tab. The live ALLI Run site does not use it at all (its session is an httpOnly cookie
+ * with another tab. The live ALLI APP site does not use it at all (its session is an httpOnly cookie
  * the page cannot read); mock mode and the demo do. Do not hold a wallet key here:
  * `SECURE_KEYS.wallet` must stay native-only.
  */

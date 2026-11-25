@@ -30,7 +30,7 @@ export function cycleEntryTitle(e: Pick<RunCycleEntry, 'kind' | 'amount' | 'test
     case 'reward':
       return `Stars from a run (${Math.abs(e.amount)} star${Math.abs(e.amount) === 1 ? '' : 's'} earned)`;
     case 'admin_adjustment':
-      return e.amount >= 0 ? 'Added by the ALLI Run team' : 'Removed by the ALLI Run team';
+      return e.amount >= 0 ? 'Added by the ALLI APP team' : 'Removed by the ALLI APP team';
     default:
       return e.amount >= 0 ? 'Run cycles added' : 'Run cycles removed';
   }

@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { Button, Card, EmptyState, Field, KeyValueCard, ListRow, Screen, ScreenHeader, SectionHeader, Segmented, Text, toast } from '@/components';
-import { accountApi, type AlliEntry, type AlliWithdrawalInfo, type Withdrawal } from '@/services/api';
+import { accountApi, transferCounterpart, type AlliEntry, type AlliWithdrawalInfo, type MemberTransfer, type Withdrawal } from '@/services/api';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatToken, shortAddress } from '@/utils/format';
 
@@ -33,9 +33,9 @@ const ENTRY_LABEL: Record<AlliEntry['kind'], string> = {
 const newKey = () => `alli-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /**
- * Wallet › ALLI: the ALLI held in ALLI Run, one balance from two sources — swapped from stars, and deposited as the
+ * Wallet › ALLI: the ALLI held in the ALLI APP balance, one balance from two sources — swapped from stars, and deposited as the
  * ALLI token to the member's deposit address (the same one as USDT) — and sending it to the member's own wallet on BNB
- * Smart Chain. Every ALLI withdrawal is reviewed by the ALLI Run team, then the hot wallet pays it.
+ * Smart Chain. Every ALLI withdrawal is reviewed by the ALLI APP team, then the hot wallet pays it.
  */
 export default function AlliScreen() {
   useTheme();
@@ -45,6 +45,7 @@ export default function AlliScreen() {
   const [info, setInfo] = useState<AlliWithdrawalInfo | null>(null);
   const [list, setList] = useState<Withdrawal[]>([]);
   const [history, setHistory] = useState<AlliEntry[]>([]);
+  const [transfers, setTransfers] = useState<MemberTransfer[]>([]);
   const [failed, setFailed] = useState<string>();
   const [address, setAddress] = useState('');
   const [amount, setAmount] = useState('');
@@ -62,6 +63,11 @@ export default function AlliScreen() {
       accountApi
         .alliHistory?.()
         .then(setHistory)
+        .catch(() => undefined);
+      // Member-to-member ALLI transfers are their own ledger, shown beside it.
+      accountApi
+        .transfers('ALLI')
+        .then(setTransfers)
         .catch(() => undefined);
     } catch (e) {
       setFailed((e as Error).message);
@@ -110,7 +116,7 @@ export default function AlliScreen() {
   if (!info) {
     return (
       <Screen>
-        <ScreenHeader eyebrow="Held in ALLI Run" title="ALLI" back />
+        <ScreenHeader eyebrow="Your ALLI APP balance" title="ALLI" back />
         <EmptyState
           title={failed ? 'Could not load your ALLI' : 'Loading'}
           body={failed ?? 'Your ALLI balance and withdrawals.'}
@@ -123,7 +129,7 @@ export default function AlliScreen() {
 
   return (
     <Screen onRefresh={() => void load()}>
-      <ScreenHeader eyebrow="Held in ALLI Run" title="ALLI" back />
+      <ScreenHeader eyebrow="Your ALLI APP balance" title="ALLI" back />
       <View style={styles.stack}>
         <Card tone="hero" style={styles.hero}>
           <Text variant="label" color={colors.textFaint}>
@@ -165,11 +171,11 @@ export default function AlliScreen() {
             <SectionHeader title="Withdraw to your wallet" />
             {!info.enabled ? (
               <Text variant="body" color={colors.warn}>
-                ALLI withdrawals are not open at the moment. Your ALLI stays safe in your ALLI Run balance.
+                ALLI withdrawals are not open at the moment. Your ALLI stays safe in your ALLI APP balance.
               </Text>
             ) : !info.allowed ? (
               <Text variant="body" color={colors.warn}>
-                Buy a membership to withdraw ALLI. Until then, ALLI from stars stays in your ALLI Run balance.
+                Buy a membership to withdraw ALLI. Until then, ALLI from stars stays in your ALLI APP balance.
               </Text>
             ) : info.ownLimit != null ? (
               <Text variant="body" color={colors.warn}>
@@ -207,7 +213,7 @@ export default function AlliScreen() {
             />
             <Button label="Request ALLI withdrawal" loading={busy} disabled={!canWithdraw || !valid || busy} onPress={() => void submit()} />
             <Text variant="caption" color={colors.textDim}>
-              The ALLI leaves your balance when you ask. The ALLI Run team reviews each request, then it is sent to your address
+              The ALLI leaves your balance when you ask. The ALLI APP team reviews each request, then it is sent to your address
               as the ALLI token. You can cancel while it waits for review; a rejected or failed withdrawal is refunded in full.
             </Text>
 
@@ -252,6 +258,27 @@ export default function AlliScreen() {
                     value={`${out ? '−' : '+'}${alli(e.amount)}`}
                     valueColor={out ? colors.text : colors.ok}
                     valueSub={`${alli(e.balanceAfter)} after`}
+                  />
+                );
+              })}
+            </Card>
+          </>
+        ) : null}
+        {transfers.length ? (
+          <>
+            <SectionHeader title="Member transfers" />
+            <Card style={styles.list}>
+              {transfers.map((t) => {
+                const inbound = t.direction === 'in';
+                return (
+                  <ListRow
+                    key={t.id}
+                    icon={inbound ? 'arrowDownLeft' : 'arrowUpRight'}
+                    title={`${inbound ? 'Received from' : 'Sent to'} ${transferCounterpart(t.counterpart)}`}
+                    subtitle={`${t.note ? `${t.note} · ` : ''}${new Date(t.createdAt).toLocaleDateString()}`}
+                    value={`${inbound ? '+' : '−'}${alli(t.amount)}`}
+                    valueColor={inbound ? colors.ok : colors.text}
+                    chevron={false}
                   />
                 );
               })}

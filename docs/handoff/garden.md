@@ -20,7 +20,7 @@ phone.**
 **The feature:** the Garden is ALLI's staking product, drawn as an orchard.
 - A **Mango** costs 100 USDT worth of ALLI. Staff plant it for OTC investors.
 - A **Cherry** costs 100 USDT. Members plant it themselves.
-- Each ALLI Run sale sends a staff-set share of its profit (after referral commission) to tree owners
+- Each ALLI APP sale sends a staff-set share of its profit (after referral commission) to tree owners
   **at that moment**.
 - It shows as **fruit with a hidden amount**. Picking a fruit reveals the amount and credits it in USDT.
 - **After a 6-month lock**, a tree is sold back for the ALLI fixed on its planting day.
@@ -156,7 +156,7 @@ The owner decided these on 19–20 Nov. Details are in the design's section 15.
 
 1. **Client:** the starting payout ratio (garden share, and the Mango/Cherry split), or one shared pool?
 2. **Commission:** do OTC Mangos pay it, and is a Mango's commission paid in ALLI? Who qualifies? Does the
-   Garden get its own invite links and team tree, or use the ALLI Run sponsor?
+   Garden get its own invite links and team tree, or use the ALLI RUN sponsor?
 3. **Limits and custody:** a maximum number of trees per member, and where the OTC ALLI is held (who
    reconciles it).
 4. **Legal and art:** the legal review (an investment-like product with multi-level commission), and the

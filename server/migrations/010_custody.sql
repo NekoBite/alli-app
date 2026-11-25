@@ -1,4 +1,4 @@
--- Ported from the live ALLI Run back end (NekoBite/ALLIAPP-Current): custodial USDT balances, buying
+-- Ported from the live ALLI APP back end (NekoBite/ALLIAPP-Current): custodial USDT balances, buying
 -- membership and extra runs from that balance, the ALLI RUN commission model it pays, deposits,
 -- withdrawals with admin review and a payout worker, a protected treasury, usernames, member passwords,
 -- versioned settings, maintenance mode and invite-only sign-up.
@@ -45,7 +45,7 @@ INSERT INTO settings_versions (config, note) VALUES (
     'extraRunMaxPerMonth', 300,
     'extraRunCommission', true
   ),
-  'Initial settings, matching the live ALLI Run back office'
+  'Initial settings, matching the live ALLI APP back office'
 );
 
 -- ---------------------------------------------------------------------------------------------------

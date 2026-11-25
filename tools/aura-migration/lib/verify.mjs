@@ -55,7 +55,7 @@ export const CANDIDATES = [
   {
     name: 'skip',
     description:
-      "ALLI RUN's rule, as the live ALLI Run back end pays it (server/src/custody/purchases.ts): no roll-up and no compression, an unqualified ancestor's share is simply not paid.",
+      "ALLI RUN's rule, as the live ALLI APP back end pays it (server/src/custody/purchases.ts): no roll-up and no compression, an unqualified ancestor's share is simply not paid.",
     run: ({ base, ratesBps, chain, q }) => {
       const out = [];
       ratesBps.forEach((bps, g) => {

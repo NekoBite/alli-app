@@ -101,7 +101,7 @@ An ancestor only receives their generation's cut if **both** hold:
 Open question for our build (not resolvable from screenshots): when an ancestor
 is skipped, does their share **roll up** to the next eligible ancestor, or is it
 simply **not paid** (compression vs. no-compression)? Needs a product decision —
-see "Decisions to confirm" below. *Decided (Nov 2026):* ALLI RUN follows the live ALLI Run back end:
+see "Decisions to confirm" below. *Decided (Nov 2026):* ALLI RUN follows the live ALLI APP back end:
 a lapsed sponsor is skipped and their share is not paid (no roll-up, no compression), and commission is
 paid on memberships and extra runs. See `docs/referral-programs.md` §2a.
 
@@ -149,7 +149,7 @@ Cross-checks against ALLI's existing README economics — most already match:
 ## Decisions to confirm before implementing
 
 1. **Compression** — *decided for ALLI RUN (Nov 2026):* no roll-up; a skipped ancestor's share is not
-   paid, as the live ALLI Run back end does (`docs/referral-programs.md` §2a). Garden and Marketplace
+   paid, as the live ALLI APP back end does (`docs/referral-programs.md` §2a). Garden and Marketplace
    keep the roll-up rule in §3.
 2. **Upgrade price** — the exact Silver upgrade amount that forms the
    commissionable base (screenshot per-upgrade figures don't resolve to one clean

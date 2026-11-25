@@ -11,7 +11,7 @@ export const MOVES = ['Your team: your sponsor and your team members', 'Your sho
 /** The migration offer: free membership for an old Silver or Gold account, from the moment it is moved. */
 export const freeMembershipLine = (days: number) => `${days} days of free membership, from the moment it is moved (Silver and Gold)`;
 
-export const STAYS = 'Your AURA RUN balances (ALLI and USDT) and your AURA RUN wallet do not move. Use your ALLI Run wallet from now on.';
+export const STAYS = 'Your AURA RUN balances (ALLI and USDT) and your AURA RUN wallet do not move. Use your ALLI APP wallet from now on.';
 
 export function WhatMoves({ freeMembershipDays = 0 }: { freeMembershipDays?: number }) {
   useTheme();

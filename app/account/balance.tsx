@@ -20,7 +20,7 @@ import {
   toast,
 } from '@/components';
 import { BuyRunMembershipButton } from '@/features/account/BuyRunMembershipButton';
-import { accountApi, type Account, type UsdtTransaction, type Withdrawal } from '@/services/api';
+import { accountApi, transferCounterpart, type Account, type MemberTransfer, type UsdtTransaction, type Withdrawal } from '@/services/api';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
@@ -60,6 +60,7 @@ export default function BalanceScreen() {
   const [account, setAccount] = useState<Account | null>(null);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [txs, setTxs] = useState<UsdtTransaction[]>([]);
+  const [transfers, setTransfers] = useState<MemberTransfer[]>([]);
   // The wallet's buttons open this screen on the tab they name (`?tab=buy`).
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(
@@ -68,18 +69,24 @@ export default function BalanceScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Member-to-member transfers are their own ledger (`GET /api/me/transfers`): an extra, like the
+  // ALLI history on the ALLI screen, so the balance page works where the back end has none.
+  const loadTransfers = useCallback(() => accountApi.transfers('USDT').then(setTransfers, () => undefined), []);
+
   const load = useCallback(
     () =>
-      Promise.all([accountApi.get(), accountApi.withdrawals(), accountApi.transactions()]).then(
-        ([a, w, t]) => {
-          setAccount(a);
-          setWithdrawals(w);
-          setTxs(t);
-          setError(null);
-        },
-        (e: Error) => setError(e.message),
-      ),
-    [],
+      Promise.all([accountApi.get(), accountApi.withdrawals(), accountApi.transactions()])
+        .then(
+          ([a, w, t]) => {
+            setAccount(a);
+            setWithdrawals(w);
+            setTxs(t);
+            setError(null);
+          },
+          (e: Error) => setError(e.message),
+        )
+        .then(loadTransfers),
+    [loadTransfers],
   );
 
   useEffect(() => {
@@ -92,6 +99,10 @@ export default function BalanceScreen() {
         setTxs(t);
       },
       (e: Error) => live && setError(e.message),
+    );
+    accountApi.transfers('USDT').then(
+      (rows) => live && setTransfers(rows),
+      () => undefined,
     );
     return () => {
       live = false;
@@ -167,6 +178,28 @@ export default function BalanceScreen() {
             ))}
           </Card>
         )}
+
+        {transfers.length ? (
+          <>
+            <SectionHeader title="Member transfers" />
+            <Card style={styles.list}>
+              {transfers.map((t) => {
+                const inbound = t.direction === 'in';
+                return (
+                  <ListRow
+                    key={t.id}
+                    icon={inbound ? 'arrowDownLeft' : 'arrowUpRight'}
+                    title={`${inbound ? 'Received from' : 'Sent to'} ${transferCounterpart(t.counterpart)}`}
+                    subtitle={`${t.note ? `${t.note} · ` : ''}${new Date(t.createdAt).toLocaleString()}`}
+                    value={`${inbound ? '+' : '−'}${formatMoney(Number(t.amount))} USDT`}
+                    valueColor={inbound ? colors.ok : colors.text}
+                    chevron={false}
+                  />
+                );
+              })}
+            </Card>
+          </>
+        ) : null}
       </View>
     </Screen>
   );
@@ -201,7 +234,7 @@ function Deposit({ account }: { account: Account }) {
   );
 }
 
-/** The most extra run credits one purchase can be for (the ALLI Run back end's limit). */
+/** The most extra run credits one purchase can be for (the ALLI APP back end's limit). */
 const MAX_RUNS_PER_ORDER = 10000;
 
 function Buy({ account, onDone }: { account: Account; onDone: () => Promise<void> }) {

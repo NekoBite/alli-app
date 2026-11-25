@@ -11,7 +11,7 @@ import { Pill } from './Pill';
 import { Text } from './Text';
 
 /**
- * The live ALLI Run site serves the whole app, but its back end does not run every feature yet.
+ * The live ALLI APP site serves the whole app, but its back end does not run every feature yet.
  * Those features keep their designed screen, drawn from sample data, behind this cover: blurred so
  * no sample number can be read as the member's own, and untouchable so nothing can be bought or
  * changed. Outside the live site (the native app, the demo) the cover is not there at all.

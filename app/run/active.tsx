@@ -44,7 +44,7 @@ export default function ActiveRunScreen() {
     done.current = { steps, minutes };
   }, [preview.stepsToday, activeMinutes]);
 
-  // Stars per 200 steps, counted live where the back end pays them (the live ALLI Run site).
+  // Stars per 200 steps, counted live where the back end pays them (the live ALLI APP site).
   const stars = liveRun ? liveStepReward(liveRun, session.steps) : null;
   const finishing = useRef(false);
 

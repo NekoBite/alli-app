@@ -1,5 +1,5 @@
 /**
- * The live ALLI Run back end (NekoBite/ALLIAPP-Current, allirun.allicoin.io) behind the app's own
+ * The live ALLI APP back end (NekoBite/ALLIAPP-Current, allirun.allicoin.io) behind the app's own
  * API interfaces (`EXPO_PUBLIC_DATA_SOURCE=allirun`): the web build that site serves, and the phone app.
  *
  * The web build is same origin, so every call carries that site's httpOnly session cookie and there
@@ -7,7 +7,7 @@
  * as a bearer header (`client.ts`). Only what the live back end actually does is wired here: sign-in,
  * the account and its USDT balance, memberships and extra run cycles, withdrawals, runs that pay
  * stars per 200 steps (one run cycle per star reward, leftover steps saved for the next run), the
- * star → ALLI swap held in ALLI Run, and the ALLI RUN team. Everything it does not do yet (the
+ * star → ALLI swap held in the ALLI APP balance, and the ALLI RUN team. Everything it does not do yet (the
  * Garden, the Market, the on-chain ALLI wallet, buying NFT shoes, the card) stays behind a
  * "Coming soon" cover in the screens and is refused here rather than faked.
  */
@@ -27,6 +27,7 @@ import type { AuthApi, AuthSession, AuthUser } from './auth';
 import { ApiError, request } from './client';
 import type { ReferralApi } from './referrals';
 import type { RunApi, RunProfile } from './run';
+import type { MemberTransfer, SentTransfer, TransferCurrency } from './transfers';
 import type { WalletApi } from './wallet';
 
 /** What the live site says it cannot do yet. One sentence, used everywhere it is refused. */
@@ -59,9 +60,14 @@ type LiveMe = {
   membershipDays: number;
   extraRuns: { price: string; onSale: boolean; maxPerMonth: number; boughtThisMonth: number };
   withdrawals: { enabled: boolean; min: string; fee: string; dailyLimit: string };
+  /**
+   * Member-to-member transfers: the switch the back office sets (off by default), and per-currency
+   * limits. Absent on a back end from before them.
+   */
+  transfers?: { enabled: boolean; usdt: { min: string; dailyLimit: string }; alli: { min: string; dailyLimit: string } };
   /** ALLI withdrawals (absent on a back end from before them). */
   alliWithdrawals?: { enabled: boolean; min: string; fee: string; dailyLimit: string; allowed: boolean; ownLimit?: string | null };
-  /** ALLI held in ALLI Run: from swapping stars, and ALLI deposited to the deposit address. */
+  /** ALLI held in the ALLI APP balance: from swapping stars, and ALLI deposited to the deposit address. */
   alliBalance?: string;
   /** All-time totals of where that ALLI came from (absent on a back end from before ALLI deposits). */
   alliSources?: { stars: string; deposits: string };
@@ -290,6 +296,13 @@ function toAccount(me: LiveMe): Account {
     runCyclesPerMembership: me.runCyclesPerMembership,
     extraRuns: me.extraRuns,
     withdrawals: me.withdrawals,
+    transfers: me.transfers
+      ? {
+          enabled: me.transfers.enabled === true,
+          usdt: { min: String(me.transfers.usdt.min), dailyLimit: String(me.transfers.usdt.dailyLimit) },
+          alli: { min: String(me.transfers.alli.min), dailyLimit: String(me.transfers.alli.dailyLimit) },
+        }
+      : undefined,
   };
 }
 
@@ -322,6 +335,37 @@ type LiveTransaction = {
   from_username: string | null;
   tx_hash: string | null;
 };
+
+/** A row of `GET /api/me/transfers`, and the answer to `POST /api/me/transfers`. */
+type LiveTransfer = {
+  id: number | string;
+  currency: TransferCurrency;
+  amount: string | number;
+  note?: string | null;
+  direction: 'in' | 'out';
+  counterpart: string;
+  /** The recipient's username, on an outgoing transfer. */
+  toUsername?: string | null;
+  createdAt: string;
+  duplicate?: boolean;
+};
+
+const toMemberTransfer = (t: LiveTransfer): MemberTransfer => ({
+  id: String(t.id),
+  currency: t.currency,
+  amount: String(t.amount),
+  note: t.note ?? null,
+  direction: t.direction,
+  counterpart: t.counterpart,
+  createdAt: t.createdAt,
+});
+
+const toSentTransfer = (t: LiveTransfer): SentTransfer => ({
+  ...toMemberTransfer(t),
+  direction: 'out',
+  toUsername: t.toUsername ?? '',
+  duplicate: !!t.duplicate,
+});
 
 export const allirunAccount: AccountApi = {
   get: async () => toAccount(await getMe()),
@@ -370,6 +414,20 @@ export const allirunAccount: AccountApi = {
     toWithdrawal(
       await request<LiveWithdrawal>('/api/me/withdrawals', { method: 'POST', body: { toAddress, amount, currency: 'ALLI' }, idempotencyKey }),
     ),
+  async sendTransfer(input, idempotencyKey) {
+    return toSentTransfer(
+      await request<LiveTransfer>('/api/me/transfers', {
+        method: 'POST',
+        body: { to: input.to, currency: input.currency, amount: input.amount, ...(input.note ? { note: input.note } : {}) },
+        idempotencyKey,
+      }),
+    );
+  },
+  async transfers(currency) {
+    const rows = await request<LiveTransfer[]>(`/api/me/transfers${currency ? `?currency=${currency}` : ''}`);
+    // The endpoint answers newest first; keep that order for the screen.
+    return rows.map(toMemberTransfer);
+  },
   transactions: async () =>
     (await request<LiveTransaction[]>('/api/me/transactions')).map((t) => ({
       id: String(t.id),
@@ -560,7 +618,7 @@ export const allirunRun: RunApi = {
   },
 
   async exchangeStars() {
-    // On-chain payouts are not live: stars are swapped for ALLI held in ALLI Run (`swapStars`).
+    // On-chain payouts are not live: stars are swapped for ALLI held in the ALLI APP balance (`swapStars`).
     throw new Error(COMING_SOON);
   },
 

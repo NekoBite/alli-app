@@ -1,5 +1,5 @@
 /**
- * The adapter between the app and the live ALLI Run back end: the right endpoints, the live field
+ * The adapter between the app and the live ALLI APP back end: the right endpoints, the live field
  * names mapped to the app's, the session left to the cookie, and nothing paid that the live back end
  * does not pay.
  */
@@ -81,7 +81,7 @@ beforeEach(() => {
   }) as unknown as typeof fetch;
 });
 
-describe('live ALLI Run adapter', () => {
+describe('live ALLI APP adapter', () => {
   it('signs in with the emailed code and takes the session from the cookie, not a token', async () => {
     const session = await allirunAuth.verifyCode('runner@example.com', '123456', 'somchai');
     expect(calls[0]).toMatchObject({ url: '/api/auth/verify', method: 'POST', body: { email: 'runner@example.com', code: '123456', ref: 'somchai' } });
@@ -148,7 +148,7 @@ describe('live ALLI Run adapter', () => {
     expect(summary.confirmed).toBe(true);
   });
 
-  it('swaps stars for ALLI held in ALLI Run, with a request key', async () => {
+  it('swaps stars for ALLI held in the ALLI APP balance, with a request key', async () => {
     routes['GET /api/me'] = { ...ME, alliBalance: '2.5', swap: { enabled: true, starValue: '1', alliPriceUsdt: '0.25', alliPerStar: '4', minStars: 1 } };
     expect(await allirunRun.getStarSwap!()).toEqual({ enabled: true, alliPerStar: 4, starValue: 1, minStars: 1, stars: 3, alliBalance: 2.5 });
     routes['POST /api/me/stars/swap'] = { stars: 2, alli: '8', starsLeft: 1, alliBalance: '10.5', repeated: false };
@@ -274,5 +274,86 @@ describe('live ALLI Run adapter', () => {
     expect(calls[0]!.headers.Authorization).toBeUndefined();
     expect(calls[1]!.headers.Authorization).toBe('Bearer g-token');
     expect(session).toMatchObject({ token: 'g-token', needsUsername: true });
+  });
+});
+
+describe('live adapter: member transfers', () => {
+  it('reads the transfer switch and the per-currency limits off GET /api/me', async () => {
+    routes['GET /api/me'] = {
+      ...ME,
+      transfers: { enabled: true, usdt: { min: '1', dailyLimit: '500' }, alli: { min: '1000', dailyLimit: '0' } },
+    };
+    expect((await allirunAccount.get()).transfers).toEqual({
+      enabled: true,
+      usdt: { min: '1', dailyLimit: '500' },
+      alli: { min: '1000', dailyLimit: '0' },
+    });
+    // A back end from before member transfers sends none: the screen says they are not open.
+    routes['GET /api/me'] = ME;
+    expect((await allirunAccount.get()).transfers).toBeUndefined();
+  });
+
+  it('sends a member transfer with the attempt’s idempotency key and maps the answer', async () => {
+    routes['POST /api/me/transfers'] = {
+      id: 31,
+      currency: 'ALLI',
+      amount: '1500.000000000000000000',
+      note: 'thanks',
+      direction: 'out',
+      counterpart: '@mali',
+      toUsername: 'mali',
+      createdAt: '2026-11-25T10:00:00.000Z',
+      duplicate: false,
+    };
+    const r = await allirunAccount.sendTransfer(
+      { to: '@mali', currency: 'ALLI', amount: '1500', note: 'thanks' },
+      'attempt-key-1',
+    );
+    const call = calls.find((c) => c.url === '/api/me/transfers')!;
+    expect(call.method).toBe('POST');
+    expect(call.body).toEqual({ to: '@mali', currency: 'ALLI', amount: '1500', note: 'thanks' });
+    expect(call.headers['Idempotency-Key']).toBe('attempt-key-1');
+    expect(r).toEqual({
+      id: '31',
+      currency: 'ALLI',
+      amount: '1500.000000000000000000',
+      note: 'thanks',
+      direction: 'out',
+      counterpart: '@mali',
+      toUsername: 'mali',
+      createdAt: '2026-11-25T10:00:00.000Z',
+      duplicate: false,
+    });
+  });
+
+  it('leaves an absent note off the body and keeps the duplicate flag', async () => {
+    routes['POST /api/me/transfers'] = {
+      id: 32,
+      currency: 'USDT',
+      amount: '2',
+      direction: 'out',
+      counterpart: '0x8aBa00000000000000000000000000000000BaBa',
+      toUsername: 'mali',
+      createdAt: '2026-11-25T10:00:00.000Z',
+      duplicate: true,
+    };
+    const r = await allirunAccount.sendTransfer({ to: 'mali', currency: 'USDT', amount: '2' }, 'attempt-key-2');
+    expect(calls.find((c) => c.url === '/api/me/transfers')!.body).toEqual({ to: 'mali', currency: 'USDT', amount: '2' });
+    expect(r).toMatchObject({ note: null, duplicate: true, toUsername: 'mali' });
+  });
+
+  it('lists member transfers for one currency, mapping the in and out rows', async () => {
+    routes['GET /api/me/transfers?currency=USDT'] = [
+      { id: 7, currency: 'USDT', amount: '5', note: 'coffee', direction: 'out', counterpart: '@mali', createdAt: '2026-11-25T10:00:00.000Z' },
+      { id: 6, currency: 'USDT', amount: '10', note: null, direction: 'in', counterpart: '@somchai', createdAt: '2026-11-24T10:00:00.000Z' },
+    ];
+    expect(await allirunAccount.transfers('USDT')).toEqual([
+      { id: '7', currency: 'USDT', amount: '5', note: 'coffee', direction: 'out', counterpart: '@mali', createdAt: '2026-11-25T10:00:00.000Z' },
+      { id: '6', currency: 'USDT', amount: '10', note: null, direction: 'in', counterpart: '@somchai', createdAt: '2026-11-24T10:00:00.000Z' },
+    ]);
+    expect(calls.at(-1)!.url).toBe('/api/me/transfers?currency=USDT');
+    routes['GET /api/me/transfers'] = [];
+    expect(await allirunAccount.transfers()).toEqual([]);
+    expect(calls.at(-1)!.url).toBe('/api/me/transfers');
   });
 });

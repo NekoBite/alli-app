@@ -8,7 +8,7 @@ const member = (id: string, sponsorId: string | null, extra: Partial<DownlineMem
 
 describe('old AURA RUN team stand-ins', () => {
   it('says where each old team member is now, membership included', () => {
-    expect(standInStatus('not_joined', false)).toBe('Not on ALLI Run yet');
+    expect(standInStatus('not_joined', false)).toBe('Not on ALLI APP yet');
     expect(standInStatus('joined', false)).toBe('Signed up · no membership yet · old account not moved yet');
     expect(standInStatus('joined', true)).toBe('Signed up · membership active · old account not moved yet');
     expect(standInStatus('other_team', true)).toBe('Signed up · membership active · in another team');

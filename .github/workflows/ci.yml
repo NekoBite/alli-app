@@ -203,7 +203,7 @@ jobs:
           EXPO_NO_TELEMETRY: '1'
 
   web:
-    # The two web builds the live ALLI Run site serves (NekoBite/ALLIAPP-Current, scripts/build-web.sh):
+    # The two web builds the live ALLI APP site serves (NekoBite/ALLIAPP-Current, scripts/build-web.sh):
     # the real app on that site's API, and the demo on sample data under /demo. A web-only break (a
     # native module with no web version, a .web.ts file that no longer matches) shows up here.
     name: Bundle (web)

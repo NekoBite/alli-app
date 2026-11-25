@@ -19,7 +19,7 @@ function load(os: 'ios' | 'android' | 'web', vars: Record<string, string>) {
   return mod!;
 }
 
-describe('env for the live ALLI Run back end', () => {
+describe('env for the live ALLI APP back end', () => {
   it('points the phone app at https://alliapp.io', () => {
     for (const os of ['ios', 'android'] as const) {
       const m = load(os, { EXPO_PUBLIC_DATA_SOURCE: 'allirun' });

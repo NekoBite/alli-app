@@ -25,7 +25,7 @@ export type RunProfile = {
   streakDays: number;
   /** The NFT footwear tier the account holds — what scales the quest reward. */
   shoeTier: ShoeTier;
-  /** Where runs pay stars per steps (the live ALLI Run site): the tier's rule and the steps saved so far. */
+  /** Where runs pay stars per steps (the live ALLI APP site): the tier's rule and the steps saved so far. */
   stepRewards?: { stepsPerReward: number; starsPerReward: number; stepCarry: number };
   /** Every tier's step rewards, Leather first, as set in the back office. Absent where the back end does not send them. */
   shoeTiers?: ShoeTierRewards[];
@@ -51,9 +51,9 @@ export type TierProgress = {
   goldDirectReferrals: number;
 };
 
-/** The star → ALLI swap, where the back end has one (the live ALLI Run site). */
+/** The star → ALLI swap, where the back end has one (the live ALLI APP site). */
 export type StarSwapInfo = {
-  /** False until the ALLI Run team sets the ALLI price and opens it. */
+  /** False until the ALLI APP team sets the ALLI price and opens it. */
   enabled: boolean;
   /** ALLI one star buys at today's rate. */
   alliPerStar: number;
@@ -61,7 +61,7 @@ export type StarSwapInfo = {
   starValue: number;
   minStars: number;
   stars: number;
-  /** ALLI from earlier swaps, held in ALLI Run. */
+  /** ALLI from earlier swaps, held in the ALLI APP balance. */
   alliBalance: number;
 };
 
@@ -91,7 +91,7 @@ export interface RunApi {
   submitRun(session: RunSession): Promise<RunSummary>;
   /**
    * Only where the back end books the run cycle when a run starts rather than when it is submitted
-   * (the live ALLI Run site). Absent elsewhere: there the cycle is spent by `submitRun`.
+   * (the live ALLI APP site). Absent elsewhere: there the cycle is spent by `submitRun`.
    */
   startRun?(runId: string): Promise<{
     runsLeft: number;
@@ -105,7 +105,7 @@ export interface RunApi {
    * still paid. Says when the run can pay no more and should stop. Only where `startRun` returns rules.
    */
   checkpointRun?(serverRunId: string, steps: number): Promise<{ limitReached: boolean; finished: boolean }>;
-  /** The star → ALLI swap held in the app (live ALLI Run site). Absent where stars are exchanged on-chain. */
+  /** The star → ALLI swap held in the app (live ALLI APP site). Absent where stars are exchanged on-chain. */
   getStarSwap?(): Promise<StarSwapInfo>;
   swapStars?(stars: number, key: string): Promise<StarSwapResult>;
   /**
@@ -238,7 +238,7 @@ function readEntitlement(): RunEntitlement {
 const mock: RunApi = {
   getCycleHistory: () =>
     delay<RunCycleEntry[]>([
-      { id: '3', kind: 'admin_adjustment', amount: 5, balanceAfter: 68, note: 'Launch week bonus from the ALLI Run team', createdAt: new Date(Date.now() - 2 * DAY_MS).toISOString() },
+      { id: '3', kind: 'admin_adjustment', amount: 5, balanceAfter: 68, note: 'Launch week bonus from the ALLI APP team', createdAt: new Date(Date.now() - 2 * DAY_MS).toISOString() },
       { id: '2', kind: 'run', amount: -1, balanceAfter: 63, note: null, createdAt: new Date(Date.now() - 3 * DAY_MS).toISOString() },
       { id: '1', kind: 'signup', amount: 1, balanceAfter: 1, note: null, createdAt: new Date(Date.now() - 40 * DAY_MS).toISOString() },
     ]),

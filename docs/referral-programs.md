@@ -2,7 +2,7 @@
 
 Product decisions for ALLI's referral system, agreed September 2026, revised November 2026.
 
-**ALLI RUN follows the live ALLI Run back end** (NekoBite/ALLIAPP-Current, the system members use today)
+**ALLI RUN follows the live ALLI APP back end** (NekoBite/ALLIAPP-Current, the system members use today)
 exactly; see §2a. The Garden, Marketplace and Card programs keep the per-feature model below, including
 the roll-up rule in §3, which applies to them and **not** to ALLI RUN.
 

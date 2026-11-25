@@ -2,7 +2,7 @@
 
 Fastify + Postgres backend for the ALLI RUN loop: identity, run validation, the
 daily quest, the star ledger, and the ALLI payout. It also carries everything the live
-ALLI Run back end (NekoBite/ALLIAPP-Current) does: custodial USDT balances, memberships and
+ALLI APP back end (NekoBite/ALLIAPP-Current) does: custodial USDT balances, memberships and
 extra runs bought from them, the ALLI RUN commission, deposits, withdrawals with a payout
 worker, a protected treasury, usernames, member passwords, versioned settings, maintenance
 mode, invite-only sign-up and the back office. See "Custodial USDT and the ALLI RUN commission".
@@ -114,7 +114,7 @@ the `rate_bps` it was booked at. Until the admin dashboard calls `setRates`, an 
 
 ## Custodial USDT and the ALLI RUN commission
 
-Ported from the live ALLI Run back end, rule for rule (migration 010, `src/custody/`, `src/account/`).
+Ported from the live ALLI APP back end, rule for rule (migration 010, `src/custody/`, `src/account/`).
 
 **Balances.** Each member has a USDT balance (`usdt_balances`) that always equals the sum of their
 `usdt_ledger` rows; a debit is a conditional `UPDATE`, so a balance never goes negative under
