@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { goBack } from '@/utils/back';
 
 import { EmptyState, Screen, comingSoon } from '@/components';
 import { GAMES, isMinigameId, MinigameShell } from '@/features/garden/minigames';
@@ -19,7 +20,7 @@ function MinigameScreen() {
           title="No such minigame"
           body="This one is not built yet."
           actionLabel="Back to garden"
-          onAction={() => router.back()}
+          onAction={() => goBack(router)}
         />
       </Screen>
     );

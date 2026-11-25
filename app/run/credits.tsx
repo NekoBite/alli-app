@@ -1,4 +1,5 @@
 import { router, Redirect } from 'expo-router';
+import { goBack } from '@/utils/back';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -63,7 +64,7 @@ function RunCreditsScreen() {
         toast(`${selected.runs} runs added`, 'ok');
       }
       setConfirm(null);
-      router.back();
+      goBack(router);
     } catch (error) {
       setConfirm(null);
       toast((error as Error).message, 'error');

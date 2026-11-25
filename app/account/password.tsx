@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { goBack } from '@/utils/back';
 import { View } from 'react-native';
 
 import { Screen, ScreenHeader, Text } from '@/components';
@@ -19,7 +20,7 @@ export default function PasswordScreen() {
           After your first emailed code, you sign in with your email and this password. Forgot it? Sign in with a code
           and set a new one here.
         </Text>
-        <PasswordForm replacing={hasPassword} onDone={() => router.back()} />
+        <PasswordForm replacing={hasPassword} onDone={() => goBack(router)} />
       </View>
     </Screen>
   );

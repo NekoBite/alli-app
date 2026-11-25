@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { goBack } from '@/utils/back';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -78,7 +79,7 @@ function DownlineScreen() {
       <ScreenHeader
         eyebrow={`${downline?.total ?? '…'} members${standIns ? ` · +${standIns} old team` : ''}`}
         title="Team Members"
-        back={() => router.back()}
+        back={() => goBack(router)}
         right={
           <Segmented
             options={[

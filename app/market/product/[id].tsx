@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { goBack } from '@/utils/back';
 import { useState } from 'react';
 import { Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 
@@ -83,7 +84,7 @@ function ProductScreen() {
       }
     >
       <View style={styles.top}>
-        <BackButton onPress={() => router.back()} />
+        <BackButton onPress={() => goBack(router)} />
         <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={share} style={styles.share}>
           <Icon name="share" size={24} />
         </Pressable>
