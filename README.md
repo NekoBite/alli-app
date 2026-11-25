@@ -286,6 +286,36 @@ To try the live build locally, run ALLIAPP-Current on port 3000 and open it ther
 ../ALLIAPP-Current/scripts/build-web.sh .
 ```
 
+## Web navigation: a screen may be the first screen
+
+**What happened (25 Nov 2026).** Every screen draws one shared header, and its arrow called
+`router.back()` unconditionally. On a phone there is always a previous screen; on the web there may
+not be. A page opened from a bookmark or an emailed link, or refreshed with ⌘R, is the first entry
+in expo-router's stack, so `back()` is a silent no-op and the arrow looks dead. It was reported as
+"the back arrow does not work on every page" — it worked only where the page had been reached by
+pushing from inside the app. The browser history was fine (`history.length` 2–5); the router does
+not consult it.
+
+**Fix.** `src/utils/back.ts` exports `goBack(router, fallback = '/(tabs)')`: go back when the router
+can, otherwise replace to the tabs root. `ScreenHeader` and every other back action use it, and
+`src/utils/back.test.ts` covers the decision (written failing first).
+
+**The rule, for any web app we build:**
+
+1. Never call `router.back()` / `history.back()` directly. Wrap it:
+   `canGoBack() ? back() : replace(destination)`.
+2. Give the fallback a real destination (the tab root, the list the detail came from), never
+   "nothing".
+3. Keep the decision in one shared helper and use it at every call site, so screens added later
+   cannot forget it.
+4. Test navigation from a *fresh load*, not just the in-app flow: open the deep URL directly,
+   reload on it, then press Back. Testing only the in-app path hides this bug completely.
+5. On the web, assume every screen may be the first screen: direct links, refreshes, PWA launches
+   and notification taps all land that way.
+
+The Playwright checks that caught it, and verify the fix: direct load → Back, reload → Back, and
+in-app push → Back, in both Chromium and WebKit.
+
 ## The economics, in one place
 
 Every tunable number lives in five files: `src/features/run/rewards.ts` (`REWARD_RULES`),
