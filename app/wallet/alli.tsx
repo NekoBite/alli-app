@@ -108,6 +108,11 @@ export default function AlliScreen() {
           return;
         }
       }
+      // Not a member's address: only the withdrawal path is left and it is not open for this member.
+      if (!canWithdraw) {
+        setError(info?.enabled ? 'ALLI withdrawals are not open for this member yet.' : 'ALLI withdrawals are paused at the moment. Please try again later.');
+        return;
+      }
       await accountApi.requestAlliWithdrawal(to, value, pendingKey.current);
       pendingKey.current = newKey();
       setAmount('');
@@ -249,7 +254,7 @@ export default function AlliScreen() {
               ]}
               total={{ label: 'You receive', value: valid ? alli(n - Number(info.fee)) : '—' }}
             />
-            <Button label="Request ALLI withdrawal" loading={busy} disabled={!canWithdraw || !valid || busy} onPress={() => void submit()} />
+            <Button label="Request ALLI withdrawal" loading={busy} disabled={!valid || busy} onPress={() => void submit()} />
             <Text variant="caption" color={colors.textDim}>
               The ALLI leaves your balance when you ask. The ALLI APP team reviews each request, then it is sent to your address
               as the ALLI token. You can cancel while it waits for review; a rejected or failed withdrawal is refunded in full.

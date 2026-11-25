@@ -389,6 +389,11 @@ function Withdraw({ account, withdrawals, onDone }: { account: Account; withdraw
           return;
         }
       }
+      // Not a member's address: only the withdrawal path is left, and that one is switched off.
+      if (!w.enabled) {
+        setError('Withdrawals are paused at the moment. Please try again later.');
+        return;
+      }
       await accountApi.requestWithdrawal(to, value, pendingKey.current);
       pendingKey.current = key();
       setAmount('');
@@ -436,7 +441,8 @@ function Withdraw({ account, withdrawals, onDone }: { account: Account; withdraw
     <View style={styles.stack}>
       {!w.enabled ? (
         <Text variant="body" color={colors.warn}>
-          Withdrawals are paused at the moment. Please try again later.
+          Withdrawals are paused at the moment. Sending to another member’s deposit address still works — it is an
+          instant transfer, not a withdrawal.
         </Text>
       ) : null}
       <Field
@@ -467,7 +473,7 @@ function Withdraw({ account, withdrawals, onDone }: { account: Account; withdraw
         ]}
         total={{ label: 'You receive', value: valid ? usdt(String(n - Number(w.fee))) : '—' }}
       />
-      <Button label="Request withdrawal" loading={busy} disabled={!w.enabled || !valid || busy} onPress={() => void submit()} />
+      <Button label="Request withdrawal" loading={busy} disabled={!valid || busy} onPress={() => void submit()} />
       <Text variant="caption" color={colors.textDim}>
         The amount leaves your balance when you ask. An admin reviews each request, then it is sent on chain. You can
         cancel while it waits for review; a rejected or failed withdrawal is refunded in full.
