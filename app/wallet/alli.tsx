@@ -4,8 +4,8 @@ import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { Button, Card, EmptyState, Field, KeyValueCard, ListRow, Screen, ScreenHeader, SectionHeader, Segmented, Text, toast } from '@/components';
-import { accountApi, transferCounterpart, type AlliEntry, type AlliWithdrawalInfo, type MemberTransfer, type Withdrawal } from '@/services/api';
+import { Button, Card, ConfirmSheet, EmptyState, Field, KeyValueCard, ListRow, Screen, ScreenHeader, SectionHeader, Segmented, Text, toast } from '@/components';
+import { accountApi, addressTarget, transferCounterpart, type AlliEntry, type AlliWithdrawalInfo, type MemberTransfer, type Withdrawal } from '@/services/api';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatToken, shortAddress } from '@/utils/format';
 
@@ -51,13 +51,17 @@ export default function AlliScreen() {
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The address turned out to be another member's deposit address: confirm an instant transfer instead.
+  const [memberSend, setMemberSend] = useState<{ username: string; address: string; amount: string } | null>(null);
+  const [transfersEnabled, setTransfersEnabled] = useState(false);
   const pendingKey = useRef(newKey());
 
   const load = useCallback(async () => {
     try {
-      const [i, w] = await Promise.all([accountApi.alliWithdrawalInfo(), accountApi.alliWithdrawals()]);
+      const [i, w, acct] = await Promise.all([accountApi.alliWithdrawalInfo(), accountApi.alliWithdrawals(), accountApi.get()]);
       setInfo(i);
       setList(w);
+      setTransfersEnabled(acct.transfers?.enabled === true);
       setFailed(undefined);
       // The history is an extra: the page works without it.
       accountApi
@@ -83,20 +87,54 @@ export default function AlliScreen() {
   const n = Number(amount);
   // Free tier: only the ALLI they deposited themselves may leave (the server checks it too).
   const max = info ? Math.min(Number(info.balance), info.ownLimit != null ? Number(info.ownLimit) : Infinity) : 0;
-  const valid =
-    !!info && /^0x[0-9a-fA-F]{40}$/.test(address.trim()) && Number.isFinite(n) && n >= Number(info.min) && n > Number(info.fee) && n <= max;
+  const valid = !!info && /^0x[0-9a-fA-F]{40}$/.test(address.trim()) && Number.isFinite(n) && n > 0 && n <= max;
   const canWithdraw = !!info?.enabled && info.allowed;
 
   const submit = async () => {
     setBusy(true);
     setError(null);
+    const to = address.trim();
+    const value = amount.trim();
     try {
-      await accountApi.requestAlliWithdrawal(address.trim(), amount.trim(), pendingKey.current);
+      // Another member's deposit address: pay it instantly instead, rather than have the withdrawal refused.
+      if (transfersEnabled) {
+        const lookup = await accountApi.lookupTransferRecipient(to).catch(() => null);
+        if (lookup && addressTarget(lookup) === 'member') {
+          if (lookup.suspended) {
+            setError('That member is suspended and cannot receive transfers.');
+            return;
+          }
+          setMemberSend({ username: lookup.username ?? '', address: to, amount: value });
+          return;
+        }
+      }
+      await accountApi.requestAlliWithdrawal(to, value, pendingKey.current);
       pendingKey.current = newKey();
       setAmount('');
       toast('ALLI withdrawal requested. It is reviewed before it is sent.');
       await load();
     } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Confirmed: pay a member instantly in ALLI held in the app (no fee, no review). */
+  const sendToMember = async () => {
+    const plan = memberSend;
+    if (!plan) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await accountApi.sendTransfer({ to: plan.address, currency: 'ALLI', amount: plan.amount }, pendingKey.current);
+      pendingKey.current = newKey();
+      setMemberSend(null);
+      setAmount('');
+      toast(`Sent ${plan.amount} ALLI to @${plan.username}`, 'ok');
+      await load();
+    } catch (e) {
+      setMemberSend(null);
       setError((e as Error).message);
     } finally {
       setBusy(false);
@@ -286,6 +324,21 @@ export default function AlliScreen() {
           </>
         ) : null}
       </View>
+
+      <ConfirmSheet
+        visible={memberSend !== null}
+        eyebrow="Instant transfer"
+        title={`Send to @${memberSend?.username ?? ''}`}
+        lines={[
+          { label: 'Amount', value: `${memberSend?.amount ?? ''} ALLI` },
+          { label: 'Fee', value: '0 ALLI' },
+        ]}
+        total={{ label: 'Arrives now', value: `${memberSend?.amount ?? ''} ALLI` }}
+        note="That address belongs to another member, so this is an instant internal transfer, not an on-chain withdrawal: no fee, no review, and it cannot be reversed."
+        confirmLabel="Send now"
+        onConfirm={() => void sendToMember()}
+        onCancel={() => setMemberSend(null)}
+      />
     </Screen>
   );
 }

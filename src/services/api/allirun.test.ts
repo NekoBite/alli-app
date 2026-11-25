@@ -326,6 +326,16 @@ describe('live adapter: member transfers', () => {
     });
   });
 
+  it('asks the lookup endpoint whether an address is a member and passes the answer through', async () => {
+    routes['GET /api/me/transfers/lookup?address=0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC'] = {
+      member: true, self: false, suspended: false, username: 'mali',
+    };
+    const r = await allirunAccount.lookupTransferRecipient('0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC');
+    const call = calls.find((c) => c.url.startsWith('/api/me/transfers/lookup'))!;
+    expect(call.url).toBe('/api/me/transfers/lookup?address=0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC');
+    expect(r).toEqual({ member: true, self: false, suspended: false, username: 'mali' });
+  });
+
   it('leaves an absent note off the body and keeps the duplicate flag', async () => {
     routes['POST /api/me/transfers'] = {
       id: 32,

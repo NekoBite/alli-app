@@ -127,6 +127,24 @@ export function transferNoteError(note: string): string | null {
   return note.length > TRANSFER_NOTE_MAX ? `Keep the note to ${TRANSFER_NOTE_MAX} characters or fewer.` : null;
 }
 
+/** Whether an address is another member's deposit address, as `GET /api/me/transfers/lookup` answers. */
+export type TransferRecipientLookup = {
+  /** True when another member owns this deposit address (false for the caller's own). */
+  member: boolean;
+  /** True when the address is the caller's own deposit address. */
+  self: boolean;
+  suspended: boolean;
+  /** The member's username; null when the address is nobody's. */
+  username: string | null;
+};
+
+/** What a looked-up address means for the withdraw screen. */
+export function addressTarget(lookup: TransferRecipientLookup): 'member' | 'self' | 'external' {
+  if (lookup.member && !lookup.self) return 'member';
+  if (lookup.self) return 'self';
+  return 'external';
+}
+
 /** The other member in a transfer, for a label: "@mali_runs", or a shortened address. */
 export function transferCounterpart(counterpart: string): string {
   return counterpart.startsWith('@') ? counterpart : shortAddress(counterpart);
