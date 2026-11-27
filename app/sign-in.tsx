@@ -36,8 +36,8 @@ const RESEND_AFTER = 60;
 export type AuthMode = 'signup' | 'signin';
 
 /**
- * 1.1 Create an account / Sign in → 1.2 Verify code. Reached from the front page's Get started (`?mode=signup` or
- * `?mode=signin`) or an invite link (sign-up). One route: the code step is the same screen with an email held.
+ * 1.1 Create an account / Log in → 1.2 Verify code. Reached from the front page's Sign up (`?mode=signup`) or
+ * Log in (`?mode=signin`) or an invite link (sign-up). One route: the code step is the same screen with an email held.
  */
 export default function SignInScreen() {
   useTheme();
@@ -98,7 +98,8 @@ function EnterEmail({ mode }: { mode: AuthMode }) {
       // An account with no password yet was emailed a code instead; the code screen is now up.
       if (useAuthStore.getState().pendingEmail) toast('This account has no password yet. We emailed you a code.');
     } catch {
-      // The store holds the message; it renders under the field.
+      // The store holds the message; it renders under the field. A locked account says so in that message, and the
+      // "Email me a code" button below is the way in: it is the same account, and the code is not behind the lock.
     }
   };
 
@@ -115,14 +116,18 @@ function EnterEmail({ mode }: { mode: AuthMode }) {
           </Text>
           <Text variant="subtitle" color={colors.textDim} center>
             {withPassword
-              ? 'Sign in with your email and password.'
+              ? 'Log in with your email and password.'
               : 'Enter your email and we will send you a 6-digit code. Then set up your wallet, password and username.'}
           </Text>
           {withPassword ? null : (
-            <Pill kind="status" color={colors.ok} label={isAllirun ? 'Free BNB Smart Chain wallet on sign-up' : 'Free wallet + Leather NFT shoe on sign-up'} style={styles.centered} />
+            <Pill kind="status" color={colors.ok} label={isAllirun ? 'No wallet to install: your deposit address is made for you' : 'Free wallet + Leather NFT shoe on sign-up'} style={styles.centered} />
           )}
+          {/* The inviter's name, set as large as the heading above and in the logo green: it is the reason the
+              friend is here, and at label size it read as a footnote nobody noticed. */}
           {referralCode ? (
-            <Pill kind="status" color={colors.accent} label={/^[A-Za-z]{3}-[A-Za-z0-9]{6}$/.test(referralCode) ? `Invited with ${referralCode}` : `Invited by @${referralCode}`} style={styles.centered} />
+            <Text variant="titleLarge" center color={colors.accent}>
+              {/^[A-Za-z]{3}-[A-Za-z0-9]{6}$/.test(referralCode) ? `Invited with ${referralCode}` : `Invited by @${referralCode}`}
+            </Text>
           ) : null}
         </View>
 
@@ -159,10 +164,10 @@ function EnterEmail({ mode }: { mode: AuthMode }) {
                 accessibilityLabel="Password"
                 error={error}
               />
-              <Button label="Sign in" loading={busy} disabled={!emailValid || !password} onPress={() => void onPassword()} />
+              <Button label="Log in" loading={busy} disabled={!emailValid || !password} onPress={() => void onPassword()} />
               <Button
                 label="Forgot or no password? Email me a code"
-                variant="ghost"
+                variant="secondary"
                 disabled={!emailValid || busy}
                 onPress={() => void onSendCode()}
               />
@@ -171,7 +176,7 @@ function EnterEmail({ mode }: { mode: AuthMode }) {
             <Button label="Send me a code" loading={busy} disabled={!emailValid} onPress={() => void onSendCode()} />
           )}
           <Button
-            label={withPassword ? 'New to ALLI? Create an account' : 'Already have an account? Sign in'}
+            label={withPassword ? 'New to ALLI? Create an account' : 'Already have an account? Log in'}
             variant="ghost"
             onPress={() => switchTo(withPassword ? 'signup' : 'signin')}
           />
@@ -366,7 +371,7 @@ function VerifyCode({ email, mode }: { email: string; mode: AuthMode }) {
       </View>
 
       <View style={styles.form}>
-        <Button label={mode === 'signup' ? 'Create account' : 'Sign in'} loading={busy} disabled={code.length !== 6} onPress={() => void submit(code)} />
+        <Button label={mode === 'signup' ? 'Create account' : 'Log in'} loading={busy} disabled={code.length !== 6} onPress={() => void submit(code)} />
         <Button label="Use a different email" variant="ghost" onPress={cancelCode} />
       </View>
     </Screen>

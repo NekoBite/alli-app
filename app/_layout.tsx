@@ -38,6 +38,7 @@ export default function RootLayout() {
   const needsPassword = useAuthStore((state) => state.needsPassword);
   const needsUsername = useAuthStore((state) => state.needsUsername);
   const needsLegacy = useAuthStore((state) => state.needsLegacy);
+  const legacyPrompted = useAuthStore((state) => state.legacyPrompted);
   const restore = useAuthStore((state) => state.restore);
   const settingsReady = useSettingsStore((state) => state.ready);
   const themePreference = useSettingsStore((state) => state.themePreference);
@@ -63,12 +64,12 @@ export default function RootLayout() {
   const signedIn = status === 'signedIn';
   const signedOut = status === 'signedOut';
 
-  // The old-account question is also for members who were already signed in when it shipped. The guard below only
-  // takes effect when the screen showing becomes unavailable (straight after sign-in or the username step); a member
-  // who opens the site signed in lands on Today, which stays available, so send them to the question once.
+  // The old-account question is the last onboarding step, shown right after the sign-in that created the
+  // account. `legacyPrompted` is set only then, so a member who opens the site signed in lands on Today and
+  // is not thrown out of it: the question stays reachable from Account › Old AURA RUN account.
   const router = useRouter();
   const segments = useSegments();
-  const legacyStep = signedIn && !isNewAccount && !needsPassword && !needsUsername && needsLegacy;
+  const legacyStep = signedIn && !isNewAccount && !needsPassword && !needsUsername && needsLegacy && legacyPrompted;
   const onLegacy = segments.join('/') === 'onboarding/legacy';
   const onInvite = segments[0] === 'r';
   useEffect(() => {
@@ -92,8 +93,12 @@ export default function RootLayout() {
           animation: 'slide_from_right',
         }}
       >
+        {/* First, so it is the stack's first screen: `/` is Today for a member and the front page for everyone
+            else (app/index.tsx decides), whichever way they arrived. No guard: the index has to exist while the
+            session check runs. */}
+        <Stack.Screen name="index" options={{ animation: 'none' }} />
         <Stack.Protected guard={signedOut}>
-          {/* The front page: every signed-out visitor starts here, then Get started → Create an account or Sign in. */}
+          {/* The front page: every signed-out visitor starts here, then Sign up → Create an account or Log in. */}
           <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
         </Stack.Protected>
         <Stack.Protected guard={signedOut}>
