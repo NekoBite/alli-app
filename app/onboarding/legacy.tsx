@@ -20,6 +20,7 @@ type Step = 'loading' | 'match' | 'ask' | 'form' | 'moved' | 'sent' | 'error';
 export default function LegacyOnboardingScreen() {
   useTheme();
   const legacyDone = useAuthStore((s) => s.legacyDone);
+  const legacySkip = useAuthStore((s) => s.legacySkip);
   const [step, setStep] = useState<Step>('loading');
   const [status, setStatus] = useState<LegacyStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,11 +49,12 @@ export default function LegacyOnboardingScreen() {
     legacyApi.status().then(apply, failed);
   };
 
-  // "No" and "Later" both end the step for good; Account › Old AURA RUN account is still there.
+  // "Skip" and "No, I am new to ALLI" both end the step for good; Account › Old AURA RUN account is still
+  // there, so nothing is lost by carrying on.
   const skip = async () => {
     setBusy(true);
     await legacyApi.dismiss().catch(() => undefined);
-    legacyDone();
+    legacySkip();
   };
 
   const claim = async () => {
@@ -105,7 +107,8 @@ export default function LegacyOnboardingScreen() {
         footer={
           <View style={styles.actions}>
             <Button label={m.movesNow ? 'Move it to this account' : 'Yes, this is mine'} loading={busy} onPress={() => void claim()} />
-            <Button label="This is not my account" variant="ghost" disabled={busy} onPress={() => setStep('ask')} />
+            <Button label="This is not my account" variant="secondary" disabled={busy} onPress={() => setStep('ask')} />
+            <Button label="Skip" variant="ghost" disabled={busy} onPress={() => void skip()} />
           </View>
         }
       >
@@ -132,6 +135,7 @@ export default function LegacyOnboardingScreen() {
           }}
         />
         <Button label="Back" variant="ghost" onPress={() => setStep('ask')} style={styles.back} />
+        <Button label="Skip" variant="secondary" loading={busy} onPress={() => void skip()} style={styles.back} />
       </Screen>
     );
   }
@@ -141,12 +145,17 @@ export default function LegacyOnboardingScreen() {
       footer={
         <View style={styles.actions}>
           <Button label="Yes, with a different email" onPress={() => setStep('form')} />
+          <Button label="Skip" variant="secondary" loading={busy} onPress={() => void skip()} />
           <Button label="No, I am new to ALLI" variant="ghost" loading={busy} onPress={() => void skip()} />
         </View>
       }
     >
       <Hero icon="question" title="Were you an AURA RUN member?" text="Bring your team and your shoe over to ALLI APP. It does not matter if the email you used there was made up or no longer works." />
       <WhatMoves />
+      <Text variant="caption" color={colors.textFaint} center style={styles.skipNote}>
+        New here? Tap Skip and go straight to your account. You can still bring an old account over later, from
+        Account › Old AURA RUN account.
+      </Text>
     </Screen>
   );
 }
@@ -170,4 +179,5 @@ const styles = themed(() => ({
   actions: { gap: spacing.sm },
   error: { marginTop: spacing.md },
   back: { marginTop: spacing.md },
+  skipNote: { marginTop: spacing.lg },
 }));

@@ -6,11 +6,33 @@ import { useAuthStore } from '@/features/auth/store';
 import { accountApi } from '@/services/api';
 import { colors, spacing, themed } from '@/theme';
 
-/** The server's rule (NIST 800-63B): length only, and not the email address. */
+/**
+ * The server's rules, word for word (`src/lib/password.js` on ALLIAPP-Current): at least 8 characters, a letter and a
+ * number, not one of the passwords that fill every breach list, not one repeated character, and not the member's own
+ * email. Kept in step by hand, so the field shows the reason as it is typed instead of the member learning it from a
+ * refusal after saving.
+ */
+const WEAK = new Set([
+  'password', 'password1', 'password12', 'password123', 'passw0rd', 'p@ssw0rd', 'p@ssword',
+  '12345678', '123456789', '1234567890', '87654321', '11111111', '00000000', 'abcd1234', 'abc12345',
+  'qwertyui', 'qwerty123', 'qwertyuiop', 'asdfghjk', 'zxcvbnm1', '1qaz2wsx', 'iloveyou', 'letmein1',
+  'welcome1', 'welcome123', 'admin123', 'administrator', 'football1', 'baseball1', 'sunshine1',
+  'princess1', 'dragon123', 'monkey123', 'trustno1', 'superman1', 'batman123', 'starwars1',
+  'alli1234', 'alliapp123', 'allirun123',
+]);
+
 export function passwordProblem(password: string, email?: string | null): string | null {
+  if (!password) return 'Enter a password';
   if (password.length < 8) return 'Use at least 8 characters';
   if (password.length > 128) return 'Use at most 128 characters';
-  if (email && password.toLowerCase() === email.toLowerCase()) return 'Your password cannot be your email address';
+  if (!/[A-Za-z]/.test(password)) return 'Use at least one letter';
+  if (!/[0-9]/.test(password)) return 'Use at least one number';
+  const lower = password.toLowerCase();
+  if (WEAK.has(lower)) return 'That password is too common. Choose another one.';
+  if (/^(.)\1+$/.test(password)) return 'That password repeats one character. Choose another one.';
+  const at = (email ?? '').indexOf('@');
+  const local = at > 0 ? (email ?? '').slice(0, at).toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+  if (local.length >= 3 && (lower.includes(local) || local.includes(lower))) return 'Do not use your email address as your password';
   return null;
 }
 
@@ -63,7 +85,7 @@ export function PasswordForm({ onDone, replacing }: { onDone: () => void; replac
         autoCorrect={false}
         autoComplete="new-password"
         textContentType="newPassword"
-        placeholder="At least 8 characters"
+        placeholder="8+ characters, with a letter and a number"
         error={problem}
         right={<Button label={show ? 'Hide' : 'Show'} variant="ghost" size="sm" onPress={() => setShow((v) => !v)} />}
       />

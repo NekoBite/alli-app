@@ -23,6 +23,7 @@ import { REFERRAL_RULES } from '@/features/referrals/rules';
 import { useReferralStore } from '@/features/referrals/store';
 import type { ProgramDetail, ReferralProgramId } from '@/features/referrals/types';
 import { ShoeTierCard } from '@/features/run/ShoeTierCard';
+import { absoluteInviteUrl, displayInviteUrl } from '@/features/referrals/share';
 import { Disclaimer, PROGRAM_COPY, ratesLabel, triggerOf, useRates } from '@/features/referrals/ui';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
 import { formatMoney, formatToken } from '@/utils/format';
@@ -79,8 +80,12 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
   const rates = useRates();
   const gens = detail.teamByGeneration.length;
   const deeper = gens > 1 ? `Gen 2–${gens}` : '';
+  // `detail.link` already arrives absolute (https://alliapp.io/r/Test2) on the live site: adding a scheme by hand
+  // pasted "https://https://alliapp.io/r/Test2". The helper adds one only when it is missing.
+  const inviteUrl = absoluteInviteUrl(detail.link);
   const copyLink = async () => {
-    await Clipboard.setStringAsync(`https://${detail.link}`);
+    if (!inviteUrl) return;
+    await Clipboard.setStringAsync(inviteUrl);
     toast('Invite link copied', 'ok');
   };
   const rolledUp = detail.rolledUp.usdt || detail.rolledUp.alli;
@@ -196,10 +201,16 @@ function Live({ detail, onShare, onTree }: { detail: ProgramDetail; onShare: () 
         </Text>
         <View style={styles.rowBetween}>
           <Text style={styles.link} numberOfLines={1}>
-            {detail.link}
+            {inviteUrl ? displayInviteUrl(inviteUrl) : 'Choose a username to get your link'}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Copy invite link" onPress={() => void copyLink()} hitSlop={8}>
-            <Pill label="Copy" color={colors.textDim} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Copy invite link"
+            disabled={!inviteUrl}
+            onPress={() => void copyLink()}
+            hitSlop={8}
+          >
+            <Pill label="Copy" color={inviteUrl ? colors.textDim : colors.textFaint} />
           </Pressable>
         </View>
       </Card>

@@ -13,7 +13,7 @@ import { colors, radius, spacing, themed, useTheme } from '@/theme';
  * The front page, for every signed-out visitor: the landing of the old member page (/classic) brought into the app.
  * Two runners either side of the logo, "Run The Future. Earn The Glow.", then what ALLI is, how it works, the
  * membership and referral programme with the live price and commission levels, ALLICOIN, questions, and the way in:
- * Get started (create an account, then onboarding) or Sign in.
+ * Sign up (create an account, then onboarding) or Log in.
  */
 
 const ALLI_CONTRACT = '0x823FD06ADaA5588140552C50e453885d35a5A1Fd';
@@ -92,8 +92,8 @@ export default function WelcomeScreen() {
             <Text variant="heading">ALLI APP</Text>
           </View>
           <View style={styles.barActions}>
-            <Button label="Sign in" variant="ghost" size="sm" onPress={() => go('signin')} />
-            {wide ? <Button label="Get started" size="sm" onPress={() => go('signup')} /> : null}
+            <Button label="Log in" variant="ghost" size="sm" onPress={() => go('signin')} />
+            {wide ? <Button label="Sign up" size="sm" onPress={() => go('signup')} /> : null}
           </View>
         </View>
       </View>
@@ -122,8 +122,8 @@ export default function WelcomeScreen() {
               Turn your daily run into real on-chain rewards, and grow with a transparent referral programme paid in ALLICOIN and USDT.
             </Text>
             <View style={styles.cta}>
-              <Button label="Get started" onPress={() => go('signup')} style={styles.ctaButton} />
-              <Button label="Sign in" variant="secondary" onPress={() => go('signin')} style={styles.ctaButton} />
+              <Button label="Sign up" onPress={() => go('signup')} style={styles.ctaButton} />
+              <Button label="Log in" variant="secondary" onPress={() => go('signin')} style={styles.ctaButton} />
             </View>
             <Text variant="caption" center color={colors.textDim}>
               {isAllirun ? 'Sign up with just your email. It takes a minute.' : 'Sign up with just your email. Your wallet is ready in seconds.'}
@@ -191,7 +191,7 @@ export default function WelcomeScreen() {
                   </Text>
                 </View>
               ))}
-              <Button label="Get started" onPress={() => go('signup')} />
+              <Button label="Sign up" onPress={() => go('signup')} />
             </Card>
           </Section>
 
@@ -284,8 +284,8 @@ export default function WelcomeScreen() {
               Join with your email and get your wallet in seconds.
             </Text>
             <View style={styles.cta}>
-              <Button label="Create free account" onPress={() => go('signup')} style={styles.ctaButton} />
-              <Button label="Sign in" variant="secondary" onPress={() => go('signin')} style={styles.ctaButton} />
+              <Button label="Sign up free" onPress={() => go('signup')} style={styles.ctaButton} />
+              <Button label="Log in" variant="secondary" onPress={() => go('signin')} style={styles.ctaButton} />
             </View>
           </Card>
 

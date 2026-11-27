@@ -42,10 +42,16 @@ in-memory mocks behind a typed interface, marked with `TODO`. Nothing here moves
 A signed-out visitor always starts on the **front page** (`app/welcome.tsx`): the old member page's landing brought into
 the app. The two runners either side of the logo (`assets/images/hero/`), "Run The Future. Earn The Glow.", what ALLI
 is, how it works, the membership and referral programme with the live price and commission levels
-(`GET /api/public/info`), ALLICOIN, questions. Its buttons are **Get started** (`/sign-in?mode=signup`: email, the
-emailed code, then onboarding: wallet, password, username, the AURA RUN question) and **Sign in**
+(`GET /api/public/info`), ALLICOIN, questions. Its buttons are **Sign up** (`/sign-in?mode=signup`: email, the
+emailed code, then onboarding: wallet, password, username, the AURA RUN question) and **Log in**
 (`/sign-in?mode=signin`: email and password, or an emailed code for a forgotten or never-set password). Each screen links to the other, and an invite link `/r/<username>` opens
-Create an account with the inviter shown. Two roads to one session: a six-digit code by email, or a
+Create an account with the inviter shown.
+
+`/` itself (`app/index.tsx`) sends a signed-out visitor to the front page and a signed-in member to
+Today. It is declared first in the root stack, so it is the route `/` resolves to whichever way
+someone arrives. The AURA RUN question is asked once, straight after the sign-up that creates the
+account: a member who opens the site already signed in lands on Today, and the question stays
+reachable from Account › Old AURA RUN account. Every step of it has **Skip**. Two roads to one session: a six-digit code by email, or a
 provider's consent screen for Google, Facebook or X. Both are authorization-code flows with PKCE
 (`src/features/auth/oauth.ts`): the phone only ever holds the code, and the server, which holds
 the client secret, exchanges it and asks the provider who signed in. No provider token touches the
@@ -101,7 +107,8 @@ migration 019 deployed. No APK has been built or tried on a phone yet: see `docs
 ```
 app/                       expo-router routes (the file tree IS the navigation)
   _layout.tsx              root stack, fonts, theme, toast + polyfills
-  welcome                  the front page for every signed-out visitor: the landing, Get started (sign up) / Sign in
+  index                    `/` — Today for a member, the front page for everyone else
+  welcome                  the front page for every signed-out visitor: the landing, Sign up / Log in
   (tabs)/                  Today · ALLI RUN · Garden · Market · Wallet
   onboarding/wallet        1.3 wallet ready — once, after the sign-in that creates the account
   run/active|summary       live run, then the reward breakdown

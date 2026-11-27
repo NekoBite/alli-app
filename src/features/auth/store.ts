@@ -43,6 +43,12 @@ type AuthState = {
    * (the old account with their email, or a request for staff to find one).
    */
   needsLegacy: boolean;
+  /**
+   * The member has been shown the old-account question and has not answered it yet, so the root layout sends
+   * them there. It is set only for a member who has just signed in, and cleared as soon as they reach a screen
+   * they can carry on from: a member who opened the site signed in must not be thrown out of Today by it.
+   */
+  legacyPrompted: boolean;
   busy: boolean;
   error?: string;
 
@@ -64,6 +70,11 @@ type AuthState = {
   usernameDone: (username: string) => void;
   /** The old-account question is answered (moved, asked staff, or "I'm new"). */
   legacyDone: () => void;
+  /**
+   * The member carried on without answering the old-account question. The question is not shown again, but
+   * Account › Old AURA RUN account still is, so nothing is lost.
+   */
+  legacySkip: () => void;
   /** Refreshes the signed-in user (username, password state). */
   refreshUser: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -82,6 +93,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   needsPassword: false,
   needsUsername: false,
   needsLegacy: false,
+  legacyPrompted: false,
 
   async restore() {
     if (isAllirun) {
@@ -193,7 +205,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   legacyDone() {
-    set({ needsLegacy: false });
+    set({ needsLegacy: false, legacyPrompted: false });
+  },
+
+  legacySkip() {
+    // Same end state as answering it, but the member did not answer: the question is not shown again, and
+    // Account › Old AURA RUN account still offers it.
+    set({ needsLegacy: false, legacyPrompted: false });
   },
 
   async refreshUser() {
@@ -219,6 +237,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       needsPassword: false,
       needsUsername: false,
       needsLegacy: false,
+      legacyPrompted: false,
     });
   },
 
@@ -261,6 +280,9 @@ async function restoreLiveSession(set: (partial: Partial<AuthState>) => void): P
       needsPassword: false,
       needsUsername: !me.username,
       needsLegacy: me.legacyPrompt === true,
+      // A member who opens the site signed in has not just been through the onboarding: they land on Today.
+      // The old-account question stays reachable from Account › Old AURA RUN account.
+      legacyPrompted: false,
       error: undefined,
     });
   } catch (error) {
@@ -287,6 +309,9 @@ async function signedIn(session: AuthSession, set: (partial: Partial<AuthState>)
     // Only the live ALLI APP site makes the username the invite link today; elsewhere it stays optional.
     needsUsername: isAllirun && session.needsUsername === true,
     needsLegacy: session.needsLegacy === true,
+    // Right after signing in, the old-account question is the next step: it is shown once, and the member
+    // can skip it. A member who was already signed in and only reopened the site never sees it forced on them.
+    legacyPrompted: session.needsLegacy === true,
   });
 }
 
