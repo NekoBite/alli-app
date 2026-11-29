@@ -307,6 +307,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 
 - [`README.md`](../README.md), [`architecture.md`](architecture.md), [`referral-programs.md`](referral-programs.md),
   [`garden-staking-design.md`](garden-staking-design.md), [`handoff/`](handoff/) (garden, native apps, run feature).
+- [`flows/sign-in-onboarding.md`](flows/sign-in-onboarding.md): the sign-up, log-in and onboarding flow as it runs (the "before" for any change to ONB-1 to ONB-8).
 - ALLIAPP-Current: `docs/project-spec.md`, `README.md`, `docs/handoff/live-site.md`.
 
 | Date | Change |
