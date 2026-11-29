@@ -1,5 +1,6 @@
 import { Redirect } from 'expo-router';
 
+import { nextOnboardingRoute } from '@/features/auth/onboardingStep';
 import { useAuthStore } from '@/features/auth/store';
 import { useTheme } from '@/theme';
 
@@ -19,7 +20,9 @@ import { useTheme } from '@/theme';
  */
 export default function RootIndex() {
   useTheme();
-  const status = useAuthStore((state) => state.status);
-  if (status === 'unknown') return null;
-  return <Redirect href={status === 'signedIn' ? '/(tabs)' : '/welcome'} />;
+  const state = useAuthStore();
+  if (state.status === 'unknown') return null;
+  // Signed in: the next onboarding step if one is pending (a new member, straight after the emailed code), else Today.
+  const step = nextOnboardingRoute({ ...state, signedIn: state.status === 'signedIn' });
+  return <Redirect href={state.status === 'signedIn' ? step ?? '/(tabs)' : '/welcome'} />;
 }

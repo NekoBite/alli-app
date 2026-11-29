@@ -1,5 +1,7 @@
 # Sign-up, log-in and onboarding: the flow as it runs in production
 
+_**Fix note (29 Nov 2026):** between the 27 Nov build and this fix, a new member went from the emailed code straight to Today and skipped the password, username and old-account steps (ONB-9). The diagrams show the intended flow, which the fix restores.
+
 _Read from the code on 29 Nov 2026 (`alli-app` `main` @ `9e2484e`, `ALLIAPP-Current` `main` @ `d194acb`). This is the
 "before" for any change to the sequence. It says what happens, not what should happen. Requirement IDs
 (ONB-, AUTH-) are in [`../project-spec.md`](../project-spec.md); a changed flow changes those lines first._

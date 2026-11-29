@@ -99,6 +99,10 @@ Other variables: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_CHAIN` (`mainnet` 56 or `te
   still move the old account later from Account.
 - **ONB-8** Which front page a visitor sees is decided by whether there is a session (`app/index.tsx`): signed out goes to
   the front page, signed in goes to Today. No screen may assume it was reached by tapping through from another.
+- **ONB-9** Straight after the sign-in, a member is sent to the next pending step, in this order: choose a password, choose
+  a username, the old-account question, then Today (`nextOnboardingRoute()`, used by `app/_layout.tsx` and `app/index.tsx`).
+  A member who reopens the site signed in goes to Today, except that one with no username is held on the username step.
+  (Between 27 Nov and 29 Nov 2026 this was broken: `/` sent everyone signed in to Today, so a new member skipped all three.)
 - **ONB-5** On `allirun` builds there is **no wallet-ready screen**: `isNewAccount` is always false and the route
   `onboarding/wallet` is unreachable (WAL-L1).
 
@@ -313,7 +317,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | Date | Change |
 |---|---|
 | 24 Nov 2026 | v1.0. First written specification. Records DEC-1 and the 2026-11-24 incident |
-| 29 Nov 2026 | v1.1. ONB-6 to ONB-8, TRF-A1 to A3, REF-4, UI-4, DEC-6, DEC-7; section 12 (keeping this current) added |
+| 29 Nov 2026 | v1.1. ONB-9 (steps forced after sign-in; fix for the 27 Nov regression), ONB-6 to ONB-8, TRF-A1 to A3, REF-4, UI-4, DEC-6, DEC-7; section 12 (keeping this current) added |
 
 ---
 
