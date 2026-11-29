@@ -19,6 +19,7 @@ import { useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DemoRibbon, ToastHost } from '@/components';
+import { nextOnboardingRoute } from '@/features/auth/onboardingStep';
 import { useAuthStore } from '@/features/auth/store';
 import { resolveScheme, useSettingsStore } from '@/features/settings/store';
 import { colors, setScheme, useTheme } from '@/theme';
@@ -64,17 +65,20 @@ export default function RootLayout() {
   const signedIn = status === 'signedIn';
   const signedOut = status === 'signedOut';
 
-  // The old-account question is the last onboarding step, shown right after the sign-in that created the
-  // account. `legacyPrompted` is set only then, so a member who opens the site signed in lands on Today and
-  // is not thrown out of it: the question stays reachable from Account › Old AURA RUN account.
+  // The onboarding steps (password, username, old-account question) are shown right after the sign-in that needs
+  // them. `Stack.Protected` below only says which screens may be opened; it never moves anyone, and `/` sends a
+  // signed-in member to Today, so the next step is chosen here. `legacyPrompted` is set only by a sign-in that
+  // just happened, so a member who opens the site signed in is not thrown out of Today by the old-account
+  // question (it stays reachable from Account › Old AURA RUN account). A member with no username is held on the
+  // username step, because the username is their invite link.
   const router = useRouter();
   const segments = useSegments();
-  const legacyStep = signedIn && !isNewAccount && !needsPassword && !needsUsername && needsLegacy && legacyPrompted;
-  const onLegacy = segments.join('/') === 'onboarding/legacy';
+  const nextStep = nextOnboardingRoute({ signedIn, isNewAccount, needsPassword, needsUsername, needsLegacy, legacyPrompted });
+  const here = `/${segments.join('/')}`;
   const onInvite = segments[0] === 'r';
   useEffect(() => {
-    if (legacyStep && !onLegacy && !onInvite) router.replace('/onboarding/legacy');
-  }, [legacyStep, onLegacy, onInvite, router]);
+    if (nextStep && here !== nextStep && !onInvite) router.replace(nextStep);
+  }, [nextStep, here, onInvite, router]);
 
   // Also wait for the session check: until it answers no route is reachable, and the router would
   // send the address someone opened (a /wallet bookmark, a reload on /run) to the first screen.
