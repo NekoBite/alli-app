@@ -1,5 +1,7 @@
 # Handoff: native ALLI app downloads (Android APK, iPhone)
 
+_Re-checked 2026-11-29: nothing here changed; still no native binary built or run on a phone (waiting on the DUNS number). alli-app `main` @ `4f6f03e`: jest 409 passed in 34 suites; ALLIAPP-Current `npm test` 268 passed. The server now also has transfers, password rules and a 15-minute lock, which the native sign-in screens inherit._
+
 _Verified 2026-11-22 on `main` @ `264de42` (same tree as `d745bfc`): `npx jest` 359 passed, `tsc --noEmit` and
 `eslint .` clean, CI green on NekoBite/alli-app#53. Server side (NekoBite/ALLIAPP-Current `main` @ `9c300f7`):
 `npm test` 188 passed against MariaDB, CI green. **No native binary has ever been built or run on a phone.**_

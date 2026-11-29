@@ -1,5 +1,7 @@
 # Handoff: the Garden (v2: staking that grows fruit)
 
+_Re-checked 2026-11-29: still accurate (the Garden is still designed, not built; alli-app `main` @ `4f6f03e`: jest 409 passed in 34 suites; ALLIAPP-Current `main` @ `4e29acf`: `npm test` 265 then, 268 now). The next free server migration is **027** (this note's 014 to 016 are taken: see ALLIAPP-Current `docs/garden-design.md`)._
+
 _Verified 2026-11-20:_
 - _alli-app `main` @ `31df57f`: typecheck clean, `eslint .` clean, jest 343 passed, CI run 93 green._
 - _ALLIAPP-Current `main` @ `a798fb2`: `npm test` 145 passed against MariaDB, CI green._
