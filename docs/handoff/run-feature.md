@@ -1,12 +1,11 @@
 # Handoff — ALLI RUN (steps → the daily quest → stars → ALLI)
 
-> **Out of date: read `README.md` and `docs/architecture.md` first.** Written 2026-09-19. Since then:
-> steps are **no longer credited against GPS movement** (2026-11-02, on the client's instruction), so
-> the "Steps are credited against ground covered" invariant and the whole "Step accuracy — what is
-> known wrong" section no longer apply; run credits, membership, payment intents, referral
-> commissions and the contracts **are** built, so "Deliberately not built" is wrong about them; and
-> the test counts below are old. This file is due a rewrite, not a patch.
-
+> **Partly out of date (re-checked 2026-11-29).** The rules below were written 2026-09-19. Read these first: the live
+> numbers are in ALLIAPP-Current (`README.md`, "Runs and step rewards"; `docs/project-spec.md`, RUN-1 to RUN-7 here and in
+> `docs/project-spec.md` of this repo). What no longer applies: steps are **not** judged against GPS (since 2 Nov 2026, DEC-4),
+> so "Steps are credited against ground covered" and "Step accuracy: what is known wrong" are history; run credits,
+> membership, payment intents, referral commissions and the contracts **are** built, so "Deliberately not built" is wrong
+> about them; and the test counts are old (now 409 tests in 34 suites). Section by section rewrite is still open.
 
 _Verified 2026-09-19 on `main` @ `5b90797`._
 

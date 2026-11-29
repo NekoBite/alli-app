@@ -1,5 +1,7 @@
 # Alli
 
+> **Documentation map.** What the app must do, with numbered requirements and a change process: [`docs/project-spec.md`](docs/project-spec.md) (section 12 says how to keep it current). The owner's guide and the server's commands: ALLIAPP-Current `docs/HANDOVER.md` and its README, "Server commands (SSH cheat sheet)". Developer handoffs: [`docs/handoff/`](docs/handoff/).
+
 [![CI](https://github.com/NekoBite/alli-app/actions/workflows/ci.yml/badge.svg)](https://github.com/NekoBite/alli-app/actions/workflows/ci.yml)
 
 React Native (Expo SDK 57) app for Android and iOS, built to the ALLI App wireframes in

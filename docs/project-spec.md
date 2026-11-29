@@ -4,7 +4,7 @@
 |---|---|
 | Repository | NekoBite/alli-app (this repo): the client app for Android, iPhone and the web, plus a reference server and contracts |
 | Companion | [NekoBite/ALLIAPP-Current `docs/project-spec.md`](https://github.com/NekoBite/ALLIAPP-Current/blob/main/docs/project-spec.md): the production back end the live site runs on |
-| Version | 1.0, written 24 November 2026 against `main` at the merge of PR #63 |
+| Version | 1.1, updated 29 November 2026 against `main` at the merge of PR #74 (1.0: 24 November, PR #63) |
 | Status | The **web build is live** at alliapp.io. The phone apps are not in the stores and no APK has been tried on a device. Garden, Market, quests, NFT shoes and the card are designed but **not live** |
 
 This document says what the app must do, per environment, in numbered requirements that can be tested. The
@@ -92,6 +92,13 @@ Other variables: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_CHAIN` (`mainnet` 56 or `te
   chooses a **username**, which is their invite link. Then, once, "Were you an AURA RUN member?".
 - **ONB-4** An invite link `/r/<code>` is held through sign-in and attributed when the account is created. A later link
   never moves a member to another sponsor.
+- **ONB-6** Passwords are checked in the app before they are sent (8 to 128 characters, a letter and a number, not a common
+  or repeated one); the server applies the same rules and locks password sign-in for 15 minutes after five wrong tries (the
+  emailed code still works). ALLIAPP-Current `AUTH-7` to `AUTH-9`.
+- **ONB-7** The "Were you an AURA RUN member?" question is asked **once**; **Skip** closes it for good, and the member can
+  still move the old account later from Account.
+- **ONB-8** Which front page a visitor sees is decided by whether there is a session (`app/index.tsx`): signed out goes to
+  the front page, signed in goes to Today. No screen may assume it was reached by tapping through from another.
 - **ONB-5** On `allirun` builds there is **no wallet-ready screen**: `isNewAccount` is always false and the route
   `onboarding/wallet` is unreachable (WAL-L1).
 
@@ -162,11 +169,21 @@ phrase. WAL-L1 to WAL-L6 are the fix (PRs #62 and #63). The record is in ALLIAPP
 - **ACC-5** Every list loads on its own. A failed list shows "Couldn't load this list. Try again"; a failed account load
   shows "We couldn't load your account" with Try again and Sign out.
 
+### 4.4a Sending to another member
+
+- **TRF-A1** The Withdraw tab accepts a member's **deposit address** or `@username` as the destination. The app looks the
+  member up first (`GET /api/me/transfers/lookup`) and shows who will receive it. Sending is `POST /api/me/transfers`:
+  instant, final and free; no chain transaction. It follows the server's rules (ALLIAPP-Current `TRF-1` to `TRF-6`).
+- **TRF-A2** It is **off** on the live site until staff switch on `transfersEnabled`; while it is off the member sees why,
+  and a paused withdrawal switch does not block an instant send to a member.
+- **TRF-A3** A transfers screen lists what the member sent and received; both sides get a notice.
+
 ### 4.5 Invite and team
 
 - **REF-1** One link and one team per programme. ALLI RUN pays as the live back end does: commission per generation on
   every membership and on extra runs (percent levels only), credited at once to the sponsor's USDT balance, nothing for a
   sponsor whose membership has lapsed.
+- **REF-4** Each referral programme shows its own link with a **QR code and a copy button** (`absoluteInviteUrl()` gives the full link on every platform).
 - **REF-2** The team screen draws a list and an org chart from opaque keys. It never receives internal ids or e-mails.
 - **REF-3** Garden and Market programmes pay with roll-up and are not live. Their proposed rates are placeholders
   (`referral-programs.md`).
@@ -190,6 +207,8 @@ tappable (`SoonCover`, `comingSoon()`). Their design:
 - **UI-1** Light and dark themes from the TrackFit kit in ALLI green, switchable in Appearance. Type is Urbanist
   (JetBrains Mono for addresses and transaction hashes).
 - **UI-2** Layouts work from phone width to a wide desktop browser.
+- **UI-4** Every screen with a back arrow works when it is the first screen (a page reload, a shared link): with no history
+  the arrow goes to the tabs root (`README.md`, "Web navigation").
 - **UI-3** `showAlert` works in a browser (React Native Web's `Alert` does nothing): one button is `alert`, a cancel plus
   one action is `confirm`.
 
@@ -247,6 +266,8 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | DEC-3 | **The web build is the member site until the store release**, which waits for the DUNS number | Nov 2026 |
 | DEC-4 | **Steps judge a run, GPS does not** | 2 Nov 2026 |
 | DEC-5 | **Referral programmes are separate** per feature, each with its own tree and rates | Nov 2026 |
+| DEC-6 | **Withdrawing to another member's deposit address is an instant transfer**, not a refusal | Nov 2026 |
+| DEC-7 | **The brand is ALLI APP**; "ALLI RUN" is the walking feature only. Code, route and process names keep the old names | Nov 2026 |
 
 ---
 
@@ -272,7 +293,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 
 | Check | How | Expected |
 |---|---|---|
-| Typecheck, lint, tests | `npm run typecheck`, `npm run lint`, `npm test` | No errors; all tests pass |
+| Typecheck, lint, tests | `npm run typecheck`, `npm run lint`, `npm test` | No errors; all tests pass (409 tests in 34 suites on 29 Nov 2026) |
 | Bundles | CI `Bundle (web)`, `(android)`, `(ios)` | Green |
 | No wallet at sign-up | Run the `allirun` web build against a back end that reports a new member; open `/onboarding/wallet` | No wallet screen; the member lands on Today |
 | Wallet tab | Open `/wallet` | USDT and ALLI sections; "Your wallet" shows and copies the deposit address; no Token wallet section |
@@ -291,3 +312,22 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | Date | Change |
 |---|---|
 | 24 Nov 2026 | v1.0. First written specification. Records DEC-1 and the 2026-11-24 incident |
+| 29 Nov 2026 | v1.1. ONB-6 to ONB-8, TRF-A1 to A3, REF-4, UI-4, DEC-6, DEC-7; section 12 (keeping this current) added |
+
+---
+
+## 12. Keeping this specification current
+
+The client changes requirements often. The rule is the same as in ALLIAPP-Current (`docs/project-spec.md`, section 15):
+
+1. **Change the requirement first.** Edit the numbered line (or add the next free number in its group) in the same pull
+   request as the code. Never reuse an ID; a retired requirement is struck through, not deleted.
+2. **Add a line to the change log** (section 11) and a row to the register below.
+3. **If the live site is affected**, make the matching change in ALLIAPP-Current's spec and link the two.
+4. Update the README or handoff only where a command, a rule or a trap changed.
+
+| CR | Date | Request | Touches | State |
+|---|---|---|---|---|
+| CR-A1 | 25 Nov 2026 | Rename the product to ALLI APP | DEC-7 | Done |
+| CR-A2 | 25 Nov 2026 | Members can send to each other | TRF-A1 to A3, DEC-6 | Done; off on the live site until staff switch it on |
+| CR-A3 | 28 Nov 2026 | Stronger passwords; QR and copy per programme; the front page decided by session | ONB-6, ONB-8, REF-4 | Done |
