@@ -293,6 +293,26 @@ To try the live build locally, run ALLIAPP-Current on port 3000 and open it ther
 ../ALLIAPP-Current/scripts/build-web.sh .
 ```
 
+### Server commands
+
+This repository never runs on the live server: the server runs
+[NekoBite/ALLIAPP-Current](https://github.com/NekoBite/ALLIAPP-Current), and every command typed there over SSH is in
+its README, **Server commands (SSH cheat sheet)**. (`server/` in this repository is a separate back end that the live
+site does not use.)
+
+The one step that starts here is putting an app change on the live site. On a development machine, with both
+repositories side by side and this one committed:
+
+```bash
+cd ../ALLIAPP-Current && scripts/build-web.sh ../alli-app
+```
+
+Commit `web/` in ALLIAPP-Current and merge it. Then on the server, from the app folder:
+
+```bash
+scripts/deploy.sh
+```
+
 ## Web navigation: a screen may be the first screen
 
 **What happened (25 Nov 2026).** Every screen draws one shared header, and its arrow called
