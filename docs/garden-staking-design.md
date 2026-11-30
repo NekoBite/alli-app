@@ -15,8 +15,9 @@ lands on the web app, the server and the back office is in **NekoBite/ALLIAPP-Cu
 
 The Garden is **ALLI's staking feature, presented as an orchard**. Each tree is one stake, bought at a
 price staff set:
-- A **Mango** costs **100 USDT worth of ALLI** and holds that ALLI. Staff plant it for OTC investors.
-- A **Cherry** costs **100 USDT**. Members plant it themselves from their USDT balance.
+- A **Mango** (the ALLI tree) costs **1,000,000 ALLI per seed** and holds that ALLI. Staff plant it for OTC investors.
+- A **Cherry** (the USDT tree) costs **100 USDT per seed**. Members plant it themselves from their USDT balance.
+- These are the **starting prices**. Staff can change either one.
 
 Both trees pay in **USDT**. Every time someone buys something in ALLI APP, part of the profit, after
 referral commission, goes to the tree owners **at that moment**. That share is set by staff and can be
@@ -25,7 +26,7 @@ fruit to reveal the amount, and it is added to their USDT balance.
 
 The lock is **6 months**, a staff setting. When it ends, a member who wants out **sells the tree back to
 ALLI** and gets their principal back **in ALLI, at the price of the day they bought**:
-- a Mango returns exactly the ALLI it holds
+- a Mango returns exactly the 1,000,000 ALLI per tree it holds
 - a Cherry returns the ALLI its 100 USDT bought on the day it was planted
 
 A new tree starts as a **seed** and grows into a tree the moment its owner completes their first daily
@@ -42,7 +43,7 @@ staff set freely.
 
 | Current design (handoff) | Garden v2 | Why |
 |---|---|---|
-| A seed is **bought**: the price is spent | A tree is a **stake** at a fixed, staff-set price (100 USDT today). Its principal comes back, in ALLI at the purchase-day price, when the tree is sold back after its lock | Owner: staking feature |
+| A seed is **bought**: the price is spent | A tree is a **stake** at a fixed, staff-set price (Mango 1,000,000 ALLI, Cherry 100 USDT today). Its principal comes back, in ALLI at the purchase-day price, when the tree is sold back after its lock | Owner: staking feature |
 | Water, sun and soil meters; rewards need care | **No care meters affect money.** Care is cosmetic | Investors cannot lose rewards for not tapping |
 | Trees wilt, die, retire after 30 days | **Trees never die.** They live until sold back | A stake cannot die |
 | Rewards in stars, fractions vs. whole-star columns | Rewards in **USDT** for both trees, through the ledger | Owner. Removes open questions 2 and 3 of the handoff |
@@ -94,30 +95,34 @@ staff set freely.
 
 | | Mango 🥭 | Cherry 🍒 |
 |---|---|---|
-| Price per tree (staff-set) | **100 USDT worth of ALLI**, in ALLI at the ALLI price on the day it is planted | **100 USDT** |
+| Price per seed (staff-set, starting value) | **1,000,000 ALLI**, a fixed number of ALLI whatever the ALLI price does | **100 USDT** |
 | Launch access | **Planted by staff only**, for OTC investors | **Members plant it themselves**, paid from their USDT balance |
-| What the tree holds | The ALLI paid for it (custodied by the client, off-chain at first) | The ALLI that its 100 USDT is worth on planting day, fixed then. The USDT is debited through `ledger.post` |
+| What the tree holds | The 1,000,000 ALLI paid for it, per tree (custodied by the client, off-chain at first) | The ALLI that its 100 USDT is worth on planting day, fixed then. The USDT is debited through `ledger.post` |
 | Fruit paid in | **USDT** | **USDT** |
 | Reward pool | Mango pool | Cherry pool |
 | Lock | **6 months** (staff setting); staff may set another date for an OTC deal | **6 months** (staff setting) |
-| Selling it back after the lock | **Exactly the ALLI it holds**, to the in-app ALLI balance | **The ALLI its USDT bought on planting day** (100 USDT ÷ that day's ALLI price), to the in-app ALLI balance |
+| Selling it back after the lock | **Exactly the 1,000,000 ALLI per tree it holds**, to the in-app ALLI balance | **The ALLI its USDT bought on planting day** (100 USDT ÷ that day's ALLI price), to the in-app ALLI balance |
 | Look | Golden-orange fruit, broad dark-green canopy | Pink blossom season, then deep red cherries |
 
-- **Each tree records the price it was bought at** (its value in USDT), the ALLI price that day, and the
-  ALLI it will return. All three are fixed at planting.
+- **Each tree records the price it was bought at**, the ALLI price that day, its value in USDT, and the
+  ALLI it will return. All of them are fixed at planting.
+  - **Mango:** the price is in ALLI (1,000,000). Its **value in USDT** is 1,000,000 × the ALLI price on
+    planting day. At 0.05 USDT per ALLI that is **50,000 USDT**, the weight of 500 Cherries.
+  - **Cherry:** the price is in USDT (100). Its value is the price itself.
   - When staff change a price, only trees planted afterwards cost the new price.
   - Trees already in the ground keep their own terms.
-- **Shares follow the price paid.** Inside a pool, each tree's share of a sale is its value in USDT,
+- **Shares follow the value paid.** Inside a pool, each tree's share of a sale is its value in USDT,
   divided by the value of every tree in the pool.
-  - At today's prices, every tree in a pool gets an equal share.
+  - At today's prices, every Cherry gets an equal share. Mangos share equally only if they were planted
+    when the ALLI price was the same, because a Mango's value is fixed at planting day's ALLI price.
   - A later price change weighs new trees by what they cost. A tree bought for 200 USDT earns twice what a
     100 USDT tree earns.
   - Because the value is fixed at planting, a later move in the ALLI price never changes anyone's share.
 - **Two pools, Mango and Cherry**, each with its own share of the rain. The split between them is a staff
   setting.
   - The starting split is a question for the client (section 15).
-  - Since every tree now has a value in USDT, one shared pool would also work, if the client prefers
-    Mangos and Cherries to earn alike.
+  - **Owner, 30 Nov: keep two pools.** Without them, a Mango weighing 500 Cherries would take most of a
+    shared pool, so the split between pools is what keeps both groups paid.
 - **A member can own many trees.** An investor with 10,000 USDT of ALLI holds **100 Mangos**.
   - The orchard view shows each planting as **one grove** (e.g. "Mango grove · 100 trees · unlocks
     1 Jun"), with one page per grove rather than one per tree.
@@ -131,8 +136,9 @@ staff set freely.
 2. In the back office, staff open Garden, then **Plant Mangos for a member**, and enter:
    - the member
    - the **number of trees**
-     - The form shows the ALLI this holds: trees × Mango price ÷ the ALLI price today.
-     - For example, 100 trees × 100 USDT at 0.05 USDT per ALLI = 200,000 ALLI.
+     - The form shows the ALLI this holds: trees × 1,000,000 (the Mango price in ALLI).
+     - It also shows the USDT value that sets the tree's weight: ALLI held × the ALLI price today.
+     - For example, 3 trees hold 3,000,000 ALLI, which at 0.05 USDT per ALLI is 150,000 USDT of weight.
    - the lock end date (6 months from today by default, from the lock setting)
    - the OTC reference (deal number or payment reference)
    - a staff-only reason, and an optional note the member sees
@@ -162,7 +168,7 @@ staff set freely.
 - **After the lock ends**, **Sell trees** appears. ALLI buys the tree back **in ALLI**, credited to
   the member's in-app ALLI balance (`alli_balance`, with an `alli_entries` row). It returns the
   principal, priced on the day the tree was bought (owner's decision):
-  - **Mango:** exactly the ALLI it holds, whatever the ALLI price has done since.
+  - **Mango:** exactly the 1,000,000 ALLI per tree it holds, whatever the ALLI price has done since.
   - **Cherry:** the ALLI its USDT bought on planting day. For example, 100 USDT planted at
     0.05 USDT per ALLI returns 2,000 ALLI, whatever the ALLI price is on the day of the sale.
   - Both trees are therefore the same at the end: a fixed number of ALLI, known from the first day and
@@ -376,7 +382,7 @@ The collection book: butterflies, birds, leaves, seasonal items, and the signpos
 | **Grove page** | The scene (seed or tree) with its fruit, the plaque (tree count and type), the lock vine and the basket. The ALLI it returns, unlock date, picked in the last 30 days, total picked. Today's activities, with a "Water your seeds to grow them" prompt while it is still a seed |
 | **Pick reveal** | The fruit drops, the amount appears, and a line says the balance went up |
 | **Statement view** | For investors: a table of trees, picks per day, totals, the last-30-days figure from picked fruit, and CSV/PDF export. Unpicked fruit appear as a count |
-| **Plant Cherries** | Number of trees × 100 USDT, the USDT balance, and three clear lines: rewards vary and are not guaranteed; the money is locked for 6 months, until the date shown; selling back returns **N ALLI** (today's ALLI price is shown). Confirm |
+| **Plant Cherries** | Number of trees × 100 USDT (the price staff set), the USDT balance, and three clear lines: rewards vary and are not guaranteed; the money is locked for 6 months, until the date shown; selling back returns **N ALLI** (today's ALLI price is shown). Confirm |
 | **Sell trees** | Only after the lock ends. It shows the ALLI returned (fixed since planting) and the fruit that will be picked with it. Confirm, then a receipt |
 | **Activities** | The shared minigame shell (already built), with collectible rewards |
 | **Journal and Decorate** | Collection pages, and an editor to place cosmetics |
@@ -388,8 +394,9 @@ team for ALLI holders. Contact us."_
 
 - **Garden settings** (a page like `pageQuests`):
   - **the payout ratio:** the garden share (0–100% of Run profit) and the Mango/Cherry split
-  - **tree prices** in USDT (Mango 100, Cherry 100 at launch). The ALLI a tree holds follows from the
-    existing ALLI price (`alliPriceUsdt`) on its planting day
+  - **tree prices:** Mango in ALLI (1,000,000 at launch), Cherry in USDT (100 at launch). A Mango's USDT
+    value, which sets its weight, follows from the existing ALLI price (`alliPriceUsdt`) on its planting
+    day. A Cherry's ALLI return follows from the same price on its planting day
   - **the lock:** 6 months at launch, adjustable. It applies to new plantings only
   - Cherry: on/off, any maximum per member
   - an optional cap per pool
@@ -422,8 +429,9 @@ team for ALLI holders. Contact us."_
 garden_pools           pool ENUM('mango','cherry'), total_value (USDT), acc_per_unit (high precision),
                        reservoir, updated_at
 garden_stakes          one row per grove (a planting of N trees):
-                       id, user_id, tree ENUM('mango','cherry'), trees, price_per_tree (USDT),
-                       value (= trees × price, the weight), usdt_paid (Cherry), alli_price_at_plant,
+                       id, user_id, tree ENUM('mango','cherry'), trees, price_per_tree, price_currency ENUM('alli','usdt'),
+                       value (USDT: Cherry = trees × price; Mango = trees × price × alli_price_at_plant;
+                       the weight), usdt_paid (Cherry), alli_paid (Mango), alli_price_at_plant,
                        alli_returned_on_sale (both trees: fixed at planting),
                        grown_at (first daily activity; display only),
                        status ENUM('pending_approval','active','sold'),
@@ -574,6 +582,7 @@ consistency across the tree states and animations and the uncertain ownership of
 7. **Trees have a price, and staff can change every tree's price.**
    - A Mango costs 100 USDT worth of ALLI, paid in ALLI.
    - A Cherry costs 100 USDT.
+   - _Changed by the owner on 30 Nov, see decision 14: the Mango is now 1,000,000 ALLI per seed._
 8. **A pool with no trees:** its rain stays with the platform.
 9. **The payout ratio** (the garden share and the split) **is adjustable by staff.**
 
@@ -588,12 +597,25 @@ consistency across the tree states and animations and the uncertain ownership of
 13. **Plantings pay referral commission**, in a program separate from Run and the Card. Its generations
     and rates are set freely by staff.
 
+### Decided by the owner, 30 Nov 2026 (fourth round)
+
+14. **Starting prices per seed: the ALLI tree (Mango) is 1,000,000 ALLI, the USDT tree (Cherry) is 100 USDT.**
+    - The Mango price is **a fixed number of ALLI**, not a USDT amount. It replaces "100 USDT worth of ALLI".
+    - A Mango's value in USDT (its weight in the pool) is 1,000,000 × the ALLI price on planting day, fixed
+      then. At 0.05 USDT per ALLI that is 50,000 USDT. At 0.25 it is 250,000 USDT.
+    - Both prices are starting values. Staff can change them, and a change affects new trees only.
+15. **Two pools stay**, Mango and Cherry, with a staff-set split between them.
+
 ### To ask the client
 
 - **The starting payout ratio:** the garden share (% of Run profit after referral commission) and the
   Mango/Cherry split. Or should the two trees share one pool?
 
 ### Still open
+
+0. **Is 1,000,000 ALLI the right size?** At the 0.05 USDT per ALLI used in this doc it is 50,000 USDT a
+   seed. At the 0.25 in the swap tests it is 250,000 USDT. Confirm which ALLI price the client has in mind,
+   because the Mango pool's weight, the OTC deal sizes and the commission amounts all scale with it.
 
 1. **Garden commission details:**
    - Do staff-planted (OTC) Mangos pay it?

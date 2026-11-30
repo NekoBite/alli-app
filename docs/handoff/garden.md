@@ -20,7 +20,7 @@ phone.**
   release waits on DUNS (mid-December).
 
 **The feature:** the Garden is ALLI's staking product, drawn as an orchard.
-- A **Mango** costs 100 USDT worth of ALLI. Staff plant it for OTC investors.
+- A **Mango** costs 1,000,000 ALLI per seed. Staff plant it for OTC investors.
 - A **Cherry** costs 100 USDT. Members plant it themselves.
 - Each ALLI APP sale sends a staff-set share of its profit (after referral commission) to tree owners
   **at that moment**.
@@ -111,7 +111,7 @@ npm run web          # mock mode, in alli-app. The dev error overlay blocks clic
 ## Decisions already made
 
 The owner decided these on 19–20 Nov. Details are in the design's section 15.
-- **Prices:** Mango 100 USDT of ALLI, Cherry 100 USDT. Staff can change them; a change affects new trees
+- **Prices:** Mango 1,000,000 ALLI per seed, Cherry 100 USDT per seed (owner, 30 Nov). Staff can change them; a change affects new trees
   only.
 - **Shares are weighted by what each tree cost.**
 - **Cherry is self-serve at launch.** Mango is staff-planted, with maker-checker approval (recommended,
