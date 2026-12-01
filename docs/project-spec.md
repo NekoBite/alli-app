@@ -197,8 +197,8 @@ phrase. WAL-L1 to WAL-L6 are the fix (PRs #62 and #63). The record is in ALLIAPP
 Not live on alliapp.io. On `allirun` builds these screens are shown blurred behind a "Coming soon" cover with nothing
 tappable (`SoonCover`, `comingSoon()`). Their design:
 
-- **GAR-1** Garden v2 is ALLI's staking feature drawn as an orchard: Mango (holds 100 USDT worth of ALLI, planted by
-  staff for OTC investors) and Cherry (100 USDT, planted by members). Both pay **USDT** from fruit, six-month lock, sold
+- **GAR-1** Garden v2 is ALLI's staking feature drawn as an orchard: Mango (1,000,000 ALLI per seed, planted by
+  staff for OTC investors) and Cherry (100 USDT per seed, planted by members). Both pay **USDT** from fruit, six-month lock, sold
   back for principal in ALLI at the purchase-day price. Full design and open questions:
   [`garden-staking-design.md`](garden-staking-design.md) and ALLIAPP-Current `docs/garden-design.md`.
 - **GAR-2** The earlier tree-care game (water, sun, soil, minigames, weekly community quest) is in the code and passes its
