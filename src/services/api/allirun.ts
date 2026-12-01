@@ -7,8 +7,8 @@
  * as a bearer header (`client.ts`). Only what the live back end actually does is wired here: sign-in,
  * the account and its USDT balance, memberships and extra run cycles, withdrawals, runs that pay
  * stars per 200 steps (one run cycle per star reward, leftover steps saved for the next run), the
- * star → ALLI swap held in the ALLI APP balance, and the ALLI RUN team. Everything it does not do yet (the
- * Garden, the Market, the on-chain ALLI wallet, buying NFT shoes, the card) stays behind a
+ * star → ALLI swap held in the ALLI APP balance, the ALLI RUN team, and the Garden (`orchard.ts`, which
+ * switches itself off until staff open it). Everything it does not do yet (the Market, the on-chain ALLI wallet, buying NFT shoes, the card) stays behind a
  * "Coming soon" cover in the screens and is refused here rather than faked.
  */
 import { calculateReward } from '@/features/run/rewards';

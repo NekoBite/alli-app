@@ -10,6 +10,7 @@ export {
 export { ApiError, request } from './client';
 export { cardApi, type CardApi } from './card';
 export { gardenApi, type GardenApi } from './garden';
+export { orchardApi, type OrchardApi } from './orchard';
 export { marketApi, type CreateOrderInput, type MarketApi } from './market';
 export { questApi, type QuestApi } from './quests';
 export { runApi, type RunApi, type RunProfile, type ShoeTierRewards, type TierProgress, type StarExchangeResult, type StarSwapInfo, type StarSwapResult } from './run';
