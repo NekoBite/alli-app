@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, useWindowDimensions, View, type ViewToken } from 'react-native';
 
 import { BottomSheet, Button, Card, EmptyState, InviteBanner, Pill, Row, Screen, ScreenHeader, Text, toast } from '@/components';
-import { POOL_ORDER, TREES } from '@/features/garden/orchard/rules';
+import { shareLabel, TREE_POOLS, TREES } from '@/features/garden/orchard/rules';
 import { useOrchardStore } from '@/features/garden/orchard/store';
 import type { PickUpResult } from '@/features/garden/orchard/types';
 import { PoolPage } from '@/features/garden/orchard/ui';
@@ -86,7 +86,10 @@ export default function GardenScreen() {
     );
   }
 
-  const pools = POOL_ORDER.map((k) => orchard.pools.find((p) => p.pool === k)).filter((p) => p !== undefined);
+  const pools = TREE_POOLS.map((k) => orchard.pools.find((p) => p.pool === k)).filter((p) => p !== undefined);
+  // The owner's pool is not a tree: whoever holds it gets a dividend dashboard instead.
+  const owner = orchard.pools.find((x) => x.pool === 'owner');
+  const ownsOwner = (owner?.mySeeds ?? 0) > 0 || orchard.groves.some((g) => g.pool === 'owner' && g.status !== 'sold');
   const p = orchard.portfolio;
 
   return (
@@ -105,6 +108,16 @@ export default function GardenScreen() {
           <Row label="Picked up so far" value={`${formatToken(p.pickedTotal)} USDT`} />
           {p.fruitReady > 0 ? <Button label="Pick up your fruit" onPress={() => void pickUpAll()} loading={busy === 'pick'} /> : null}
         </Card>
+        {ownsOwner && owner ? (
+          <Card style={styles.portfolio}>
+            <Text variant="captionStrong" color={colors.textDim}>
+              Owner dividends
+            </Text>
+            <Row label="Your share of the owner's pool" value={shareLabel(owner.myShare)} />
+            <Row label="Per membership sale" value={`${formatToken(owner.myPerMembership)} USDT`} valueColor={colors.ok} />
+            <Button label="Open the dividend report" variant="secondary" onPress={() => router.push('/garden/dividends')} />
+          </Card>
+        ) : null}
         <InviteBanner title="Invite gardeners" subtitle={youGetGarden} href="/referrals/garden" />
       </View>
       <View style={styles.tabs}>

@@ -81,3 +81,22 @@ export type DewResult = { playedToday: boolean; grown: number };
 
 export type PickRow = { id: string; pool: PoolKey | null; amount: number; sales: number; at: number };
 export type PickPage = { items: PickRow[]; nextCursor: string | null };
+
+/** A member's dividends from one pool: the owner's pool is shown this way instead of as a tree. */
+export type DividendReport = {
+  pool: PoolKey;
+  name: string;
+  seeds: number;
+  capSeeds: number;
+  share: number;
+  seedSize: number;
+  poolSeedsStaked: number;
+  pctOfSale: number;
+  perMembership: number;
+  myPerMembership: number;
+  totals: { today: number; last7Days: number; last30Days: number; allTime: number; sales: number; averagePerSale: number };
+  /** One entry per day, oldest first. */
+  series: { day: string; amount: number; sales: number }[];
+  latest: { id: string; amount: number; at: number }[];
+  stakes: { id: string; seeds: number; status: 'active' | 'pending_approval'; plantedAt: number | null; lockUntil: number | null; alliReturned: number | null }[];
+};

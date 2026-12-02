@@ -1,4 +1,4 @@
-import { fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, picksCsv, plaqueTier, shareLabel, stakeBlock, stakeQuote } from './rules';
+import { TREE_POOLS, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, picksCsv, plaqueTier, shareLabel, stakeBlock, stakeQuote } from './rules';
 import type { Pool } from './types';
 
 const DAY = 86_400_000;
@@ -9,7 +9,7 @@ const pool = (over: Partial<Pool> = {}): Pool => ({
 
 describe('orchard rules', () => {
   it('names a grove by its tree and seeds', () => {
-    expect(groveTitle({ pool: 'members', seeds: 1 })).toBe('Coconut · 1 seed');
+    expect(groveTitle({ pool: 'members', seeds: 1 })).toBe('Apple · 1 seed');
     expect(groveTitle({ pool: 'owner', seeds: 1000 })).toBe('Pineapple · 1,000 seeds');
   });
 
@@ -46,6 +46,10 @@ describe('orchard rules', () => {
   });
 
   it('exports the statement as CSV', () => {
-    expect(picksCsv([{ at: Date.UTC(2026, 11, 2), pool: 'members', amount: 0.02, sales: 2 }])).toBe('date,tree,sales,usdt\n2026-12-02T00:00:00.000Z,Coconut,2,0.02');
+    expect(picksCsv([{ at: Date.UTC(2026, 11, 2), pool: 'members', amount: 0.02, sales: 2 }])).toBe('date,tree,sales,usdt\n2026-12-02T00:00:00.000Z,Apple,2,0.02');
+  });
+
+  it('draws every pool as a tree except the owner\'s', () => {
+    expect(TREE_POOLS).toEqual(['members', 'public', 'investors', 'usdt']);
   });
 });

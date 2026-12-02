@@ -1,6 +1,7 @@
 import { isAllirun } from '@/config/env';
 import { ApiError, delay, request } from './client';
 import type {
+  DividendReport,
   DewResult,
   Grove,
   Orchard,
@@ -27,6 +28,8 @@ export interface OrchardApi {
   unstake(groveId: string, seeds: number | undefined, key: string): Promise<UnstakeResult>;
   pickUp(groveId?: string): Promise<PickUpResult>;
   morningDew(): Promise<DewResult>;
+  /** A member's dividends from one pool (the owner's, by default). */
+  dividends(pool?: PoolKey): Promise<DividendReport>;
 }
 
 // --- live (ALLIAPP-Current, src/routes/me.js) -------------------------------------------------
@@ -98,13 +101,34 @@ export const allirunOrchard: OrchardApi = {
     return { amount: num(r.amount), sales: r.sales, balance: num(r.balance), trees: r.trees.map((t) => ({ stakeId: String(t.stakeId), pool: t.pool, amount: num(t.amount) })) };
   },
   morningDew: () => request('/api/me/garden/activities/morning-dew', { method: 'POST' }),
+  async dividends(pool = 'owner') {
+    type Live = Omit<DividendReport, 'seedSize' | 'pctOfSale' | 'perMembership' | 'myPerMembership' | 'totals' | 'series' | 'latest' | 'stakes'> & {
+      seedSize: string; pctOfSale: string; perMembership: string; myPerMembership: string;
+      totals: { today: string; last7Days: string; last30Days: string; allTime: string; sales: number; averagePerSale: string };
+      series: { day: string; amount: string; sales: number }[];
+      latest: { id: number; amount: string; at: string }[];
+      stakes: { id: number; seeds: number; status: 'active' | 'pending_approval'; plantedAt: string | null; lockUntil: string | null; alliReturned: string | null }[];
+    };
+    const r = await request<Live>(`/api/me/garden/dividends?pool=${encodeURIComponent(pool)}`);
+    return {
+      pool: r.pool, name: r.name, seeds: r.seeds, capSeeds: r.capSeeds, share: r.share, seedSize: num(r.seedSize), poolSeedsStaked: r.poolSeedsStaked,
+      pctOfSale: num(r.pctOfSale), perMembership: num(r.perMembership), myPerMembership: num(r.myPerMembership),
+      totals: {
+        today: num(r.totals.today), last7Days: num(r.totals.last7Days), last30Days: num(r.totals.last30Days), allTime: num(r.totals.allTime),
+        sales: r.totals.sales, averagePerSale: num(r.totals.averagePerSale),
+      },
+      series: r.series.map((d) => ({ day: d.day, amount: num(d.amount), sales: d.sales })),
+      latest: r.latest.map((l) => ({ id: String(l.id), amount: num(l.amount), at: new Date(l.at).getTime() })),
+      stakes: r.stakes.map((x) => ({ id: String(x.id), seeds: x.seeds, status: x.status, plantedAt: ms(x.plantedAt), lockUntil: ms(x.lockUntil), alliReturned: x.alliReturned === null ? null : num(x.alliReturned) })),
+    };
+  },
 };
 
 // --- mock (the demo, and `npm run web`) ------------------------------------------------------
 
 const DAY = 86_400_000;
 const NAMES: Record<PoolKey, string> = {
-  members: 'Current members (Coconut)', public: 'General public (Banana)', investors: 'Investors (Mango)', owner: 'Owner (Pineapple)', usdt: 'USDT tree (Cherry)',
+  members: 'Current members (Apple)', public: 'General public (Orange)', investors: 'Investors (Mango)', owner: 'Owner (Pineapple)', usdt: 'USDT tree (Cherry)',
 };
 const SPLIT: Record<PoolKey, { pct: number; seed: number; staked: number; open: boolean; access: Pool['access'] }> = {
   members: { pct: 4, seed: 1_000_000, staked: 310, open: true, access: 'members' },
@@ -134,7 +158,11 @@ function seed(): void {
     },
     unpicked,
   });
-  held = [grove('s-members', 'members', 10, 40, 6, 0.06), grove('s-public', 'public', 25, 95, 4, 0.1), grove('s-public-2', 'public', 5, 2, 1, 0.005, 'seed')];
+  held = [
+    grove('s-members', 'members', 10, 40, 6, 0.06), grove('s-public', 'public', 25, 95, 4, 0.1), grove('s-public-2', 'public', 5, 2, 1, 0.005, 'seed'),
+    // The demo account also holds the owner's pool, so the dividend dashboard has something to show. No fruit: a dividend.
+    grove('s-owner', 'owner', 1000, 30, 0, 0),
+  ];
   alliBalance = 42_000_000;
   usdtBalance = 412.5;
   picks = [{ id: 'p1', pool: null, amount: 0.84, sales: 21, at: now - 3 * DAY }];
@@ -241,6 +269,29 @@ const mock: OrchardApi = {
     }
     picks.push({ id: `p${++seq}`, pool: groveId ? ready[0]!.grove.pool : null, amount, sales, at: Date.now() });
     return delay({ amount, sales, balance: usdtBalance, trees }, 300);
+  },
+  async dividends(pool = 'owner') {
+    const seeds = mine(pool);
+    const per = (PRICE * SPLIT[pool].pct) / 100;
+    const mineShare = seeds / CAP;
+    const today = new Date();
+    const series = Array.from({ length: 30 }, (_, i) => {
+      const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - (29 - i)));
+      const sales = 40 + ((i * 37) % 45); // a steady but uneven month of membership sales, for the demo
+      return { day: day.toISOString().slice(0, 10), amount: round(sales * per * mineShare), sales };
+    });
+    const sum = (xs: { amount: number }[]) => round(xs.reduce((n, d) => n + d.amount, 0));
+    const sales = series.reduce((n, d) => n + d.sales, 0);
+    return delay<DividendReport>({
+      pool, name: NAMES[pool], seeds, capSeeds: CAP, share: mineShare, seedSize: SPLIT[pool].seed, poolSeedsStaked: SPLIT[pool].staked,
+      pctOfSale: SPLIT[pool].pct, perMembership: per, myPerMembership: per * mineShare,
+      totals: { today: series.at(-1)!.amount, last7Days: sum(series.slice(-7)), last30Days: sum(series), allTime: sum(series), sales, averagePerSale: sales ? round(sum(series) / sales) : 0 },
+      series,
+      latest: Array.from({ length: 8 }, (_, i) => ({ id: `d${i}`, amount: round(per * mineShare), at: Date.now() - i * 41 * 60_000 })),
+      stakes: held.filter((h) => h.grove.pool === pool && h.grove.status !== 'sold').map((h) => ({
+        id: h.grove.id, seeds: h.grove.seeds, status: 'active' as const, plantedAt: h.grove.plantedAt, lockUntil: h.grove.lockUntil, alliReturned: h.grove.alliReturned,
+      })),
+    });
   },
   async morningDew() {
     let grown = 0;

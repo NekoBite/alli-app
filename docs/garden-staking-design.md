@@ -18,8 +18,8 @@ are in the Google Sheet "ALLI Garden Staking Model". The play layer, art directi
 
 | Pool (tree) | Who stakes | % of each sale | At 25 USD |
 |---|---|---|---|
-| 1 Current members (Coconut 🥥) | Members with an active membership, ALLI from the in-app balance | 4 | 1.00 |
-| 2 General public (Banana 🍌) | Anyone, ALLI from the in-app balance (bought on an exchange and deposited) | 4 | 1.00 |
+| 1 Current members (Apple 🍎) | Members with an active membership, ALLI from the in-app balance | 4 | 1.00 |
+| 2 General public (Orange 🍊) | Anyone, ALLI from the in-app balance (bought on an exchange and deposited) | 4 | 1.00 |
 | 3 Investors (Mango 🥭) | Staff plant it (OTC), a second staff member approves | 4 | 1.00 |
 | 4 Owner (Pineapple 🍍) | Staff plant it | 12 | 3.00 |
 | 5 USDT tree (Cherry 🍒) | Anyone, seeds bought with USDT; off until switched on | 0 | 0.00 |
@@ -31,6 +31,10 @@ The rest of a 25 USD sale: referral commission up to 12.50, buyback 5.00, team (
 - **The unstaked part of a pool stays with the platform.**
 - **Paid straight into the wallet at every sale.** The member is notified that fruit is ready; picking it up shows, in
   a popup, the share received from each tree since the last pick-up. Picking up moves no money.
+- **The owner's pool is not a tree.** It is a plain dividend, paid into the wallet like the others, with no fruit and no
+  pick-up. Whoever holds it sees an "Owner dividends" card on the Garden tab and a dividend report
+  (`app/garden/dividends.tsx`): share, what one membership sale pays, today, 7 days, 30 days and all time, the last 14
+  days as bars, the latest payments and the holdings.
 - **Locked for 3 months**, then any number of seeds can be taken out as ALLI, and the share falls with them. A full pool
   takes no more seeds until someone takes ALLI out.
 - **The portfolio** on the Garden tab shows the ALLI staked, what one membership sale pays the member across every pool,

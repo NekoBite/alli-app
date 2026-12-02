@@ -2,10 +2,13 @@ import type { Grove, Pool, PoolKey } from './types';
 
 export const POOL_ORDER: readonly PoolKey[] = ['members', 'public', 'investors', 'owner', 'usdt'];
 
+/** Pools drawn as trees. The owner's pool is a plain dividend, shown on its own dashboard instead. */
+export const TREE_POOLS: readonly PoolKey[] = POOL_ORDER.filter((p) => p !== 'owner');
+
 /** Each pool's tree. */
 export const TREES: Record<PoolKey, { tree: string; icon: string; who: string }> = {
-  members: { tree: 'Coconut', icon: '🥥', who: 'Current members' },
-  public: { tree: 'Banana', icon: '🍌', who: 'General public' },
+  members: { tree: 'Apple', icon: '🍎', who: 'Current members' },
+  public: { tree: 'Orange', icon: '🍊', who: 'General public' },
   investors: { tree: 'Mango', icon: '🥭', who: 'Investors' },
   owner: { tree: 'Pineapple', icon: '🍍', who: 'Owner' },
   usdt: { tree: 'Cherry', icon: '🍒', who: 'USDT tree' },
@@ -17,7 +20,7 @@ export const MAX_FRUIT_SHOWN = 14;
 export const treeName = (pool: PoolKey) => TREES[pool].tree;
 export const treeIcon = (pool: PoolKey) => TREES[pool].icon;
 
-/** "Coconut · 10 seeds". */
+/** "Apple · 10 seeds". */
 export function groveTitle(g: Pick<Grove, 'pool' | 'seeds'>): string {
   return `${treeName(g.pool)} · ${g.seeds.toLocaleString('en-US')} seed${g.seeds === 1 ? '' : 's'}`;
 }
