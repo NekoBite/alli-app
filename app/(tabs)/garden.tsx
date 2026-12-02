@@ -1,118 +1,96 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  FlatList,
-  useWindowDimensions,
-  View,
-  type ViewToken,
-} from 'react-native';
+import { FlatList, ScrollView, useWindowDimensions, View, type ViewToken } from 'react-native';
 
-import { Button, Card, InviteBanner, Pill, Screen, ScreenHeader, Text, comingSoon } from '@/components';
-import { useGardenStore } from '@/features/garden/store';
-import { useQuestStore } from '@/features/quests/store';
-import { WeeklyQuestStrip } from '@/features/quests/ui';
-import type { PlotView } from '@/features/garden/types';
-import { TreePage } from '@/features/garden/ui';
-import { colors, spacing, themed, useTheme } from '@/theme';
+import { Button, Card, EmptyState, InviteBanner, Pill, Screen, ScreenHeader, Text } from '@/components';
+import { groveTitle, rainLabel } from '@/features/garden/orchard/rules';
+import { useOrchardStore } from '@/features/garden/orchard/store';
+import type { Grove, Orchard } from '@/features/garden/orchard/types';
+import { GrovePage } from '@/features/garden/orchard/ui';
 import { useYouGet } from '@/features/referrals/ui';
+import { colors, spacing, themed, useTheme } from '@/theme';
 
-type Page = { key: string; view?: PlotView };
+type Page = { key: string; grove?: Grove };
 
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
-/** Sparkles first, then trees in trouble, then the rest; the dead and retired last. */
-function rank(view: PlotView): number {
-  if (view.claimableStars > 0) return 0;
-  if (view.health === 'wilting') return 1;
-  if (view.health === 'stressed') return 2;
-  if (view.health === 'thriving') return 3;
-  return 4;
-}
-
-function GardenScreen() {
+/**
+ * The Garden: ALLI's staking, drawn as an orchard (docs/garden-staking-design.md). One page per grove, swiped sideways,
+ * then a last page to plant more. Fruit hang on the trees with their amounts hidden until picked.
+ */
+export default function GardenScreen() {
   useTheme();
-  const youGetGarden = useYouGet('garden');
   const router = useRouter();
+  const youGetGarden = useYouGet('garden');
   const { width } = useWindowDimensions();
-  const { refresh, views, carbon, error } = useGardenStore();
-  const garden = useGardenStore((state) => state.garden);
-  const quest = useQuestStore((state) => state.snapshot);
-  const refreshQuest = useQuestStore((state) => state.refresh);
-  const [tick, setTick] = useState(0);
+  const { orchard, refresh, loading, error } = useOrchardStore();
   const [index, setIndex] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
 
-  useEffect(() => {
-    void refresh();
-    void refreshQuest();
-  }, [refresh, refreshQuest]);
-
-  // Re-project once a minute so the meters are seen to fall.
-  useEffect(() => {
-    const timer = setInterval(() => setTick((t) => t + 1), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-
-  // `garden` and `tick` are what change the projection.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const current = useMemo(() => views(), [views, garden, tick]);
-  const idsKey = current
-    .map((v) => v.id)
-    .sort()
-    .join('|');
-
-  // Sort by need only when the set of trees changes, so a page does not jump
-  // out from under the player the moment they collect its sparkles.
-  const order = useMemo(
-    () =>
-      [...current]
-        .sort((a, b) => rank(a) - rank(b) || b.plantedAt - a.plantedAt)
-        .map((v) => v.id),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [idsKey],
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+    }, [refresh]),
   );
+  // Fruit ripen on the hour: look again once a minute, so a green fruit is seen to ripen.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      void refresh();
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [refresh]);
 
-  const pages = useMemo<Page[]>(() => {
-    const byId = new Map(current.map((v) => [v.id, v]));
-    const trees = order
-      .map((id) => byId.get(id))
-      .filter((v): v is PlotView => v !== undefined)
-      .map((view) => ({ key: view.id, view }));
-    return [...trees, { key: 'plant' }];
-  }, [order, current]);
+  const active = useMemo(() => (orchard?.groves ?? []).filter((g) => g.status === 'active'), [orchard]);
+  const pending = useMemo(() => (orchard?.groves ?? []).filter((g) => g.status === 'pending_approval'), [orchard]);
+  const pages = useMemo<Page[]>(() => [...active.map((grove) => ({ key: grove.id, grove })), { key: 'plant' }], [active]);
+  const ripeTotal = active.reduce((n, g) => n + g.fruit.ripe, 0);
 
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const first = viewableItems[0];
     if (first && typeof first.index === 'number') setIndex(first.index);
   }, []);
 
-  const thriving = pages.filter((p) => p.view?.health === 'thriving').length;
-  const { score, multiplier } = carbon();
+  if (!orchard) {
+    return (
+      <Screen inTabs>
+        <ScreenHeader eyebrow="Stake to earn" title="Garden" />
+        {error ? <EmptyState title="The Garden could not load" body={error} actionLabel="Try again" onAction={() => void refresh()} /> : <Text variant="body" color={colors.textDim}>{loading ? 'Loading your orchard…' : ''}</Text>}
+      </Screen>
+    );
+  }
+
+  if (!orchard.enabled && active.length === 0 && pending.length === 0) {
+    return (
+      <Screen inTabs>
+        <ScreenHeader eyebrow="Stake to earn" title="Garden" right={<Pill label="Coming soon" color={colors.accent} filled />} />
+        <Card style={styles.soon}>
+          <Text variant="title" center>The Garden is almost ready</Text>
+          <Text variant="body" color={colors.textDim} center>
+            Plant a tree and every ALLI APP sale sends a share of its profit to its owners, as fruit you pick. We will tell you the moment it opens.
+          </Text>
+        </Card>
+      </Screen>
+    );
+  }
 
   return (
     <Screen inTabs scroll={false} style={styles.screen}>
       <View style={styles.top}>
-        <ScreenHeader eyebrow="Plant to earn" title="Garden" right={<Pill label="Beta" />} />
-        <InviteBanner
-          title="Invite gardeners"
-          subtitle={youGetGarden}
-          href="/referrals/garden"
-        />
+        <ScreenHeader eyebrow="Stake to earn" title="Garden" right={<Button label="Statement" variant="secondary" size="sm" onPress={() => router.push('/garden/statement')} />} />
+        <InviteBanner title="Invite gardeners" subtitle={youGetGarden} href="/referrals/garden" />
       </View>
       <View style={styles.header}>
         <Text variant="caption" color={colors.textDim}>
-          {pages.length - 1} {pages.length - 1 === 1 ? 'tree' : 'trees'} · {thriving} thriving
+          {active.length} {active.length === 1 ? 'grove' : 'groves'} · {ripeTotal} ripe
         </Text>
-        <Pill
-          label={`Carbon ${score > 0 ? '+' : ''}${score} · ${multiplier.toFixed(2)}×`}
-          color={score <= 0 ? colors.ok : colors.warn}
-        />
+        <Pill label={rainLabel(orchard.rain.ratio)} color={orchard.rain.ratio > 0 ? colors.ok : colors.textDim} />
       </View>
       {error ? (
         <Text variant="caption" color={colors.danger} style={styles.error}>
           {error}
         </Text>
       ) : null}
-      {quest ? <WeeklyQuestStrip snapshot={quest} onOpen={() => router.push('/quests/weekly')} /> : null}
 
       <FlatList
         data={pages}
@@ -124,11 +102,7 @@ function GardenScreen() {
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={VIEWABILITY}
         renderItem={({ item }) =>
-          item.view ? (
-            <TreePage view={item.view} width={width} />
-          ) : (
-            <PlantPage width={width} onPlant={() => router.push('/garden/shop')} first={pages.length === 1} />
-          )
+          item.grove ? <GrovePage grove={item.grove} width={width} now={now} /> : <PlantPage orchard={orchard} pending={pending} width={width} first={active.length === 0} />
         }
       />
 
@@ -141,52 +115,51 @@ function GardenScreen() {
   );
 }
 
-function PlantPage({ width, onPlant, first }: { width: number; onPlant: () => void; first: boolean }) {
+function PlantPage({ orchard, pending, width, first }: { orchard: Orchard; pending: Grove[]; width: number; first: boolean }) {
+  const router = useRouter();
   return (
-    <View style={[styles.plantPage, { width }]}>
+    <ScrollView style={{ width }} contentContainerStyle={styles.plantPage}>
       <Card style={styles.plantCard}>
         <Text variant="title" center>
-          {first ? 'Your garden is empty' : 'Plant another'}
+          {first ? 'Your orchard is empty' : 'Plant more'}
         </Text>
         <Text variant="body" color={colors.textDim} center>
-          A tree lives thirty days. Keep its water, sun and soil above the line and every night
-          leaves stars on its branches.
+          Every ALLI APP sale sends a share of its profit to tree owners, as fruit you pick. Amounts vary with sales and are not guaranteed.
         </Text>
+        {orchard.cherry.open ? (
+          <Button label={`Plant Cherries · ${orchard.cherry.pricePerTree} USDT each`} onPress={() => router.push('/garden/plant')} />
+        ) : (
+          <Text variant="caption" color={colors.textFaint} center>
+            Planting Cherries is not open at the moment.
+          </Text>
+        )}
         <Text variant="caption" color={colors.textFaint} center>
-          ALLI seeds play the low-carbon farm: weather moves the lines, compost is gathered, and
-          how you farm sets the multiplier. USDT seeds keep it simple.
+          Mango trees are planted by the ALLI team for ALLI holders. Contact us.
         </Text>
-        <Button label="Open the seed shop" onPress={onPlant} />
       </Card>
-    </View>
+      {pending.length > 0 ? (
+        <Card style={styles.plantCard}>
+          <Text variant="bodyStrong">Waiting for approval</Text>
+          {pending.map((g) => (
+            <Text key={g.id} variant="caption" color={colors.textDim}>
+              {groveTitle(g)}
+            </Text>
+          ))}
+        </Card>
+      ) : null}
+    </ScrollView>
   );
 }
 
 const styles = themed(() => ({
   screen: { paddingHorizontal: 0 },
   top: { paddingHorizontal: spacing.gutter, marginBottom: spacing.sm },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.gutter,
-    paddingVertical: spacing.sm,
-  },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.gutter, paddingVertical: spacing.sm },
   error: { paddingHorizontal: spacing.gutter },
-  dots: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textFaint },
   dotActive: { backgroundColor: colors.accent, width: 18 },
-  plantPage: { paddingHorizontal: spacing.gutter, paddingTop: spacing.xl },
+  plantPage: { paddingHorizontal: spacing.gutter, paddingTop: spacing.xl, gap: spacing.md, paddingBottom: spacing.xl },
   plantCard: { gap: spacing.md },
+  soon: { gap: spacing.md, marginTop: spacing.xl },
 }));
-
-export default comingSoon(GardenScreen, {
-  title: 'Garden',
-  blurb: 'Grow a tree, keep its water, sun and soil above the line, and collect the stars it leaves on its branches every night.',
-  tab: true,
-});
