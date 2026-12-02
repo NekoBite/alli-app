@@ -8,7 +8,7 @@ import { orchardApi } from '@/services/api';
 import { colors, spacing, themed, useTheme } from '@/theme';
 import { formatToken } from '@/utils/format';
 
-/** The Statement view: everything the member has picked, newest first. A CSV downloads in the browser. */
+/** The Statement view: every pick-up, newest first. A CSV downloads in the browser. */
 export default function StatementScreen() {
   useTheme();
   const [rows, setRows] = useState<PickRow[]>([]);
@@ -61,11 +61,11 @@ export default function StatementScreen() {
       <ScreenHeader eyebrow="Garden" title="Statement" back />
       {error ? <Text variant="caption" color={colors.danger}>{error}</Text> : null}
       {loaded && rows.length === 0 && !error ? (
-        <EmptyState title="Nothing picked yet" body="Fruit you pick, and the fruit added when you sell trees back, appear here." glyph="🍒" />
+        <EmptyState title="Nothing picked yet" body="Every time you pick up your fruit, what it held appears here. The money itself reached your wallet at each sale." glyph="🍒" />
       ) : (
         <>
           <Card style={styles.card}>
-            <Text variant="caption" color={colors.textDim}>Picked, as listed</Text>
+            <Text variant="caption" color={colors.textDim}>Picked up, as listed</Text>
             <Text variant="title">{formatToken(total)} USDT</Text>
             <Text variant="caption" color={colors.textFaint}>
               Rewards vary with sales and are not guaranteed. Past picks say nothing about the future.
@@ -75,7 +75,7 @@ export default function StatementScreen() {
           {rows.map((r) => (
             <ListRow
               key={r.id}
-              title={`${treeName(r.tree)}${r.trees > 1 ? ` · ${r.trees} trees` : ''}${r.sale ? ' · sold back' : ''}`}
+              title={`${r.pool ? treeName(r.pool) : 'All trees'} · ${r.sales} sale${r.sales === 1 ? '' : 's'}`}
               subtitle={new Date(r.at).toLocaleString()}
               right={`+${formatToken(r.amount)} USDT`}
             />

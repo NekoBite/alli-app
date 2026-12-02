@@ -4,103 +4,98 @@ import type {
   DewResult,
   Grove,
   Orchard,
-  PickAllResult,
   PickPage,
-  PickResult,
-  PlantResult,
-  SellResult,
-  TreeKind,
+  PickUpResult,
+  Pool,
+  PoolKey,
+  StakeResult,
+  UnstakeResult,
 } from '@/features/garden/orchard/types';
 
 /**
- * The Garden v2 surface (docs/garden-staking-design.md). Every call that moves money carries an Idempotency-Key, so a tap
- * that is retried after a lost answer happens once. The server decides everything: the phone reports that a member
- * tapped, never what a fruit is worth.
+ * The Garden surface (docs/garden-staking-design.md, section 0). Staking and taking out carry an Idempotency-Key, so a
+ * retried tap after a lost answer happens once. Picking up moves no money: the server paid it at each sale.
  */
 export interface OrchardApi {
   get(): Promise<Orchard>;
   picks(cursor?: string | null): Promise<PickPage>;
-  plantCherries(trees: number, key: string): Promise<PlantResult>;
-  /** Picks the oldest ripe fruit on one grove and reveals its amount. */
-  pick(groveId: string, key: string): Promise<PickResult>;
-  pickAll(key: string): Promise<PickAllResult>;
-  /** After the lock: picks every fruit and pays the ALLI fixed at planting. */
-  sell(groveId: string, key: string): Promise<SellResult>;
-  /** The one daily activity at launch: the first one grows every seed into a tree. */
+  /** ALLI from the in-app balance into the members' or the public pool. */
+  stake(pool: 'members' | 'public', seeds: number, key: string): Promise<StakeResult>;
+  /** Seeds of the USDT tree, bought from the USDT balance. */
+  buyUsdtSeeds(seeds: number, key: string): Promise<StakeResult>;
+  /** After the lock: seeds out of one stake (all of them when `seeds` is omitted), returned as ALLI. */
+  unstake(groveId: string, seeds: number | undefined, key: string): Promise<UnstakeResult>;
+  pickUp(groveId?: string): Promise<PickUpResult>;
   morningDew(): Promise<DewResult>;
 }
 
 // --- live (ALLIAPP-Current, src/routes/me.js) -------------------------------------------------
 
-type LiveGrove = {
-  id: number; tree: TreeKind; trees: number; status: Grove['status']; stage: 'seed' | 'tree';
-  plantedAt: string | null; lockUntil: string | null; canSell: boolean;
-  alliReturnedOnSale: string | null; pricePerTree: string | null; priceCurrency: 'ALLI' | 'USDT' | null;
-  note: string | null; pickedTotal: string; picked30d: string; fruit: { ripe: number; green: number };
-};
-type LiveOrchard = {
-  enabled: boolean;
-  cherry: { open: boolean; pricePerTree: string; maxTrees: number; alliPriceUsdt: string; alliReturnedPerTree: string | null };
-  mango: { pricePerTree: string };
-  lockMonths: number;
-  rain: { ratio: number };
-  groves: LiveGrove[];
-};
-
-const num = (v: string | number | null | undefined) => (v === null || v === undefined ? 0 : Number(v));
+type Num = string | number | null | undefined;
+const num = (v: Num) => (v === null || v === undefined ? 0 : Number(v));
 const ms = (v: string | null) => (v ? new Date(v).getTime() : null);
 
-export function toGrove(g: LiveGrove): Grove {
+type LivePool = Omit<Pool, 'seedSize' | 'pctOfSale' | 'perMembership' | 'myPerMembership'> & {
+  seedSize: string; pctOfSale: string; perMembership: string; perSeedPerMembership: string; myPerMembership: string;
+};
+type LiveGrove = Omit<Grove, 'id' | 'plantedAt' | 'lockUntil' | 'alliReturned' | 'pickedTotal'> & {
+  id: number; plantedAt: string | null; lockUntil: string | null; alliReturned: string | null; pickedTotal: string;
+};
+type LiveOrchard = {
+  enabled: boolean; lockMonths: number; membershipPrice: string; alliPriceUsdt: string; alliBalance: string; activeMember: boolean;
+  pools: LivePool[]; groves: LiveGrove[];
+  portfolio: { seeds: number; alliStaked: string; usdtTreeAlli: string; fruitReady: number; pickedTotal: string; perMembership: string };
+};
+
+export function toOrchard(o: LiveOrchard): Orchard {
   return {
-    id: String(g.id), tree: g.tree, trees: g.trees, status: g.status, stage: g.stage,
-    plantedAt: ms(g.plantedAt), lockUntil: ms(g.lockUntil), canSell: g.canSell,
-    alliReturnedOnSale: g.alliReturnedOnSale === null ? null : num(g.alliReturnedOnSale),
-    pricePerTree: g.pricePerTree === null ? null : num(g.pricePerTree), priceCurrency: g.priceCurrency,
-    note: g.note, pickedTotal: num(g.pickedTotal), picked30d: num(g.picked30d), fruit: { ripe: g.fruit.ripe, green: g.fruit.green },
+    enabled: o.enabled, lockMonths: o.lockMonths, membershipPrice: num(o.membershipPrice), alliPriceUsdt: num(o.alliPriceUsdt),
+    alliBalance: num(o.alliBalance), activeMember: o.activeMember,
+    pools: o.pools.map((p) => ({
+      pool: p.pool, name: p.name, currency: p.currency, access: p.access, open: p.open, canStake: p.canStake,
+      seedSize: num(p.seedSize), capSeeds: p.capSeeds, seedsStaked: p.seedsStaked, room: p.room,
+      pctOfSale: num(p.pctOfSale), perMembership: num(p.perMembership), mySeeds: p.mySeeds, myShare: p.myShare, myPerMembership: num(p.myPerMembership),
+    })),
+    groves: o.groves.map((g) => ({
+      id: String(g.id), pool: g.pool, seeds: g.seeds, status: g.status, source: g.source, stage: g.stage,
+      plantedAt: ms(g.plantedAt), lockUntil: ms(g.lockUntil), canUnstake: g.canUnstake,
+      alliReturned: g.alliReturned === null ? null : num(g.alliReturned), note: g.note, fruit: g.fruit, pickedTotal: num(g.pickedTotal),
+    })),
+    portfolio: {
+      seeds: o.portfolio.seeds, alliStaked: num(o.portfolio.alliStaked), usdtTreeAlli: num(o.portfolio.usdtTreeAlli),
+      fruitReady: o.portfolio.fruitReady, pickedTotal: num(o.portfolio.pickedTotal), perMembership: num(o.portfolio.perMembership),
+    },
   };
 }
 
+type LiveStake = { stakeId: number; pool?: PoolKey; seeds: number; repeated?: boolean };
+const toStake = (r: LiveStake, pool: PoolKey): StakeResult => ({ stakeId: String(r.stakeId), pool: r.pool ?? pool, seeds: r.seeds, repeated: !!r.repeated });
+
 export const allirunOrchard: OrchardApi = {
-  async get() {
-    const o = await request<LiveOrchard>('/api/me/garden');
-    return {
-      enabled: o.enabled,
-      cherry: {
-        open: o.cherry.open, pricePerTree: num(o.cherry.pricePerTree), maxTrees: o.cherry.maxTrees,
-        alliPriceUsdt: num(o.cherry.alliPriceUsdt), alliReturnedPerTree: o.cherry.alliReturnedPerTree === null ? null : num(o.cherry.alliReturnedPerTree),
-      },
-      mango: { pricePerTree: num(o.mango.pricePerTree) },
-      lockMonths: o.lockMonths,
-      rain: o.rain,
-      groves: o.groves.map(toGrove),
-    };
-  },
+  get: async () => toOrchard(await request<LiveOrchard>('/api/me/garden')),
   async picks(cursor) {
-    const r = await request<{ items: { id: number; stakeId: number; tree: TreeKind; trees: number; amount: string; sale: boolean; createdAt: string }[]; nextCursor: number | null }>(
+    const r = await request<{ items: { id: number; pool: PoolKey | null; amount: string; sales: number; createdAt: string }[]; nextCursor: number | null }>(
       `/api/me/garden/picks${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
     );
     return {
-      items: r.items.map((i) => ({ id: String(i.id), groveId: String(i.stakeId), tree: i.tree, trees: i.trees, amount: num(i.amount), sale: i.sale, at: new Date(i.createdAt).getTime() })),
+      items: r.items.map((i) => ({ id: String(i.id), pool: i.pool, amount: num(i.amount), sales: i.sales, at: new Date(i.createdAt).getTime() })),
       nextCursor: r.nextCursor === null ? null : String(r.nextCursor),
     };
   },
-  async plantCherries(trees, key) {
-    const r = await request<{ stakeId: number; trees: number; usdtPaid: string; alliReturnedOnSale: string; lockUntil: string; repeated?: boolean }>('/api/me/garden/cherry', {
-      method: 'POST', body: { trees }, idempotencyKey: key,
-    });
-    return { stakeId: String(r.stakeId), trees: r.trees, usdtPaid: num(r.usdtPaid), alliReturnedOnSale: num(r.alliReturnedOnSale), lockUntil: new Date(r.lockUntil).getTime(), repeated: !!r.repeated };
+  stake: async (pool, seeds, key) => toStake(await request<LiveStake>('/api/me/garden/stake', { method: 'POST', body: { pool, seeds }, idempotencyKey: key }), pool),
+  buyUsdtSeeds: async (seeds, key) => toStake(await request<LiveStake>('/api/me/garden/usdt', { method: 'POST', body: { seeds }, idempotencyKey: key }), 'usdt'),
+  async unstake(groveId, seeds, key) {
+    const r = await request<{ alliReturned: string; alliBalance: string; seedsLeft?: number; repeated: boolean }>(
+      `/api/me/garden/stakes/${encodeURIComponent(groveId)}/unstake`,
+      { method: 'POST', body: seeds === undefined ? {} : { seeds }, idempotencyKey: key },
+    );
+    return { alliReturned: num(r.alliReturned), alliBalance: num(r.alliBalance), seedsLeft: r.seedsLeft ?? 0, repeated: r.repeated };
   },
-  async pick(groveId, key) {
-    const r = await request<{ amount: string; balance: string; repeated: boolean }>(`/api/me/garden/trees/${encodeURIComponent(groveId)}/pick`, { method: 'POST', idempotencyKey: key });
-    return { amount: num(r.amount), balance: num(r.balance), repeated: r.repeated };
-  },
-  async pickAll(key) {
-    const r = await request<{ amount: string; balance: string; repeated: boolean; groves: number }>('/api/me/garden/pick-all', { method: 'POST', idempotencyKey: key });
-    return { amount: num(r.amount), balance: num(r.balance), repeated: r.repeated, groves: r.groves };
-  },
-  async sell(groveId, key) {
-    const r = await request<{ alliReturned: string; fruitPicked: string; alliBalance: string; repeated: boolean }>(`/api/me/garden/trees/${encodeURIComponent(groveId)}/sell`, { method: 'POST', idempotencyKey: key });
-    return { alliReturned: num(r.alliReturned), fruitPicked: num(r.fruitPicked), alliBalance: num(r.alliBalance), repeated: r.repeated };
+  async pickUp(groveId) {
+    const r = await request<{ amount: string; sales: number; balance: string; trees: { stakeId: number; pool: PoolKey; amount: string }[] }>(
+      '/api/me/garden/pick-up', { method: 'POST', body: groveId ? { stakeId: groveId } : {} },
+    );
+    return { amount: num(r.amount), sales: r.sales, balance: num(r.balance), trees: r.trees.map((t) => ({ stakeId: String(t.stakeId), pool: t.pool, amount: num(t.amount) })) };
   },
   morningDew: () => request('/api/me/garden/activities/morning-dew', { method: 'POST' }),
 };
@@ -108,46 +103,45 @@ export const allirunOrchard: OrchardApi = {
 // --- mock (the demo, and `npm run web`) ------------------------------------------------------
 
 const DAY = 86_400_000;
-const NOW = () => Date.now();
+const NAMES: Record<PoolKey, string> = {
+  members: 'Current members (Coconut)', public: 'General public (Banana)', investors: 'Investors (Mango)', owner: 'Owner (Pineapple)', usdt: 'USDT tree (Cherry)',
+};
+const SPLIT: Record<PoolKey, { pct: number; seed: number; staked: number; open: boolean; access: Pool['access'] }> = {
+  members: { pct: 4, seed: 1_000_000, staked: 310, open: true, access: 'members' },
+  public: { pct: 4, seed: 1_000_000, staked: 145, open: true, access: 'anyone' },
+  investors: { pct: 4, seed: 1_000_000, staked: 500, open: true, access: 'staff' },
+  owner: { pct: 12, seed: 1_000_000, staked: 1000, open: true, access: 'staff' },
+  usdt: { pct: 0, seed: 100, staked: 0, open: false, access: 'anyone' },
+};
+const CAP = 1000;
+const PRICE = 25;
 
-/** What a mock grove holds, kept apart from the Grove the app sees: the app never gets an unpicked amount. */
-type Held = { grove: Grove; fruit: number[]; green: number[] };
-
+type Held = { grove: Grove; unpicked: number };
 let held: Held[] = [];
-let usdtBalance = 412.5;
 let alliBalance = 0;
+let usdtBalance = 0;
 let picks: PickPage['items'] = [];
 let seq = 100;
 const seen = new Map<string, unknown>();
 
 function seed(): void {
-  const now = NOW();
-  held = [
-    {
-      grove: {
-        id: 'mango-1', tree: 'mango', trees: 3, status: 'active', stage: 'tree', plantedAt: now - 62 * DAY, lockUntil: now + 118 * DAY, canSell: false,
-        alliReturnedOnSale: 3_000_000, pricePerTree: 1_000_000, priceCurrency: 'ALLI', note: null, pickedTotal: 41.2, picked30d: 17.4, fruit: { ripe: 0, green: 0 },
-      },
-      fruit: [0.37, 0.52, 0.29, 0.61, 0.44, 0.33, 0.48],
-      green: [0.21],
+  const now = Date.now();
+  const grove = (id: string, pool: PoolKey, seeds: number, ageDays: number, fruit: number, unpicked: number, stage: Grove['stage'] = 'tree'): Held => ({
+    grove: {
+      id, pool, seeds, status: 'active', source: pool === 'investors' || pool === 'owner' ? 'staff_otc' : 'self', stage,
+      plantedAt: now - ageDays * DAY, lockUntil: now + (90 - ageDays) * DAY, canUnstake: ageDays >= 90,
+      alliReturned: seeds * SPLIT[pool].seed, note: null, fruit, pickedTotal: 3.2,
     },
-    {
-      grove: {
-        id: 'cherry-1', tree: 'cherry', trees: 2, status: 'active', stage: 'seed', plantedAt: now - 2 * DAY, lockUntil: now + 178 * DAY, canSell: false,
-        alliReturnedOnSale: 4000, pricePerTree: 100, priceCurrency: 'USDT', note: null, pickedTotal: 0, picked30d: 0, fruit: { ripe: 0, green: 0 },
-      },
-      fruit: [0.08, 0.11],
-      green: [],
-    },
-  ];
+    unpicked,
+  });
+  held = [grove('s-members', 'members', 10, 40, 6, 0.06), grove('s-public', 'public', 25, 95, 4, 0.1), grove('s-public-2', 'public', 5, 2, 1, 0.005, 'seed')];
+  alliBalance = 42_000_000;
   usdtBalance = 412.5;
-  alliBalance = 0;
-  picks = [{ id: 'p1', groveId: 'mango-1', tree: 'mango', trees: 3, amount: 0.41, sale: false, at: now - 3 * DAY }];
+  picks = [{ id: 'p1', pool: null, amount: 0.84, sales: 21, at: now - 3 * DAY }];
   seen.clear();
 }
 seed();
 
-const view = (h: Held): Grove => ({ ...h.grove, fruit: { ripe: h.fruit.length, green: h.green.length } });
 const once = <T>(key: string, run: () => T): T => {
   if (seen.has(key)) return { ...(seen.get(key) as object), repeated: true } as T;
   const result = run();
@@ -156,70 +150,97 @@ const once = <T>(key: string, run: () => T): T => {
 };
 const find = (id: string) => {
   const h = held.find((x) => x.grove.id === id);
-  if (!h) throw new ApiError('Tree not found', 404);
+  if (!h) throw new ApiError('Stake not found', 404);
   return h;
 };
-const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) * 1e6) / 1e6;
+const mine = (pool: PoolKey) => held.filter((h) => h.grove.pool === pool && h.grove.status === 'active').reduce((n, h) => n + h.grove.seeds, 0);
+const round = (n: number) => Math.round(n * 1e8) / 1e8;
+
+function plant(pool: PoolKey, seeds: number): StakeResult {
+  const now = Date.now();
+  const id = `s-${++seq}`;
+  held.push({
+    grove: { id, pool, seeds, status: 'active', source: 'self', stage: 'seed', plantedAt: now, lockUntil: now + 90 * DAY, canUnstake: false, alliReturned: seeds * (pool === 'usdt' ? 100 / 0.0001 : SPLIT[pool].seed), note: null, fruit: 0, pickedTotal: 0 },
+    unpicked: 0,
+  });
+  SPLIT[pool].staked += seeds;
+  return { stakeId: id, pool, seeds, repeated: false };
+}
 
 const mock: OrchardApi = {
-  get: () =>
-    delay<Orchard>({
-      enabled: true,
-      cherry: { open: true, pricePerTree: 100, maxTrees: 0, alliPriceUsdt: 0.05, alliReturnedPerTree: 2000 },
-      mango: { pricePerTree: 1_000_000 },
-      lockMonths: 6,
-      rain: { ratio: 1.2 },
-      groves: held.map(view).map((g) => ({ ...g, canSell: g.status === 'active' && !!g.lockUntil && g.lockUntil <= NOW() })),
-    }),
+  get() {
+    const pools: Pool[] = (Object.keys(SPLIT) as PoolKey[]).map((key) => {
+      const s = SPLIT[key];
+      const my = mine(key);
+      const perMembership = (PRICE * s.pct) / 100;
+      const open = s.open && s.access !== 'staff';
+      return {
+        pool: key, name: NAMES[key], currency: key === 'usdt' ? 'USDT' : 'ALLI', access: s.access, open: s.open, canStake: open,
+        seedSize: s.seed, capSeeds: CAP, seedsStaked: s.staked, room: CAP - s.staked, pctOfSale: s.pct, perMembership,
+        mySeeds: my, myShare: my / CAP, myPerMembership: (perMembership * my) / CAP,
+      };
+    });
+    const active = held.filter((h) => h.grove.status === 'active');
+    return delay<Orchard>({
+      enabled: true, lockMonths: 3, membershipPrice: PRICE, alliPriceUsdt: 0.0001, alliBalance, activeMember: true,
+      pools,
+      groves: held.map((h) => ({ ...h.grove })),
+      portfolio: {
+        seeds: active.reduce((n, h) => n + h.grove.seeds, 0),
+        alliStaked: active.filter((h) => h.grove.pool !== 'usdt').reduce((n, h) => n + (h.grove.alliReturned ?? 0), 0),
+        usdtTreeAlli: active.filter((h) => h.grove.pool === 'usdt').reduce((n, h) => n + (h.grove.alliReturned ?? 0), 0),
+        fruitReady: held.filter((h) => h.unpicked > 0).length,
+        pickedTotal: held.reduce((n, h) => n + h.grove.pickedTotal, 0),
+        perMembership: pools.reduce((n, p) => n + p.myPerMembership, 0),
+      },
+    });
+  },
   picks: () => delay({ items: [...picks].sort((a, b) => b.at - a.at), nextCursor: null }, 200),
-  async plantCherries(trees, key) {
-    return delay(once(key, () => {
-      const cost = trees * 100;
-      if (cost > usdtBalance) throw new ApiError('Insufficient balance', 402);
-      usdtBalance -= cost;
-      const now = NOW();
-      const id = `cherry-${++seq}`;
-      held.push({
-        grove: { id, tree: 'cherry', trees, status: 'active', stage: 'seed', plantedAt: now, lockUntil: now + 182 * DAY, canSell: false, alliReturnedOnSale: trees * 2000, pricePerTree: 100, priceCurrency: 'USDT', note: null, pickedTotal: 0, picked30d: 0, fruit: { ripe: 0, green: 0 } },
-        fruit: [], green: [],
-      });
-      return { stakeId: id, trees, usdtPaid: cost, alliReturnedOnSale: trees * 2000, lockUntil: now + 182 * DAY, repeated: false };
-    }), 600);
-  },
-  async pick(groveId, key) {
-    return delay(once(key, () => {
+  stake: async (pool, seeds, key) =>
+    delay(once(key, () => {
+      const cost = seeds * SPLIT[pool].seed;
+      if (cost > alliBalance) throw new ApiError(`You need ${cost.toLocaleString('en-US')} ALLI in your ALLI APP balance`, 400);
+      if (seeds > CAP - SPLIT[pool].staked) throw new ApiError('This pool is full.', 400);
+      alliBalance -= cost;
+      return plant(pool, seeds);
+    }), 500),
+  buyUsdtSeeds: async (seeds, key) =>
+    delay(once(key, () => {
+      if (!SPLIT.usdt.open) throw new ApiError('The USDT tree is not open.', 403);
+      if (seeds * 100 > usdtBalance) throw new ApiError('Insufficient balance', 402);
+      usdtBalance -= seeds * 100;
+      return plant('usdt', seeds);
+    }), 500),
+  unstake: async (groveId, seeds, key) =>
+    delay(once(key, () => {
       const h = find(groveId);
-      const amount = h.fruit.shift();
-      if (amount === undefined) throw new ApiError('No fruit is ripe yet.', 409);
-      usdtBalance += amount;
-      h.grove.pickedTotal += amount; h.grove.picked30d += amount;
-      picks.push({ id: `p${++seq}`, groveId, tree: h.grove.tree, trees: h.grove.trees, amount, sale: false, at: NOW() });
-      return { amount, balance: usdtBalance, repeated: false };
-    }), 250);
-  },
-  async pickAll(key) {
-    return delay(once(key, () => {
-      let total = 0; let groves = 0;
-      for (const h of held.filter((x) => x.grove.status === 'active' && x.fruit.length)) {
-        const amount = sum(h.fruit); h.fruit = [];
-        total += amount; groves += 1;
-        h.grove.pickedTotal += amount; h.grove.picked30d += amount;
-        picks.push({ id: `p${++seq}`, groveId: h.grove.id, tree: h.grove.tree, trees: h.grove.trees, amount, sale: false, at: NOW() });
+      if (!h.grove.lockUntil || h.grove.lockUntil > Date.now()) throw new ApiError('This stake is still locked.', 409);
+      const out = seeds ?? h.grove.seeds;
+      if (out > h.grove.seeds) throw new ApiError(`This stake has ${h.grove.seeds} seeds`, 400);
+      const alli = ((h.grove.alliReturned ?? 0) * out) / h.grove.seeds;
+      alliBalance += alli;
+      h.grove.alliReturned = (h.grove.alliReturned ?? 0) - alli;
+      h.grove.seeds -= out;
+      SPLIT[h.grove.pool].staked -= out;
+      if (h.grove.seeds === 0) {
+        h.grove.status = 'sold';
+        h.grove.seeds = out;
       }
-      if (!groves) throw new ApiError('No fruit is ripe yet.', 409);
-      usdtBalance += total;
-      return { amount: sum([total]), balance: usdtBalance, repeated: false, groves };
-    }), 300);
-  },
-  async sell(groveId, key) {
-    return delay(once(key, () => {
-      const h = find(groveId);
-      if (!h.grove.lockUntil || h.grove.lockUntil > NOW()) throw new ApiError('This tree is still locked.', 409);
-      const fruit = sum([...h.fruit, ...h.green]);
-      usdtBalance += fruit; alliBalance += h.grove.alliReturnedOnSale ?? 0;
-      h.grove.status = 'sold';
-      return { alliReturned: h.grove.alliReturnedOnSale ?? 0, fruitPicked: fruit, alliBalance, repeated: false };
-    }), 500);
+      return { alliReturned: alli, alliBalance, seedsLeft: h.grove.status === 'sold' ? 0 : h.grove.seeds, repeated: false };
+    }), 500),
+  async pickUp(groveId) {
+    const ready = held.filter((h) => h.unpicked > 0 && (!groveId || h.grove.id === groveId));
+    if (!ready.length) throw new ApiError('No fruit to pick up yet.', 409);
+    const amount = round(ready.reduce((n, h) => n + h.unpicked, 0));
+    const sales = Math.max(...ready.map((h) => h.grove.fruit));
+    const trees = ready.map((h) => ({ stakeId: h.grove.id, pool: h.grove.pool, amount: h.unpicked }));
+    for (const h of ready) {
+      h.grove.pickedTotal += h.unpicked;
+      h.unpicked = 0;
+      h.grove.fruit = 0;
+    }
+    picks.push({ id: `p${++seq}`, pool: groveId ? ready[0]!.grove.pool : null, amount, sales, at: Date.now() });
+    return delay({ amount, sales, balance: usdtBalance, trees }, 300);
   },
   async morningDew() {
     let grown = 0;
@@ -229,8 +250,11 @@ const mock: OrchardApi = {
 };
 
 /** Test hook: put the mock back as it started. */
-export const resetMockOrchard = seed;
-/** Test hook: the mock's USDT balance. */
-export const mockOrchardBalance = () => usdtBalance;
+export function resetMockOrchard() {
+  SPLIT.members.staked = 310; SPLIT.public.staked = 145; SPLIT.usdt.staked = 0; SPLIT.usdt.open = false;
+  seed();
+}
+/** Test hook: the mock's ALLI balance. */
+export const mockOrchardAlli = () => alliBalance;
 
 export const orchardApi: OrchardApi = isAllirun ? allirunOrchard : mock;

@@ -1,58 +1,83 @@
 /**
- * Garden v2, the member's side (docs/garden-staking-design.md). A tree is a stake: a Mango holds ALLI (planted by staff for
- * OTC investors), a Cherry costs USDT (planted by members). Both pay USDT fruit from every Run sale. The server owns the
- * money; this app counts fruit and shows what the server says. An unpicked amount is never sent, so it is never here.
+ * The Garden: ALLI staking in five pools, each drawn as a tree (docs/garden-staking-design.md, section 0). Every ALLI APP
+ * sale pays each pool a share of its price; a staker gets their seeds ÷ the pool size of it, straight into their USDT
+ * wallet. Picking up the fruit shows what was paid. The server owns the money; this app shows what it says.
  */
-export type TreeKind = 'mango' | 'cherry';
+export type PoolKey = 'members' | 'public' | 'investors' | 'owner' | 'usdt';
 
-/** One planting of N trees. */
+/** Who stakes into a pool: members with an active membership, anyone, or staff on a member's behalf. */
+export type PoolAccess = 'members' | 'anyone' | 'staff';
+
+export type Pool = {
+  pool: PoolKey;
+  name: string;
+  /** What a seed is bought with: ALLI, or USDT for the USDT tree. */
+  currency: 'ALLI' | 'USDT';
+  access: PoolAccess;
+  /** Taking new seeds now (Garden on, pool open). */
+  open: boolean;
+  /** This member can stake here now. */
+  canStake: boolean;
+  seedSize: number;
+  capSeeds: number;
+  seedsStaked: number;
+  room: number;
+  /** % of every sale this pool gets, and what that is at one membership. */
+  pctOfSale: number;
+  perMembership: number;
+  mySeeds: number;
+  /** mySeeds ÷ capSeeds. */
+  myShare: number;
+  /** What one membership sale pays this member from this pool. */
+  myPerMembership: number;
+};
+
+/** One stake: seeds put in at one time, with its own lock. */
 export type Grove = {
   id: string;
-  tree: TreeKind;
-  trees: number;
+  pool: PoolKey;
+  seeds: number;
   status: 'active' | 'sold' | 'pending_approval';
-  /** A new planting is a seed until its owner does their first daily activity. Cosmetic: money never waits for it. */
+  source: 'self' | 'staff_otc';
+  /** A seed until its owner does their first daily activity. Cosmetic: the money never waits for it. */
   stage: 'seed' | 'tree';
   plantedAt: number | null;
   lockUntil: number | null;
-  /** The lock has ended and the grove can be sold back. */
-  canSell: boolean;
-  /** ALLI a sell-back pays: fixed at planting and known from day one. */
-  alliReturnedOnSale: number | null;
-  pricePerTree: number | null;
-  priceCurrency: 'ALLI' | 'USDT' | null;
-  /** A note the staff left for the member (OTC plantings). */
+  canUnstake: boolean;
+  /** ALLI that taking all of it out returns. */
+  alliReturned: number | null;
   note: string | null;
+  /** Sales paid since the last pick-up: the fruit on the tree. Counted, not valued, until picked up. */
+  fruit: number;
   pickedTotal: number;
-  picked30d: number;
-  /** Fruit are counted, never valued. Green fruit are this hour's sales and cannot be picked yet. */
-  fruit: { ripe: number; green: number };
 };
 
 export type Orchard = {
-  /** Planting is open (staff switch). Picking and selling work whatever this says. */
   enabled: boolean;
-  cherry: {
-    open: boolean;
-    pricePerTree: number;
-    /** 0 = no maximum per member. */
-    maxTrees: number;
-    alliPriceUsdt: number;
-    /** ALLI one Cherry returns on sale-back at today's ALLI price (it is fixed on planting day). */
-    alliReturnedPerTree: number | null;
-  };
-  mango: { pricePerTree: number };
   lockMonths: number;
-  /** Today's community rain against the 7-day average. Never the member's amount. */
-  rain: { ratio: number };
+  membershipPrice: number;
+  alliPriceUsdt: number;
+  alliBalance: number;
+  activeMember: boolean;
+  pools: Pool[];
   groves: Grove[];
+  portfolio: {
+    seeds: number;
+    alliStaked: number;
+    usdtTreeAlli: number;
+    /** Stakes with fruit waiting to be picked up. */
+    fruitReady: number;
+    pickedTotal: number;
+    /** What one membership sale pays this member across every pool. */
+    perMembership: number;
+  };
 };
 
-export type PickResult = { amount: number; balance: number; repeated: boolean };
-export type PickAllResult = PickResult & { groves: number };
-export type PlantResult = { stakeId: string; trees: number; usdtPaid: number; alliReturnedOnSale: number; lockUntil: number; repeated: boolean };
-export type SellResult = { alliReturned: number; fruitPicked: number; alliBalance: number; repeated: boolean };
+export type StakeResult = { stakeId: string; pool: PoolKey; seeds: number; repeated: boolean };
+export type UnstakeResult = { alliReturned: number; alliBalance: number; seedsLeft: number; repeated: boolean };
+/** The popup after picking up: what was paid since the last pick-up. It is already in the wallet. */
+export type PickUpResult = { amount: number; sales: number; balance: number; trees: { stakeId: string; pool: PoolKey; amount: number }[] };
 export type DewResult = { playedToday: boolean; grown: number };
 
-export type PickRow = { id: string; groveId: string; tree: TreeKind; trees: number; amount: number; sale: boolean; at: number };
+export type PickRow = { id: string; pool: PoolKey | null; amount: number; sales: number; at: number };
 export type PickPage = { items: PickRow[]; nextCursor: string | null };

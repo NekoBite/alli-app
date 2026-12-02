@@ -1,29 +1,27 @@
 import { create } from 'zustand';
 
 import { orchardApi } from '@/services/api';
-import type { Orchard, PickAllResult, PickResult, PlantResult, SellResult } from './types';
+import type { Orchard, PickUpResult, StakeResult, UnstakeResult } from './types';
 import { newKey } from './rules';
 
 type OrchardState = {
   orchard?: Orchard;
   loading: boolean;
-  /** The grove or action a request is in flight on ('all' for pick-all), so its button goes quiet. */
+  /** What a request is in flight on ('stake', 'pick', a stake id), so its button goes quiet. */
   busy?: string;
   error?: string;
 
   refresh: () => Promise<void>;
-  plantCherries: (trees: number) => Promise<PlantResult>;
-  pick: (groveId: string) => Promise<PickResult>;
-  pickAll: () => Promise<PickAllResult>;
-  sell: (groveId: string) => Promise<SellResult>;
+  stake: (pool: 'members' | 'public' | 'usdt', seeds: number) => Promise<StakeResult>;
+  unstake: (groveId: string, seeds: number | undefined) => Promise<UnstakeResult>;
+  pickUp: () => Promise<PickUpResult>;
   /** Morning dew: grows every seed. Returns how many grew. */
   dew: () => Promise<number>;
 };
 
 /**
- * Planting and selling keep their Idempotency-Key until the server answers, so a lost answer followed by a second tap pays
- * once. A pick takes a fresh key each time: a second pick is a second fruit, which is the member's own money anyway. The
- * server's answer is authoritative: after every action the orchard is read again.
+ * Staking and taking out keep their Idempotency-Key until the server answers, so a lost answer followed by a second tap
+ * happens once. After every action the orchard is read again: the server's answer is what the screen shows.
  */
 export const useOrchardStore = create<OrchardState>((set, get) => {
   const retries = new Map<string, string>();
@@ -32,20 +30,18 @@ export const useOrchardStore = create<OrchardState>((set, get) => {
     retries.set(action, k);
     return k;
   };
-  const settled = (action: string) => retries.delete(action);
 
   async function run<T>(action: string, busy: string, fn: (key: string) => Promise<T>): Promise<T> {
     set({ busy, error: undefined });
     try {
       const out = await fn(keyFor(action));
-      settled(action);
+      retries.delete(action);
       await get().refresh();
       return out;
     } catch (error) {
-      // A refused request (402, 409…) is final: the next tap is a new one. A network failure keeps its key.
+      // A refusal (4xx) is final, so the next tap is a new request. A network failure keeps its key for the retry.
       const status = (error as { status?: number }).status;
-      if (status && status < 500) settled(action);
-      set({ error: (error as Error).message });
+      if (status && status < 500) retries.delete(action);
       throw error;
     } finally {
       set({ busy: undefined });
@@ -54,7 +50,6 @@ export const useOrchardStore = create<OrchardState>((set, get) => {
 
   return {
     loading: false,
-
     async refresh() {
       set({ loading: true });
       try {
@@ -63,11 +58,10 @@ export const useOrchardStore = create<OrchardState>((set, get) => {
         set({ loading: false, error: (error as Error).message });
       }
     },
-
-    plantCherries: (trees) => run(`plant:${trees}`, 'plant', (key) => orchardApi.plantCherries(trees, key)),
-    pick: (groveId) => run(`pick:${groveId}:${Date.now()}`, groveId, (key) => orchardApi.pick(groveId, key)),
-    pickAll: () => run(`all:${Date.now()}`, 'all', (key) => orchardApi.pickAll(key)),
-    sell: (groveId) => run(`sell:${groveId}`, groveId, (key) => orchardApi.sell(groveId, key)),
+    stake: (pool, seeds) =>
+      run(`stake:${pool}:${seeds}`, 'stake', (key) => (pool === 'usdt' ? orchardApi.buyUsdtSeeds(seeds, key) : orchardApi.stake(pool, seeds, key))),
+    unstake: (groveId, seeds) => run(`unstake:${groveId}:${seeds ?? 'all'}`, groveId, (key) => orchardApi.unstake(groveId, seeds, key)),
+    pickUp: () => run(`pick:${Date.now()}`, 'pick', () => orchardApi.pickUp()),
     async dew() {
       const r = await orchardApi.morningDew();
       await get().refresh();

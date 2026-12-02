@@ -1,31 +1,42 @@
-import type { Grove, TreeKind } from './types';
+import type { Grove, Pool, PoolKey } from './types';
 
-/** Most ripe fruit drawn on a tree; the rest are counted beside it, so a member away for a month sees a full tree, not a thousand sprites. */
+export const POOL_ORDER: readonly PoolKey[] = ['members', 'public', 'investors', 'owner', 'usdt'];
+
+/** Each pool's tree. */
+export const TREES: Record<PoolKey, { tree: string; icon: string; who: string }> = {
+  members: { tree: 'Coconut', icon: '🥥', who: 'Current members' },
+  public: { tree: 'Banana', icon: '🍌', who: 'General public' },
+  investors: { tree: 'Mango', icon: '🥭', who: 'Investors' },
+  owner: { tree: 'Pineapple', icon: '🍍', who: 'Owner' },
+  usdt: { tree: 'Cherry', icon: '🍒', who: 'USDT tree' },
+};
+
+/** Most fruit drawn on a tree; the rest are counted beside it. */
 export const MAX_FRUIT_SHOWN = 14;
 
-export const treeName = (tree: TreeKind) => (tree === 'mango' ? 'Mango' : 'Cherry');
-export const treeIcon = (tree: TreeKind) => (tree === 'mango' ? '🥭' : '🍒');
+export const treeName = (pool: PoolKey) => TREES[pool].tree;
+export const treeIcon = (pool: PoolKey) => TREES[pool].icon;
 
-/** "Mango grove · 3 trees", or "Cherry tree" for one. */
-export function groveTitle(grove: Pick<Grove, 'tree' | 'trees'>): string {
-  return grove.trees === 1
-    ? `${treeName(grove.tree)} tree`
-    : `${treeName(grove.tree)} grove · ${grove.trees.toLocaleString('en-US')} trees`;
+/** "Coconut · 10 seeds". */
+export function groveTitle(g: Pick<Grove, 'pool' | 'seeds'>): string {
+  return `${treeName(g.pool)} · ${g.seeds.toLocaleString('en-US')} seed${g.seeds === 1 ? '' : 's'}`;
 }
 
-/** What the plaque shows for the size of a grove: a border by count, never a bigger tree. */
-export function plaqueTier(trees: number): 'bronze' | 'silver' | 'gold' {
-  if (trees >= 100) return 'gold';
-  if (trees >= 10) return 'silver';
+/** The plaque border by number of seeds, never a bigger tree. */
+export function plaqueTier(seeds: number): 'bronze' | 'silver' | 'gold' {
+  if (seeds >= 100) return 'gold';
+  if (seeds >= 10) return 'silver';
   return 'bronze';
 }
 
-/** How the ripe and green fruit are drawn: up to MAX_FRUIT_SHOWN ripe sprites, the rest counted. */
-export function fruitSprites(fruit: { ripe: number; green: number }) {
-  const ripe = Math.max(0, Math.floor(fruit.ripe));
-  const shown = Math.min(ripe, MAX_FRUIT_SHOWN);
-  return { ripeShown: shown, ripeHidden: ripe - shown, green: Math.max(0, Math.min(Math.floor(fruit.green), MAX_FRUIT_SHOWN)) };
+export function fruitSprites(fruit: number) {
+  const n = Math.max(0, Math.floor(fruit));
+  const shown = Math.min(n, MAX_FRUIT_SHOWN);
+  return { shown, hidden: n - shown };
 }
+
+/** "1.00 %", "0.10 %". */
+export const shareLabel = (share: number) => `${(share * 100).toFixed(share >= 0.1 ? 1 : 2)} %`;
 
 /** 0 at planting, 1 when the lock ends. */
 export function lockProgress(plantedAt: number | null, lockUntil: number | null, now: number): number {
@@ -33,7 +44,6 @@ export function lockProgress(plantedAt: number | null, lockUntil: number | null,
   return Math.min(1, Math.max(0, (now - plantedAt) / (lockUntil - plantedAt)));
 }
 
-/** "182 days left", "1 day left", or "Unlocked". */
 export function lockLabel(lockUntil: number | null, now: number): string {
   if (!lockUntil) return '';
   const days = Math.ceil((lockUntil - now) / 86_400_000);
@@ -41,34 +51,42 @@ export function lockLabel(lockUntil: number | null, now: number): string {
   return days === 1 ? '1 day left' : `${days} days left`;
 }
 
-/** What planting N Cherries costs and what selling them back returns, at the ALLI price today. */
-export function plantQuote(trees: number, pricePerTree: number, alliPriceUsdt: number) {
-  const usdt = trees * pricePerTree;
-  return { usdt, alliReturned: alliPriceUsdt > 0 ? usdt / alliPriceUsdt : null };
+/** The most seeds a member can stake now: what they can pay for, and what room the pool has. */
+export function maxSeeds(balance: number, pool: Pick<Pool, 'seedSize' | 'room'>): number {
+  const byBalance = pool.seedSize > 0 ? Math.floor(balance / pool.seedSize + 1e-9) : 0;
+  return Math.max(0, Math.min(byBalance, pool.room, 1_000_000));
 }
 
-/** The most trees a member can add, given the balance and a maximum per member (0 = none) already held. */
-export function maxPlantable(balance: number, pricePerTree: number, maxTrees: number, held: number): number {
-  const byBalance = pricePerTree > 0 ? Math.floor(balance / pricePerTree) : 0;
-  const byCap = maxTrees > 0 ? Math.max(0, maxTrees - held) : Number.POSITIVE_INFINITY;
-  return Math.max(0, Math.min(byBalance, byCap, 100_000));
+/** What staking N more seeds would make the member's share and their pay per membership sale. */
+export function stakeQuote(pool: Pick<Pool, 'seedSize' | 'capSeeds' | 'mySeeds' | 'perMembership'>, seeds: number) {
+  const after = pool.mySeeds + seeds;
+  return {
+    cost: seeds * pool.seedSize,
+    share: pool.capSeeds ? after / pool.capSeeds : 0,
+    perMembership: pool.capSeeds ? (pool.perMembership * after) / pool.capSeeds : 0,
+  };
 }
 
-/** One sentence for the rain indicator: a ratio to the week's average, never an amount. */
-export function rainLabel(ratio: number): string {
-  if (ratio <= 0) return 'No rain yet today';
-  if (ratio < 0.6) return 'Light rain today';
-  if (ratio < 1.4) return 'Steady rain today';
-  return 'Heavy rain today';
+/** Why a member cannot stake into a pool, in one line, or null when they can. */
+export function stakeBlock(pool: Pool, activeMember: boolean): string | null {
+  if (pool.access === 'staff') return `${TREES[pool.pool].who}: planted by the ALLI team.`;
+  if (!pool.open) return 'Not open at the moment.';
+  if (pool.access === 'members' && !activeMember) return 'For members with an active membership.';
+  if (pool.room <= 0) return 'This pool is full. Room opens when someone takes ALLI out.';
+  return null;
 }
 
-/** A fresh Idempotency-Key for one tap on a money button. A retry of the same tap reuses it. */
+export function rainLabel(perMembership: number): string {
+  return perMembership > 0 ? `${perMembership.toFixed(4)} USDT per membership sale` : 'Stake to share in every sale';
+}
+
+/** A fresh Idempotency-Key for one tap on a money button. */
 export function newKey(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
 /** The Statement view as a CSV (the browser downloads it). */
-export function picksCsv(rows: { at: number; tree: TreeKind; trees: number; amount: number; sale: boolean }[]): string {
-  const lines = rows.map((r) => [new Date(r.at).toISOString(), treeName(r.tree), r.trees, r.amount.toString(), r.sale ? 'sell-back' : 'pick'].join(','));
-  return ['date,tree,trees,usdt,kind', ...lines].join('\n');
+export function picksCsv(rows: { at: number; pool: PoolKey | null; amount: number; sales: number }[]): string {
+  const lines = rows.map((r) => [new Date(r.at).toISOString(), r.pool ? treeName(r.pool) : 'All trees', r.sales, r.amount.toString()].join(','));
+  return ['date,tree,sales,usdt', ...lines].join('\n');
 }

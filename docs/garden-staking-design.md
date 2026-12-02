@@ -11,6 +11,34 @@ serves this app's web build). Because the store release waits for DUNS, the web 
 lands on the web app, the server and the back office is in **NekoBite/ALLIAPP-Current
 `docs/garden-design.md`**._
 
+## 0. Five pools (owner and client, 2 Dec 2026): this supersedes the money model below
+
+The client's staking sheet replaces Mango/Cherry rain, hidden fruit picked to be paid, and the 6-month lock. The numbers
+are in the Google Sheet "ALLI Garden Staking Model". The play layer, art direction and web notes below still hold.
+
+| Pool (tree) | Who stakes | % of each sale | At 25 USD |
+|---|---|---|---|
+| 1 Current members (Coconut 🥥) | Members with an active membership, ALLI from the in-app balance | 4 | 1.00 |
+| 2 General public (Banana 🍌) | Anyone, ALLI from the in-app balance (bought on an exchange and deposited) | 4 | 1.00 |
+| 3 Investors (Mango 🥭) | Staff plant it (OTC), a second staff member approves | 4 | 1.00 |
+| 4 Owner (Pineapple 🍍) | Staff plant it | 12 | 3.00 |
+| 5 USDT tree (Cherry 🍒) | Anyone, seeds bought with USDT; off until switched on | 0 | 0.00 |
+
+The rest of a 25 USD sale: referral commission up to 12.50, buyback 5.00, team (app development and marketing) 1.50.
+
+- **Seeds and shares.** A seed is 1,000,000 ALLI (USDT tree: 100 USDT). A pool holds 1,000 seeds (1,000,000,000 ALLI). A
+  staker's share is their seeds ÷ 1,000: 10,000,000 ALLI is 1 %, so 0.01 USD of each 1.00 USD.
+- **The unstaked part of a pool stays with the platform.**
+- **Paid straight into the wallet at every sale.** The member is notified that fruit is ready; picking it up shows, in
+  a popup, the share received from each tree since the last pick-up. Picking up moves no money.
+- **Locked for 3 months**, then any number of seeds can be taken out as ALLI, and the share falls with them. A full pool
+  takes no more seeds until someone takes ALLI out.
+- **The portfolio** on the Garden tab shows the ALLI staked, what one membership sale pays the member across every pool,
+  and what was picked up so far; one page per tree shows how full the pool is and the member's share.
+- Screens: `app/(tabs)/garden.tsx`, `app/garden/stake.tsx`, `app/garden/unstake/[id].tsx`, `app/garden/statement.tsx`;
+  code in `src/features/garden/orchard/` and `src/services/api/orchard.ts`. Server: ALLIAPP-Current `docs/garden-design.md`
+  section 0.
+
 ## 1. The idea in one paragraph
 
 The Garden is **ALLI's staking feature, presented as an orchard**. Each tree is one stake, bought at a

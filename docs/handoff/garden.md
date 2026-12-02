@@ -6,7 +6,7 @@ _Verified 2026-11-20:_
 - _alli-app `main` @ `31df57f`: typecheck clean, `eslint .` clean, jest 343 passed, CI run 93 green._
 - _ALLIAPP-Current `main` @ `a798fb2`: `npm test` 145 passed against MariaDB, CI green._
 
-**Garden v2 status (1 Dec 2026): the server side is built (ALLIAPP-Current migration 027) and the member screens are built here (`src/features/garden/orchard/`, `app/(tabs)/garden.tsx`, `app/garden/plant.tsx`, `sell/[id].tsx`, `statement.tsx`, `src/services/api/orchard.ts`). Art is a code placeholder (`GroveScene`); the other daily activities, the Journal and cosmetics are not built; nothing has been tried on a real phone. What follows was written before that and still describes the design.**
+**Garden status (2 Dec 2026): five staking pools, paid straight to the wallet at every sale; see `docs/garden-staking-design.md` section 0 and ALLIAPP-Current `docs/garden-design.md` section 0. Earlier status (1 Dec 2026): the server side is built (ALLIAPP-Current migration 027) and the member screens are built here (`src/features/garden/orchard/`, `app/(tabs)/garden.tsx`, `app/garden/plant.tsx`, `sell/[id].tsx`, `statement.tsx`, `src/services/api/orchard.ts`). Art is a code placeholder (`GroveScene`); the other daily activities, the Journal and cosmetics are not built; nothing has been tried on a real phone. What follows was written before that and still describes the design.**
 
 **The Garden v2 money and game were designed first, and are not all built.** What exists is the web rendering of the
 **old v1 tree scene**, and faster asset delivery on the live site. **Nothing has been tried on a real
