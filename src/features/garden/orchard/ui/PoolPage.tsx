@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { Button, Card, Pill, ProgressBar, Row, Text, toast } from '@/components';
 import { colors, spacing, themed } from '@/theme';
 import { formatToken } from '@/utils/format';
-import { groveTitle, lockLabel, lockProgress, plaqueTier, shareLabel, stakeBlock, TREES } from '../rules';
+import { groveTitle, lockLabel, lockProgress, needsMembership, plaqueTier, shareLabel, stakeBlock, TREES } from '../rules';
 import { useOrchardStore } from '../store';
 import type { Grove, Orchard, Pool } from '../types';
 import { GroveScene } from './GroveScene';
@@ -82,9 +82,14 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
           <Button label="Water your seeds to grow them" variant="secondary" onPress={() => void water()} disabled={quiet} />
         ) : null}
         {block ? (
-          <Text variant="caption" color={colors.textDim} center>
-            {block}
-          </Text>
+          <>
+            <Text variant="caption" color={colors.textDim} center>
+              {block}
+            </Text>
+            {needsMembership(pool, orchard.activeMember) ? (
+              <Button label="Activate an ALLI RUN membership" variant="secondary" onPress={() => router.push('/account/balance')} />
+            ) : null}
+          </>
         ) : (
           <Button
             label={pool.currency === 'USDT' ? 'Buy seeds with USDT' : 'Stake ALLI'}

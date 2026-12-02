@@ -1,9 +1,9 @@
-import { TREE_POOLS, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, picksCsv, plaqueTier, shareLabel, stakeBlock, stakeQuote } from './rules';
+import { TREE_POOLS, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, shareLabel, stakeBlock, stakeQuote } from './rules';
 import type { Pool } from './types';
 
 const DAY = 86_400_000;
 const pool = (over: Partial<Pool> = {}): Pool => ({
-  pool: 'public', name: 'General public', currency: 'ALLI', access: 'anyone', open: true, canStake: true, seedSize: 1_000_000, capSeeds: 1000,
+  pool: 'public', name: 'ALLI RUN members', currency: 'ALLI', access: 'runMembers', whitelistOnly: false, requireMembership: true, whitelisted: false, open: true, canStake: true, seedSize: 1_000_000, capSeeds: 1000,
   seedsStaked: 0, room: 1000, pctOfSale: 4, perMembership: 1, mySeeds: 0, myShare: 0, myPerMembership: 0, ...over,
 });
 
@@ -33,8 +33,12 @@ describe('orchard rules', () => {
   });
 
   it('says why a pool cannot be staked', () => {
-    expect(stakeBlock(pool({ access: 'staff', pool: 'owner' }), true)).toMatch(/ALLI team/);
-    expect(stakeBlock(pool({ access: 'members' }), false)).toMatch(/active membership/);
+    expect(stakeBlock(pool({ access: 'staff', pool: 'owner' }), true)).toMatch(/given by the ALLI team/);
+    expect(stakeBlock(pool(), false)).toMatch(/activate a membership/);
+    expect(needsMembership(pool(), false)).toBe(true);
+    const otc = pool({ pool: 'members', access: 'whitelist', whitelistOnly: true, requireMembership: false });
+    expect(stakeBlock(otc, true)).toMatch(/whitelist/);
+    expect(stakeBlock({ ...otc, whitelisted: true }, false)).toBeNull();
     expect(stakeBlock(pool({ room: 0 }), true)).toMatch(/full/);
     expect(stakeBlock(pool(), true)).toBeNull();
   });

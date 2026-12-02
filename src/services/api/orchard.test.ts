@@ -15,7 +15,7 @@ describe('the live Garden adapter', () => {
   it('maps the portfolio: every pool, the member\'s share, and fruit counts without amounts', async () => {
     mockAnswer = {
       enabled: true, lockMonths: 3, membershipPrice: '25', alliPriceUsdt: '0.0001', alliBalance: '5000000', activeMember: true,
-      pools: [{ pool: 'members', name: 'Current members (Apple)', currency: 'ALLI', access: 'members', open: true, canStake: true, seedSize: '1000000', capSeeds: 1000,
+      pools: [{ pool: 'members', name: 'OTC stakers (Apple)', currency: 'ALLI', access: 'whitelist', whitelistOnly: true, requireMembership: false, whitelisted: true, open: true, canStake: true, seedSize: '1000000', capSeeds: 1000,
         seedsStaked: 10, room: 990, pctOfSale: '4', perMembership: '1', perSeedPerMembership: '0.001', mySeeds: 10, myShare: 0.01, myPerMembership: '0.01' }],
       groves: [{ id: 7, pool: 'members', seeds: 10, status: 'active', source: 'self', stage: 'seed', plantedAt: '2026-12-01T00:00:00.000Z', lockUntil: '2027-03-01T00:00:00.000Z',
         canUnstake: false, alliReturned: '10000000', note: null, fruit: 3, pickedTotal: '0' }],
@@ -23,7 +23,7 @@ describe('the live Garden adapter', () => {
     };
     const o = await allirunOrchard.get();
     expect(mockRequests[0]!.path).toBe('/api/me/garden');
-    expect(o.pools[0]).toMatchObject({ pool: 'members', seedSize: 1_000_000, myShare: 0.01, myPerMembership: 0.01, perMembership: 1 });
+    expect(o.pools[0]).toMatchObject({ pool: 'members', access: 'whitelist', whitelisted: true, seedSize: 1_000_000, myShare: 0.01, myPerMembership: 0.01, perMembership: 1 });
     expect(o.groves[0]).toMatchObject({ id: '7', fruit: 3, alliReturned: 10_000_000, lockUntil: Date.UTC(2027, 2, 1) });
     expect(o.portfolio.perMembership).toBe(0.01);
   });

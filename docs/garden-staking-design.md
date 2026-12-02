@@ -18,14 +18,18 @@ are in the Google Sheet "ALLI Garden Staking Model". The play layer, art directi
 
 | Pool (tree) | Who stakes | % of each sale | At 25 USD |
 |---|---|---|---|
-| 1 Current members (Apple 🍎) | Members with an active membership, ALLI from the in-app balance | 4 | 1.00 |
-| 2 General public (Orange 🍊) | Anyone, ALLI from the in-app balance (bought on an exchange and deposited) | 4 | 1.00 |
+| 1 OTC stakers (Apple 🍎) | The client's OTC stakers: members on this tree's whitelist, ALLI from the in-app balance; staff can also give seeds | 4 | 1.00 |
+| 2 ALLI RUN members (Orange 🍊) | Public, but only members with an active ALLI RUN membership; ALLI from the in-app balance (bought on an exchange and deposited) | 4 | 1.00 |
 | 3 Investors (Mango 🥭) | Staff plant it (OTC), a second staff member approves | 4 | 1.00 |
 | 4 Owner (Pineapple 🍍) | Staff plant it | 12 | 3.00 |
 | 5 USDT tree (Cherry 🍒) | Anyone, seeds bought with USDT; off until switched on | 0 | 0.00 |
 
 The rest of a 25 USD sale: referral commission up to 12.50, buyback 5.00, team (app development and marketing) 1.50.
 
+- **Whitelists and given seeds (2 Dec 2026).** Every tree has a whitelist staff manage in the back office; pool 1 is whitelist
+  only at launch, and any tree can be switched to it. Staff can also give a member seeds in any tree (a manual stake, no
+  ALLI taken from the member), approved by a second staff member. A member who cannot stake sees why on the tree's page,
+  and pool 2 offers to activate a membership.
 - **Seeds and shares.** A seed is 1,000,000 ALLI (USDT tree: 100 USDT). A pool holds 1,000 seeds (1,000,000,000 ALLI). A
   staker's share is their seeds ÷ 1,000: 10,000,000 ALLI is 1 %, so 0.01 USD of each 1.00 USD.
 - **The unstaked part of a pool stays with the platform.**

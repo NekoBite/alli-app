@@ -5,8 +5,11 @@
  */
 export type PoolKey = 'members' | 'public' | 'investors' | 'owner' | 'usdt';
 
-/** Who stakes into a pool: members with an active membership, anyone, or staff on a member's behalf. */
-export type PoolAccess = 'members' | 'anyone' | 'staff';
+/**
+ * Who stakes into a pool themselves: members on its whitelist, ALLI RUN members (an active membership), anyone, or only
+ * staff on a member's behalf. Staff can give seeds in any pool.
+ */
+export type PoolAccess = 'whitelist' | 'runMembers' | 'anyone' | 'staff';
 
 export type Pool = {
   pool: PoolKey;
@@ -14,6 +17,11 @@ export type Pool = {
   /** What a seed is bought with: ALLI, or USDT for the USDT tree. */
   currency: 'ALLI' | 'USDT';
   access: PoolAccess;
+  /** Staking here needs the pool's whitelist, an active ALLI RUN membership, or both. */
+  whitelistOnly: boolean;
+  requireMembership: boolean;
+  /** This member is on the pool's whitelist. */
+  whitelisted: boolean;
   /** Taking new seeds now (Garden on, pool open). */
   open: boolean;
   /** This member can stake here now. */
