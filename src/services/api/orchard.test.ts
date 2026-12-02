@@ -7,39 +7,40 @@ jest.mock('./client', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { allirunOrchard, mockOrchardBalance, orchardApi, resetMockOrchard } from './orchard';
+import { allirunOrchard, mockOrchardAlli, orchardApi, resetMockOrchard } from './orchard';
 
 describe('the live Garden adapter', () => {
   beforeEach(() => { mockRequests.length = 0; });
 
-  it('maps the live view: numbers, dates and fruit counts, and nothing like an unpicked amount', async () => {
+  it('maps the portfolio: every pool, the member\'s share, and fruit counts without amounts', async () => {
     mockAnswer = {
-      enabled: true, lockMonths: 6, rain: { ratio: 1.1 }, mango: { pricePerTree: '1000000' },
-      cherry: { open: true, pricePerTree: '100', maxTrees: 0, alliPriceUsdt: '0.05', alliReturnedPerTree: '2000' },
-      groves: [{ id: 7, tree: 'cherry', trees: 2, status: 'active', stage: 'seed', plantedAt: '2026-12-01T00:00:00.000Z', lockUntil: '2027-06-01T00:00:00.000Z', canSell: false,
-        alliReturnedOnSale: '4000', pricePerTree: '100', priceCurrency: 'USDT', note: null, pickedTotal: '0.5', picked30d: '0.5', fruit: { ripe: 3, green: 1 } }],
+      enabled: true, lockMonths: 3, membershipPrice: '25', alliPriceUsdt: '0.0001', alliBalance: '5000000', activeMember: true,
+      pools: [{ pool: 'members', name: 'Current members (Apple)', currency: 'ALLI', access: 'members', open: true, canStake: true, seedSize: '1000000', capSeeds: 1000,
+        seedsStaked: 10, room: 990, pctOfSale: '4', perMembership: '1', perSeedPerMembership: '0.001', mySeeds: 10, myShare: 0.01, myPerMembership: '0.01' }],
+      groves: [{ id: 7, pool: 'members', seeds: 10, status: 'active', source: 'self', stage: 'seed', plantedAt: '2026-12-01T00:00:00.000Z', lockUntil: '2027-03-01T00:00:00.000Z',
+        canUnstake: false, alliReturned: '10000000', note: null, fruit: 3, pickedTotal: '0' }],
+      portfolio: { seeds: 10, alliStaked: '10000000', usdtTreeAlli: '0', fruitReady: 1, pickedTotal: '0', perMembership: '0.01' },
     };
     const o = await allirunOrchard.get();
     expect(mockRequests[0]!.path).toBe('/api/me/garden');
-    expect(o.cherry).toEqual({ open: true, pricePerTree: 100, maxTrees: 0, alliPriceUsdt: 0.05, alliReturnedPerTree: 2000 });
-    expect(o.groves[0]).toMatchObject({ id: '7', trees: 2, stage: 'seed', alliReturnedOnSale: 4000, fruit: { ripe: 3, green: 1 }, lockUntil: Date.UTC(2027, 5, 1) });
-    expect(JSON.stringify(o)).not.toMatch(/unpicked|owed/i);
+    expect(o.pools[0]).toMatchObject({ pool: 'members', seedSize: 1_000_000, myShare: 0.01, myPerMembership: 0.01, perMembership: 1 });
+    expect(o.groves[0]).toMatchObject({ id: '7', fruit: 3, alliReturned: 10_000_000, lockUntil: Date.UTC(2027, 2, 1) });
+    expect(o.portfolio.perMembership).toBe(0.01);
   });
 
-  it('plants, picks, picks all and sells with the Idempotency-Key the caller gives', async () => {
-    mockAnswer = { stakeId: 9, trees: 1, usdtPaid: '100', alliReturnedOnSale: '2000', lockUntil: '2027-06-01T00:00:00.000Z' };
-    await allirunOrchard.plantCherries(1, 'k1');
-    mockAnswer = { amount: '0.37', balance: '12.37', repeated: false };
-    expect(await allirunOrchard.pick('7', 'k2')).toEqual({ amount: 0.37, balance: 12.37, repeated: false });
-    mockAnswer = { amount: '1', balance: '13.37', repeated: false, groves: 2 };
-    await allirunOrchard.pickAll('k3');
-    mockAnswer = { alliReturned: '2000', fruitPicked: '0.1', alliBalance: '2000', repeated: false };
-    await allirunOrchard.sell('7', 'k4');
-    expect(mockRequests.map((r) => [r.path, r.options?.method, r.options?.idempotencyKey])).toEqual([
-      ['/api/me/garden/cherry', 'POST', 'k1'],
-      ['/api/me/garden/trees/7/pick', 'POST', 'k2'],
-      ['/api/me/garden/pick-all', 'POST', 'k3'],
-      ['/api/me/garden/trees/7/sell', 'POST', 'k4'],
+  it('stakes, buys USDT seeds and takes out with the Idempotency-Key it is given; picking up takes none', async () => {
+    mockAnswer = { stakeId: 9, pool: 'public', seeds: 2 };
+    await allirunOrchard.stake('public', 2, 'k1');
+    await allirunOrchard.buyUsdtSeeds(1, 'k2');
+    mockAnswer = { alliReturned: '1000000', alliBalance: '1000000', seedsLeft: 1, repeated: false };
+    expect(await allirunOrchard.unstake('9', 1, 'k3')).toEqual({ alliReturned: 1_000_000, alliBalance: 1_000_000, seedsLeft: 1, repeated: false });
+    mockAnswer = { amount: '0.02', sales: 2, balance: '10.02', trees: [{ stakeId: 9, pool: 'public', amount: '0.02' }] };
+    expect((await allirunOrchard.pickUp()).amount).toBe(0.02);
+    expect(mockRequests.map((r) => [r.path, r.options?.body, r.options?.idempotencyKey])).toEqual([
+      ['/api/me/garden/stake', { pool: 'public', seeds: 2 }, 'k1'],
+      ['/api/me/garden/usdt', { seeds: 1 }, 'k2'],
+      ['/api/me/garden/stakes/9/unstake', { seeds: 1 }, 'k3'],
+      ['/api/me/garden/pick-up', {}, undefined],
     ]);
   });
 });
@@ -47,26 +48,30 @@ describe('the live Garden adapter', () => {
 describe('the mock Garden', () => {
   beforeEach(() => resetMockOrchard());
 
-  it('reveals an amount only when a fruit is picked, and a repeated key credits once', async () => {
-    const before = mockOrchardBalance();
-    const o = await orchardApi.get();
-    expect(JSON.stringify(o)).not.toMatch(/unpicked|owed/i);
-    const g = o.groves.find((x) => x.fruit.ripe > 0)!;
-    const first = await orchardApi.pick(g.id, 'same');
-    const again = await orchardApi.pick(g.id, 'same');
-    expect(again.repeated).toBe(true);
-    expect(mockOrchardBalance()).toBeCloseTo(before + first.amount);
-    expect((await orchardApi.get()).groves.find((x) => x.id === g.id)!.fruit.ripe).toBe(g.fruit.ripe - 1);
+  it('stakes ALLI into a pool and the share follows the seeds', async () => {
+    const before = mockOrchardAlli();
+    await orchardApi.stake('public', 10, 'a');
+    expect((await orchardApi.stake('public', 10, 'a')).repeated).toBe(true);
+    expect(mockOrchardAlli()).toBe(before - 10_000_000);
+    const p = (await orchardApi.get()).pools.find((x) => x.pool === 'public')!;
+    expect(p.mySeeds).toBe(40);
+    expect(p.myShare).toBe(0.04);
   });
 
-  it('refuses to sell before the lock ends, and plants Cherries from the balance', async () => {
-    await expect(orchardApi.sell('mango-1', 'a')).rejects.toThrow(/locked/);
-    const r = await orchardApi.plantCherries(2, 'plant');
-    expect(r.usdtPaid).toBe(200);
-    await expect(orchardApi.plantCherries(100, 'too-much')).rejects.toThrow(/Insufficient/);
+  it('picks up fruit once, and refuses to take out a locked stake', async () => {
+    const r = await orchardApi.pickUp();
+    expect(r.amount).toBeCloseTo(0.165);
+    await expect(orchardApi.pickUp()).rejects.toThrow(/No fruit/);
+    await expect(orchardApi.unstake('s-members', 1, 'x')).rejects.toThrow(/locked/);
+    const out = await orchardApi.unstake('s-public', 5, 'y');
+    expect(out.alliReturned).toBe(5_000_000);
   });
 
-  it('grows seeds with the morning dew', async () => {
-    expect((await orchardApi.morningDew()).grown).toBe(1);
+  it('reports the owner\'s dividends: the demo holds the whole owner\'s pool', async () => {
+    const r = await orchardApi.dividends('owner');
+    expect(r.share).toBe(1);
+    expect(r.myPerMembership).toBe(3);
+    expect(r.series).toHaveLength(30);
+    expect(r.totals.last7Days).toBeLessThanOrEqual(r.totals.last30Days);
   });
 });

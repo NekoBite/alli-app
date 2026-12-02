@@ -4,7 +4,7 @@ import { Text } from '@/components';
 import { PALETTES } from '@/features/garden/scene';
 import { themed } from '@/theme';
 import { fruitSprites, treeIcon } from '../rules';
-import type { Grove } from '../types';
+import type { PoolKey } from '../types';
 
 /** Where the ripe fruit hang on the canopy, as fractions of its width and height. Fixed, so a tree never reshuffles. */
 const SPOTS: readonly (readonly [number, number])[] = [
@@ -13,9 +13,13 @@ const SPOTS: readonly (readonly [number, number])[] = [
 ];
 
 type Props = {
-  grove: Grove;
+  pool: PoolKey;
+  /** A seed until its owner's first daily activity; a pool the member has no seeds in is drawn as a tree too. */
+  stage: 'seed' | 'tree';
+  /** Sales paid since the last pick-up. */
+  fruit: number;
   width: number;
-  /** One tap on a ripe fruit: picks the oldest ripe fruit on this grove. */
+  /** A tap on a fruit picks up everything waiting. */
   onPickFruit: () => void;
   /** Taps are ignored while a request is in flight. */
   busy?: boolean;
@@ -26,23 +30,23 @@ type Props = {
 /**
  * A placeholder scene: sky, hills, a tree or a seed in the ground, and the fruit on it. No Skia, so it draws the same on
  * the phone and in a browser without downloading CanvasKit (the design's still-image fallback, in code). The commissioned
- * art replaces it, and the props stay: what the server says is a seed or a tree, how many fruit are ripe and green.
+ * art replaces it, and the props stay: which tree, a seed or a tree, and how many fruit wait to be picked up.
  */
-export function GroveScene({ grove, width, onPickFruit, busy, now = new Date() }: Props) {
+export function GroveScene({ pool, stage, fruit, width, onPickFruit, busy, now = new Date() }: Props) {
   // Cherries blossom in December to February, the months the wild Himalayan cherry blooms in northern Thailand; every other
   // tree and month is the green summer palette. Not the snowy winter one: this is a Thai orchard.
-  const blossom = grove.tree === 'cherry' && [11, 0, 1].includes(now.getMonth());
+  const blossom = pool === 'usdt' && [11, 0, 1].includes(now.getMonth());
   const palette = PALETTES[blossom ? 'spring' : 'summer'];
   const height = Math.round(width * 0.66);
   const canopy = Math.round(width * 0.56);
-  const sprites = fruitSprites(grove.fruit);
-  const seed = grove.stage === 'seed';
-  const icon = treeIcon(grove.tree);
+  const sprites = fruitSprites(fruit);
+  const seed = stage === 'seed';
+  const icon = treeIcon(pool);
 
   return (
     <View
       style={[styles.sky, { width, height, backgroundColor: palette.sky }]}
-      accessibilityLabel={`${seed ? 'A seed' : 'A tree'}, ${grove.fruit.ripe} ripe fruit${grove.fruit.green ? ` and ${grove.fruit.green} still growing` : ''}`}
+      accessibilityLabel={`${seed ? 'A seed' : 'A tree'}, ${fruit} fruit ready to pick up`}
     >
       <View style={[styles.sun, { backgroundColor: palette.sun }]} />
       <View style={[styles.hill, { backgroundColor: palette.hill, width: width * 1.1, left: -width * 0.05, top: height * 0.58, height: height * 0.5 }]} />
@@ -57,20 +61,13 @@ export function GroveScene({ grove, width, onPickFruit, busy, now = new Date() }
         <View style={[styles.treeWrap, { width: canopy, height: canopy, left: (width - canopy) / 2, top: height * 0.06 }]}>
           <View style={[styles.canopy, { backgroundColor: palette.leaf, width: canopy, height: canopy * 0.72, borderRadius: canopy / 2 }]} />
           <View style={[styles.trunk, { backgroundColor: palette.trunk, width: canopy * 0.12, height: canopy * 0.42, left: canopy * 0.44, top: canopy * 0.58 }]} />
-          {sprites.green > 0
-            ? Array.from({ length: Math.min(sprites.green, 4) }, (_, i) => (
-                <Text key={`g${i}`} style={[styles.fruit, styles.green, { left: canopy * (0.3 + i * 0.12), top: canopy * 0.08 }]}>
-                  {icon}
-                </Text>
-              ))
-            : null}
-          {Array.from({ length: sprites.ripeShown }, (_, i) => {
+          {Array.from({ length: sprites.shown }, (_, i) => {
             const [fx, fy] = SPOTS[i % SPOTS.length]!;
             return (
               <Pressable
                 key={`r${i}`}
                 accessibilityRole="button"
-                accessibilityLabel="Pick a ripe fruit"
+                accessibilityLabel="Pick up your fruit"
                 disabled={busy}
                 hitSlop={8}
                 onPress={onPickFruit}
@@ -83,23 +80,23 @@ export function GroveScene({ grove, width, onPickFruit, busy, now = new Date() }
         </View>
       )}
 
-      {seed && sprites.ripeShown + grove.fruit.green > 0 ? (
+      {seed && fruit > 0 ? (
         // A seed earns from the day it is planted: its fruit wait in a basket beside it.
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Pick from the basket: ${grove.fruit.ripe} ripe`}
-          disabled={busy || grove.fruit.ripe === 0}
+          accessibilityLabel={`Pick up from the basket: ${fruit} fruit`}
+          disabled={busy}
           onPress={onPickFruit}
           style={[styles.basket, { top: height * 0.62, right: width * 0.1 }]}
         >
-          <Text style={styles.basketText}>🧺 {grove.fruit.ripe}</Text>
+          <Text style={styles.basketText}>🧺 {fruit}</Text>
         </Pressable>
       ) : null}
 
-      {sprites.ripeHidden > 0 ? (
+      {sprites.hidden > 0 ? (
         <View style={styles.more}>
           <Text variant="captionStrong" color="#1B1B1B">
-            +{sprites.ripeHidden} more ripe
+            +{sprites.hidden} more
           </Text>
         </View>
       ) : null}
@@ -120,7 +117,6 @@ const styles = themed(() => ({
   trunk: { position: 'absolute', borderRadius: 6 },
   fruitHit: { position: 'absolute', width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   fruit: { fontSize: 24, position: 'absolute' },
-  green: { opacity: 0.45 },
   basket: { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16 },
   basketText: { fontSize: 18 },
   more: { position: 'absolute', left: 12, bottom: 10, backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },

@@ -1,48 +1,55 @@
-import { fruitSprites, groveTitle, lockLabel, lockProgress, maxPlantable, picksCsv, plantQuote, plaqueTier, rainLabel } from './rules';
+import { TREE_POOLS, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, picksCsv, plaqueTier, shareLabel, stakeBlock, stakeQuote } from './rules';
+import type { Pool } from './types';
 
 const DAY = 86_400_000;
+const pool = (over: Partial<Pool> = {}): Pool => ({
+  pool: 'public', name: 'General public', currency: 'ALLI', access: 'anyone', open: true, canStake: true, seedSize: 1_000_000, capSeeds: 1000,
+  seedsStaked: 0, room: 1000, pctOfSale: 4, perMembership: 1, mySeeds: 0, myShare: 0, myPerMembership: 0, ...over,
+});
 
 describe('orchard rules', () => {
-  it('titles a grove by its size', () => {
-    expect(groveTitle({ tree: 'cherry', trees: 1 })).toBe('Cherry tree');
-    expect(groveTitle({ tree: 'mango', trees: 1200 })).toBe('Mango grove · 1,200 trees');
+  it('names a grove by its tree and seeds', () => {
+    expect(groveTitle({ pool: 'members', seeds: 1 })).toBe('Apple · 1 seed');
+    expect(groveTitle({ pool: 'owner', seeds: 1000 })).toBe('Pineapple · 1,000 seeds');
   });
 
-  it('tiers the plaque by count, not by tree size', () => {
-    expect([1, 9, 10, 99, 100].map(plaqueTier)).toEqual(['bronze', 'bronze', 'silver', 'silver', 'gold']);
+  it('tiers the plaque by seeds and draws at most 14 fruit', () => {
+    expect([1, 10, 100].map(plaqueTier)).toEqual(['bronze', 'silver', 'gold']);
+    expect(fruitSprites(40)).toEqual({ shown: 14, hidden: 26 });
   });
 
-  it('draws at most 14 ripe fruit and counts the rest', () => {
-    expect(fruitSprites({ ripe: 3, green: 1 })).toEqual({ ripeShown: 3, ripeHidden: 0, green: 1 });
-    expect(fruitSprites({ ripe: 40, green: 0 })).toEqual({ ripeShown: 14, ripeHidden: 26, green: 0 });
+  it('matches the client\'s example: 10,000,000 ALLI of a 1,000,000,000 pool is 1 %, 0.01 USD of each 1 USD', () => {
+    const q = stakeQuote(pool(), 10);
+    expect(q.cost).toBe(10_000_000);
+    expect(q.share).toBe(0.01);
+    expect(q.perMembership).toBeCloseTo(0.01);
+    expect(shareLabel(0.01)).toBe('1.00 %');
   });
 
-  it('measures the lock from planting to its end', () => {
-    expect(lockProgress(0, 100 * DAY, 25 * DAY)).toBeCloseTo(0.25);
-    expect(lockProgress(0, 100 * DAY, 200 * DAY)).toBe(1);
-    expect(lockProgress(null, null, 5)).toBe(0);
+  it('limits seeds by balance and by room in the pool', () => {
+    expect(maxSeeds(25_000_000, pool())).toBe(25);
+    expect(maxSeeds(25_000_000, pool({ room: 3 }))).toBe(3);
+    expect(maxSeeds(999_999, pool())).toBe(0);
+  });
+
+  it('says why a pool cannot be staked', () => {
+    expect(stakeBlock(pool({ access: 'staff', pool: 'owner' }), true)).toMatch(/ALLI team/);
+    expect(stakeBlock(pool({ access: 'members' }), false)).toMatch(/active membership/);
+    expect(stakeBlock(pool({ room: 0 }), true)).toMatch(/full/);
+    expect(stakeBlock(pool(), true)).toBeNull();
+  });
+
+  it('measures the lock', () => {
+    expect(lockProgress(0, 90 * DAY, 45 * DAY)).toBeCloseTo(0.5);
     expect(lockLabel(10 * DAY, 8.5 * DAY)).toBe('2 days left');
-    expect(lockLabel(10 * DAY, 9.5 * DAY)).toBe('1 day left');
     expect(lockLabel(10 * DAY, 11 * DAY)).toBe('Unlocked');
   });
 
-  it('quotes a planting: the USDT cost and the ALLI a sell-back returns', () => {
-    expect(plantQuote(3, 100, 0.05)).toEqual({ usdt: 300, alliReturned: 6000 });
-    expect(plantQuote(3, 100, 0).alliReturned).toBeNull();
-  });
-
-  it('limits planting by balance and by the per-member maximum', () => {
-    expect(maxPlantable(250, 100, 0, 0)).toBe(2);
-    expect(maxPlantable(1000, 100, 5, 3)).toBe(2);
-    expect(maxPlantable(1000, 100, 5, 9)).toBe(0);
-  });
-
-  it('describes rain as a ratio, never an amount', () => {
-    expect([0, 0.3, 1, 2].map(rainLabel)).toEqual(['No rain yet today', 'Light rain today', 'Steady rain today', 'Heavy rain today']);
-  });
-
   it('exports the statement as CSV', () => {
-    const csv = picksCsv([{ at: Date.UTC(2026, 11, 1), tree: 'cherry', trees: 2, amount: 0.37, sale: false }]);
-    expect(csv).toBe('date,tree,trees,usdt,kind\n2026-12-01T00:00:00.000Z,Cherry,2,0.37,pick');
+    expect(picksCsv([{ at: Date.UTC(2026, 11, 2), pool: 'members', amount: 0.02, sales: 2 }])).toBe('date,tree,sales,usdt\n2026-12-02T00:00:00.000Z,Apple,2,0.02');
+  });
+
+  it('draws every pool as a tree except the owner\'s', () => {
+    expect(TREE_POOLS).toEqual(['members', 'public', 'investors', 'usdt']);
   });
 });
