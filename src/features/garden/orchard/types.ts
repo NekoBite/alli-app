@@ -67,6 +67,8 @@ export type Orchard = {
   alliPriceUsdt: number;
   alliBalance: number;
   activeMember: boolean;
+  /** ALLI charged for collecting more than one tree's fruit in one tap. 0 = free. One tree at a time is always free. */
+  collectAllFeeAlli: number;
   pools: Pool[];
   groves: Grove[];
   portfolio: {
@@ -84,7 +86,15 @@ export type Orchard = {
 export type StakeResult = { stakeId: string; pool: PoolKey; seeds: number; repeated: boolean };
 export type UnstakeResult = { alliReturned: number; alliBalance: number; seedsLeft: number; repeated: boolean };
 /** The popup after picking up: what was paid since the last pick-up. It is already in the wallet. */
-export type PickUpResult = { amount: number; sales: number; balance: number; trees: { stakeId: string; pool: PoolKey; amount: number }[] };
+export type PickUpResult = {
+  amount: number;
+  sales: number;
+  balance: number;
+  trees: { stakeId: string; pool: PoolKey; amount: number }[];
+  /** ALLI charged for collecting every tree at once (0 for one tree). */
+  feeAlli: number;
+  alliBalance: number;
+};
 export type DewResult = { playedToday: boolean; grown: number };
 
 export type PickRow = { id: string; pool: PoolKey | null; amount: number; sales: number; at: number };

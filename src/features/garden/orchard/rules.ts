@@ -20,9 +20,15 @@ export const MAX_FRUIT_SHOWN = 14;
 export const treeName = (pool: PoolKey) => TREES[pool].tree;
 export const treeIcon = (pool: PoolKey) => TREES[pool].icon;
 
-/** "Apple · 10 seeds". */
+/** "Apple · 10 trees". A tree is one seed of the pool (1,000,000 ALLI). */
 export function groveTitle(g: Pick<Grove, 'pool' | 'seeds'>): string {
-  return `${treeName(g.pool)} · ${g.seeds.toLocaleString('en-US')} seed${g.seeds === 1 ? '' : 's'}`;
+  return `${treeName(g.pool)} · ${g.seeds.toLocaleString('en-US')} tree${g.seeds === 1 ? '' : 's'}`;
+}
+
+/** How "Collect all" reads, and what it costs: free for one tree, the fee for more. */
+export function collectAllLabel(treesWithFruit: number, feeAlli: number): { label: string; fee: number } {
+  if (treesWithFruit <= 1) return { label: 'Pick up your fruit', fee: 0 };
+  return { label: feeAlli > 0 ? `Collect all fruit · ${treesWithFruit} plantings · ${feeAlli.toLocaleString('en-US')} ALLI` : `Collect all fruit · ${treesWithFruit} plantings`, fee: feeAlli };
 }
 
 /** The plaque border by number of seeds, never a bigger tree. */

@@ -33,9 +33,9 @@ export default function UnstakeScreen() {
         <Card style={styles.card}>
           <Row label="ALLI returned" value={`${formatToken(receipt.alliReturned)} ALLI`} emphasis />
           <Row label="Your ALLI APP balance" value={`${formatToken(receipt.alliBalance)} ALLI`} />
-          <Row label="Seeds left in this stake" value={String(receipt.seedsLeft)} />
+          <Row label="Trees left in this planting" value={String(receipt.seedsLeft)} />
           <Text variant="caption" color={colors.textFaint}>
-            Your share of the pool fell with the seeds, and the room is open for anyone to stake.
+            Your share of the pool fell with the trees, and the room is open for anyone to stake.
           </Text>
         </Card>
       </Screen>
@@ -68,13 +68,13 @@ export default function UnstakeScreen() {
   };
 
   return (
-    <Screen footer={<Button label={grove.canUnstake ? `Take out ${count} seed${count === 1 ? '' : 's'}` : 'Still locked'} disabled={!grove.canUnstake} onPress={() => setConfirm(true)} />}>
+    <Screen footer={<Button label={grove.canUnstake ? `Take out ${count} tree${count === 1 ? '' : 's'}` : 'Still locked'} disabled={!grove.canUnstake} onPress={() => setConfirm(true)} />}>
       <ScreenHeader eyebrow="Garden" title="Take ALLI out" back />
       <Card style={styles.card}>
         <Text variant="bodyStrong">{groveTitle(grove)}</Text>
         <View style={styles.stepper}>
-          <Text variant="bodyStrong">Seeds to take out</Text>
-          <Stepper value={count} onChange={setSeeds} min={1} max={grove.seeds} label="Seeds" />
+          <Text variant="bodyStrong">Trees to take out</Text>
+          <Stepper value={count} onChange={setSeeds} min={1} max={grove.seeds} label="Trees" />
         </View>
         <Row label="You receive" value={`${formatToken(alli)} ALLI`} emphasis />
         <Row label="Your share of the pool after" value={shareLabel(shareAfter)} />
@@ -87,11 +87,11 @@ export default function UnstakeScreen() {
         title="Take ALLI out"
         eyebrow="Garden"
         lines={[
-          { label: 'Seeds', value: String(count) },
+          { label: 'Trees', value: String(count) },
           { label: 'Share after', value: shareLabel(shareAfter) },
         ]}
         total={{ label: 'You receive', value: `${formatToken(alli)} ALLI` }}
-        note="These seeds stop sharing in sales from this moment."
+        note="These trees stop sharing in sales from this moment."
         confirmLabel="Take out"
         busy={busy === grove.id}
         onConfirm={() => void go()}

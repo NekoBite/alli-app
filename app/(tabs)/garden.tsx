@@ -2,8 +2,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, useWindowDimensions, View, type ViewToken } from 'react-native';
 
-import { BottomSheet, Button, Card, EmptyState, InviteBanner, Pill, Row, Screen, ScreenHeader, Text, toast } from '@/components';
-import { shareLabel, TREE_POOLS, TREES } from '@/features/garden/orchard/rules';
+import { BottomSheet, Button, Card, ConfirmSheet, EmptyState, InviteBanner, Pill, Row, Screen, ScreenHeader, Text, toast } from '@/components';
+import { collectAllLabel, shareLabel, TREE_POOLS, TREES } from '@/features/garden/orchard/rules';
 import { useOrchardStore } from '@/features/garden/orchard/store';
 import type { PickUpResult } from '@/features/garden/orchard/types';
 import { PoolPage } from '@/features/garden/orchard/ui';
@@ -27,6 +27,7 @@ export default function GardenScreen() {
   const [index, setIndex] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [picked, setPicked] = useState<PickUpResult | null>(null);
+  const [confirmAll, setConfirmAll] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -47,9 +48,10 @@ export default function GardenScreen() {
     if (first && typeof first.index === 'number') setIndex(first.index);
   }, []);
 
-  const pickUpAll = async () => {
+  const pick = async (groveId?: string) => {
+    setConfirmAll(false);
     try {
-      setPicked(await pickUp());
+      setPicked(await pickUp(groveId));
     } catch (e) {
       toast((e as Error).message, 'error');
     }
@@ -91,6 +93,13 @@ export default function GardenScreen() {
   const owner = orchard.pools.find((x) => x.pool === 'owner');
   const ownsOwner = (owner?.mySeeds ?? 0) > 0 || orchard.groves.some((g) => g.pool === 'owner' && g.status !== 'sold');
   const p = orchard.portfolio;
+  const withFruit = orchard.groves.filter((g) => g.fruit > 0);
+  const collect = collectAllLabel(withFruit.length, orchard.collectAllFeeAlli);
+  const collectAll = () => {
+    if (withFruit.length === 1) void pick(withFruit[0]!.id);
+    else if (collect.fee > 0) setConfirmAll(true);
+    else void pick();
+  };
 
   return (
     <Screen inTabs scroll={false} style={styles.screen}>
@@ -103,10 +112,15 @@ export default function GardenScreen() {
             </Text>
             {!orchard.enabled ? <Pill label="Paused" color={colors.warn} /> : null}
           </View>
-          <Row label="ALLI staked" value={`${formatToken(p.alliStaked + p.usdtTreeAlli)} ALLI · ${p.seeds} seeds`} />
+          <Row label="ALLI staked" value={`${formatToken(p.alliStaked + p.usdtTreeAlli)} ALLI · ${p.seeds} trees`} />
           <Row label="You get per membership sale" value={`${formatToken(p.perMembership)} USDT`} valueColor={p.perMembership > 0 ? colors.ok : undefined} />
           <Row label="Picked up so far" value={`${formatToken(p.pickedTotal)} USDT`} />
-          {p.fruitReady > 0 ? <Button label="Pick up your fruit" onPress={() => void pickUpAll()} loading={busy === 'pick'} /> : null}
+          {withFruit.length > 0 ? <Button label={collect.label} onPress={collectAll} loading={busy === 'pick'} /> : null}
+          {withFruit.length > 1 && collect.fee > 0 ? (
+            <Text variant="caption" color={colors.textFaint}>
+              Or open a tree and pick up one planting at a time, free.
+            </Text>
+          ) : null}
         </Card>
         {ownsOwner && owner ? (
           <Card style={styles.portfolio}>
@@ -137,7 +151,7 @@ export default function GardenScreen() {
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={VIEWABILITY}
-        renderItem={({ item }) => <PoolPage pool={item} orchard={orchard} width={width} now={now} onPickUp={() => void pickUpAll()} />}
+        renderItem={({ item }) => <PoolPage pool={item} orchard={orchard} width={width} now={now} onPickUp={(id) => void pick(id)} />}
       />
 
       <View style={styles.dots} accessibilityLabel={`Tree ${index + 1} of ${pools.length}`}>
@@ -161,7 +175,24 @@ export default function GardenScreen() {
         {(picked?.trees ?? []).map((t) => (
           <Row key={t.stakeId} label={`${TREES[t.pool].icon} ${TREES[t.pool].tree}`} value={`${formatToken(t.amount)} USDT`} />
         ))}
+        {picked && picked.feeAlli > 0 ? <Row label="Collect-all fee" value={`−${formatToken(picked.feeAlli)} ALLI`} /> : null}
       </BottomSheet>
+
+      <ConfirmSheet
+        visible={confirmAll}
+        title="Collect all fruit"
+        eyebrow="Garden"
+        lines={[
+          { label: 'Plantings with fruit', value: String(withFruit.length) },
+          { label: 'Your ALLI balance', value: `${formatToken(orchard.alliBalance)} ALLI` },
+        ]}
+        total={{ label: 'Collect-all fee', value: `${formatToken(collect.fee)} ALLI` }}
+        note="The fruit is already in your wallet; collecting shows it. One planting at a time is free."
+        confirmLabel="Collect all"
+        busy={busy === 'pick'}
+        onConfirm={() => void pick()}
+        onCancel={() => setConfirmAll(false)}
+      />
     </Screen>
   );
 }

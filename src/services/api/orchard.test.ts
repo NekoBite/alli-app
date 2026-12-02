@@ -58,9 +58,14 @@ describe('the mock Garden', () => {
     expect(p.myShare).toBe(0.04);
   });
 
-  it('picks up fruit once, and refuses to take out a locked stake', async () => {
+  it('picks up one planting free, all of them for the collect-all fee, and refuses to take out a locked stake', async () => {
+    const before = mockOrchardAlli();
+    const one = await orchardApi.pickUp('s-members');
+    expect(one.feeAlli).toBe(0);
     const r = await orchardApi.pickUp();
-    expect(r.amount).toBeCloseTo(0.165);
+    expect(r.amount).toBeCloseTo(0.105);
+    expect(r.feeAlli).toBe(10);
+    expect(mockOrchardAlli()).toBe(before - 10);
     await expect(orchardApi.pickUp()).rejects.toThrow(/No fruit/);
     await expect(orchardApi.unstake('s-members', 1, 'x')).rejects.toThrow(/locked/);
     const out = await orchardApi.unstake('s-public', 5, 'y');

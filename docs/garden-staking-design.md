@@ -30,6 +30,10 @@ The rest of a 25 USD sale: referral commission up to 12.50, buyback 5.00, team (
   only at launch, and any tree can be switched to it. Staff can also give a member seeds in any tree (a manual stake, no
   ALLI taken from the member), approved by a second staff member. A member who cannot stake sees why on the tree's page,
   and pool 2 offers to activate a membership.
+- **Many trees, one tap (2 Dec 2026).** A member can hold many trees of one kind or several; each planting has its own
+  lock and its own fruit. "Collect all fruit" on the portfolio picks up every planting at once for an admin-set ALLI fee
+  (shown before confirming); picking up one planting from its tree is always free. Trees given for an OTC deal return the
+  ALLI the admin set when giving them. A tree is 1,000,000 ALLI.
 - **Seeds and shares.** A seed is 1,000,000 ALLI (USDT tree: 100 USDT). A pool holds 1,000 seeds (1,000,000,000 ALLI). A
   staker's share is their seeds ÷ 1,000: 10,000,000 ALLI is 1 %, so 0.01 USD of each 1.00 USD.
 - **The unstaked part of a pool stays with the platform.**

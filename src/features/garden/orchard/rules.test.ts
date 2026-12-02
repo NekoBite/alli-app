@@ -1,4 +1,4 @@
-import { TREE_POOLS, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, shareLabel, stakeBlock, stakeQuote } from './rules';
+import { TREE_POOLS, collectAllLabel, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, shareLabel, stakeBlock, stakeQuote } from './rules';
 import type { Pool } from './types';
 
 const DAY = 86_400_000;
@@ -9,8 +9,10 @@ const pool = (over: Partial<Pool> = {}): Pool => ({
 
 describe('orchard rules', () => {
   it('names a grove by its tree and seeds', () => {
-    expect(groveTitle({ pool: 'members', seeds: 1 })).toBe('Apple · 1 seed');
-    expect(groveTitle({ pool: 'owner', seeds: 1000 })).toBe('Pineapple · 1,000 seeds');
+    expect(groveTitle({ pool: 'members', seeds: 1 })).toBe('Apple · 1 tree');
+    expect(groveTitle({ pool: 'owner', seeds: 1000 })).toBe('Pineapple · 1,000 trees');
+    expect(collectAllLabel(1, 50)).toEqual({ label: 'Pick up your fruit', fee: 0 });
+    expect(collectAllLabel(3, 50)).toEqual({ label: 'Collect all fruit · 3 plantings · 50 ALLI', fee: 50 });
   });
 
   it('tiers the plaque by seeds and draws at most 14 fruit', () => {
