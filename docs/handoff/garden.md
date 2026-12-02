@@ -1,225 +1,186 @@
-# Handoff: the Garden (v2: staking that grows fruit)
+# Handoff: the Garden (ALLI staking in five pools)
 
-_Re-checked 2026-11-29: still accurate (the Garden is still designed, not built; alli-app `main` @ `4f6f03e`: jest 409 passed in 34 suites; ALLIAPP-Current `main` @ `4e29acf`: `npm test` 265 then, 268 now). The next free server migration is **027** (this note's 014 to 016 are taken: see ALLIAPP-Current `docs/garden-design.md`)._
+_Verified 2026-12-02: alli-app `main` @ `2b766c6` (the merge of #81): typecheck and `eslint .` clean (4 old warnings),
+jest 434 passed in 37 suites, CI green. ALLIAPP-Current `main` @ `d3c3b0e` (the merge of #95): `npm test` 296 passed against
+MariaDB 10.11, CI green, `npm run docs:check` clean. Both repos' Garden pull requests are merged (alli-app #78 to #81,
+ALLIAPP-Current #91 to #95), and `web/` was rebuilt from alli-app `df30445` (#94)._
 
-_Verified 2026-11-20:_
-- _alli-app `main` @ `31df57f`: typecheck clean, `eslint .` clean, jest 343 passed, CI run 93 green._
-- _ALLIAPP-Current `main` @ `a798fb2`: `npm test` 145 passed against MariaDB, CI green._
-
-**Garden status (2 Dec 2026): five staking pools, paid straight to the wallet at every sale; see `docs/garden-staking-design.md` section 0 and ALLIAPP-Current `docs/garden-design.md` section 0. Earlier status (1 Dec 2026): the server side is built (ALLIAPP-Current migration 027) and the member screens are built here (`src/features/garden/orchard/`, `app/(tabs)/garden.tsx`, `app/garden/plant.tsx`, `sell/[id].tsx`, `statement.tsx`, `src/services/api/orchard.ts`). Art is a code placeholder (`GroveScene`); the other daily activities, the Journal and cosmetics are not built; nothing has been tried on a real phone. What follows was written before that and still describes the design.**
-
-**The Garden v2 money and game were designed first, and are not all built.** What exists is the web rendering of the
-**old v1 tree scene**, and faster asset delivery on the live site. **Nothing has been tried on a real
-phone.**
+**The Garden is built end to end and not yet live.** The server ships it **switched off** (`gardenEnabled: false`), so
+the Garden tab shows "Garden is almost ready" until staff switch it on. The owner still has to **deploy** ALLIAPP-Current
+(migrations 027 to 030) and then follow the switch-on order in ALLIAPP-Current `docs/HANDOVER.md`, section 6A. **Nothing
+has been tried on a real phone**, and the art is a code placeholder.
 
 ## Orientation
 
 **Two repos, one product:**
-- **ALLIAPP-Current** is production: Fastify + MariaDB at allirun.allicoin.io.
-- **alli-app** is the Expo app. Its web build is committed into `ALLIAPP-Current/web/` and served at
-  `/`, with a sample-data copy at `/demo/`.
-- **The owner's rule:** anything in the app is also on the web. The web goes first, because the store
-  release waits on DUNS (mid-December).
+- **ALLIAPP-Current** is production: Fastify + MariaDB. It owns everything with money in it: pools, stakes, the payment
+  at each sale, whitelists, unstaking, the reports.
+- **alli-app** is the Expo app. Its web build is committed into `ALLIAPP-Current/web/` and served at `/`, with a
+  sample-data copy at `/demo/`. **After any alli-app change, rebuild `web/`** (see Traps) or the live site keeps the old app.
+- **The owner's rule:** anything in the app is also on the web. The web goes first, because the store release waits on
+  DUNS.
 
-**The feature:** the Garden is ALLI's staking product, drawn as an orchard.
-- A **Mango** costs 1,000,000 ALLI per seed. Staff plant it for OTC investors.
-- A **Cherry** costs 100 USDT. Members plant it themselves.
-- Each ALLI APP sale sends a staff-set share of its profit (after referral commission) to tree owners
-  **at that moment**.
-- It shows as **fruit with a hidden amount**. Picking a fruit reveals the amount and credits it in USDT.
-- **After a 6-month lock**, a tree is sold back for the ALLI fixed on its planting day.
+**The feature** (the client's staking sheet, "ALLI Garden Staking Model"):
+- **Five pools, each a tree.** A tree is one seed of the pool: **1,000,000 ALLI** (the USDT tree 100 USDT); a pool holds
+  1,000 trees.
 
-**The full design. Read these first:**
-- **`alli-app/docs/garden-staking-design.md`:** the product, including every owner decision in its
-  section 15.
-- **`ALLIAPP-Current/docs/garden-design.md`:** the server, the API, migrations, the back office and
-  tests, plus the web results.
-- **`ALLIAPP-Current/docs/handoff/live-site.md`:** server conventions and how to run it.
+  | Pool | Key | Tree | Who stakes themselves | Share of each sale |
+  |---|---|---|---|---|
+  | 1 OTC stakers | `members` | 🍎 Apple | members on the pool's **whitelist** | 4 % |
+  | 2 ALLI RUN members | `public` | 🍊 Orange | members with an **active membership** | 4 % |
+  | 3 Investors | `investors` | 🥭 Mango | nobody: staff give trees | 4 % |
+  | 4 Owner | `owner` | 🍍 Pineapple | nobody: staff give trees. **No tree**: a dividend report | 12 % |
+  | 5 USDT tree | `usdt` | 🍒 Cherry | anyone, paying USDT; **off** until staff open it | 0 % |
+- **Every sale pays the pools straight into stakers' USDT wallets**, at that moment, in the sale's own transaction. A
+  staker's share is their trees ÷ the pool's 1,000; the unstaked part stays with the platform. Buyback (20 %) and team (6 %)
+  are only recorded.
+- **Fruit** is what a staker was paid since their last pick-up. Picking it up shows a popup with the amount and moves no
+  money. **Collect all** picks up every planting at once for an admin-set ALLI fee; one planting at a time is free.
+- **Locked for 3 months**, then any number of trees can be taken out as ALLI. Staff can **give trees** in any pool
+  (whitelisted or not), with an admin-set ALLI amount for OTC deals, approved by a second staff member.
 
-**On the live site today:**
-- The Garden tab is behind "Coming soon", and downloads no CanvasKit there.
-- `/demo/garden` shows the v1 Skia tree.
-- ALLIAPP-Current #29 (the tree on the web) was deployed. #30 (compression) is merged, but its
-  deployment was not confirmed.
+**Read these first:**
+- **`docs/garden-staking-design.md`** (this repo), section 0: the product as built.
+- **ALLIAPP-Current `docs/garden-design.md`**, section 0: the server as built (section 3 there is superseded).
+- **ALLIAPP-Current `docs/project-spec.md`**, section 4.12 (GAR-1 to GAR-17) and decisions DEC-13 to DEC-18.
+- **ALLIAPP-Current `docs/handoff/live-site.md`**: server conventions; **`docs/HANDOVER.md`**: how the owner runs it.
 
 ```bash
-npm run web          # mock mode, in alli-app. The dev error overlay blocks clicks; use an export to test
+npm run web          # mock mode (the demo's sample orchard). The dev error overlay blocks clicks; use an export to test
 ```
 
 ## The map
 
-**Design**
-- **`docs/garden-staking-design.md`:** the product spec. It supersedes the v1 game economy everywhere.
+**The app** (alli-app)
+- **`app/(tabs)/garden.tsx`:** the Garden tab: the portfolio card (ALLI staked, what one membership sale pays the member,
+  picked up so far), **Collect all fruit**, an "Owner dividends" card for whoever holds the owner's pool, one page per tree
+  (swipe), and the pick-up popup. It shows "Garden is almost ready" when the server has the Garden off and the member
+  holds nothing.
+- **`app/garden/stake.tsx`:** stake ALLI (pools 1 and 2) or buy USDT-tree seeds: a stepper by balance and room, the share
+  after, what one sale pays, the lock, a confirm sheet. **`app/garden/unstake/[id].tsx`:** take any number of trees out of
+  a stake after its lock, with a receipt. **`app/garden/statement.tsx`:** every pick-up, with a CSV on the web.
+  **`app/garden/dividends.tsx`:** the owner's dividend report (today, 7 and 30 days, all time, 14 days as bars, latest
+  payments, holdings).
+- **`app/garden/plant.tsx`, `shop.tsx`, `sell/[id].tsx`** are redirects (to stake, to stake and to unstake) for old links.
+- **`src/features/garden/orchard/`:** `types.ts`, `rules.ts` (the trees and icons, `TREE_POOLS` (everything but the owner's),
+  `stakeBlock` (why a member cannot stake), `stakeQuote`, `collectAllLabel`, lock and share maths), `store.ts` (zustand; keys
+  for stake and unstake survive until the server answers), `ui/PoolPage.tsx` (a tree's page and its stakes),
+  `ui/GroveScene.tsx` (the placeholder scene: React Native views, no Skia, so nothing downloads CanvasKit).
+- **`src/services/api/orchard.ts`:** `OrchardApi`, the **live adapter** (`/api/me/garden/*`, chosen when
+  `EXPO_PUBLIC_DATA_SOURCE=allirun`) and the **mock** for the demo (a sample orchard with a collect-all fee of 10 ALLI).
+  `orchard.test.ts` covers both.
+- Pool names in the API are keys (`members` is pool 1, `public` pool 2); the app maps them to trees in `rules.ts`.
 
-**Web rendering** (alli-app, `src/features/garden/scene/`)
-- **`TreeStage.web.tsx`:**
-  - Loads CanvasKit, then the scene as its own chunk.
-  - Behind a Coming-soon cover it draws only the sky.
-- **`skiaWeb.tsx`:**
-  - A reusable gate: CanvasKit loads from a Metro asset, with an error boundary.
-  - Use it for the minigame scenes too.
-- **`TreeStageCanvas.tsx`:** the v1 Skia scene, used by native and web alike.
-- **`TreeStageFallback.tsx`:** the words shown when CanvasKit can't load.
-- **`tapPoint.ts`:** the tap position on web (react-native-web passes no `locationX`).
-- **`src/components/ComingSoon.tsx`:** `useInPreview()` is true inside a cover. Expensive things check it.
-- **`metro.config.js`:** adds `.wasm` as an asset, so the export puts CanvasKit under `assets/`.
+**The server** (ALLIAPP-Current): migrations 027 to 030; `src/services/gardenPool.js` (`payStakers`, `lockPools`),
+`garden.js`, `reports.js`; routes in `me.js` and `admin.js`; the back-office pages `pageGarden` (settings),
+`pageGardenTrees`, `pageGardenWhitelist`, `pageGardenReport`. See that repo's `docs/handoff/live-site.md`, "Where the Garden is".
 
-**Delivery** (ALLIAPP-Current)
-- **`scripts/precompress.mjs`:** writes `.br` and `.gz` copies of scripts, wasm and fonts.
-- **`scripts/build-web.sh`:** runs the export, then `precompress.mjs`.
-- **`src/app.js`:** the static routes, with `preCompressed: true`. `/assets/` and `/_expo/` are immutable
-  for 365 days.
-- **`test/web.test.js`:** encoding negotiation, plus "every script, wasm and font has its `.br`/`.gz`
-  committed".
-
-**v1 code still in alli-app, due to be replaced** (the design's section 2 says what survives)
-- **`src/features/garden/care.ts`, `rules.ts`, `catalog.ts`:** the meter, death and star economy. It is
-  retired as a reward engine.
-- **`minigames/*Logic.ts`:** reused as daily activities.
-- **`src/features/quests/`:** reused for the community goal.
-- **`src/services/api/garden.ts`:** the `GardenApi`, plus `mock` and `live`. **v2 needs a new interface.**
+**v1 code still in alli-app** (the earlier tree-care game; the v2 design replaced its economy)
+- **`src/features/garden/care.ts`, `rules.ts`, `catalog.ts`, `store.ts`, `ui/TreePage.tsx`, `scene/`, `minigames/`** and
+  `src/services/api/garden.ts` (`gardenApi`): still in the code and passing their tests. The **Today tab's Garden card**
+  (`app/(tabs)/index.tsx`) still uses them, behind a Coming-soon cover on the live site. `app/garden/plot/[id].tsx` and
+  `minigame/[game].tsx` are v1 routes nothing links to now.
+- **`minigames/*Logic.ts`** are to be reused as daily activities; **`src/features/quests/`** for the community goal.
 - **`server/`:** the Postgres reference server. Its garden routes are obsolete.
-- **`src/services/api/allirun.ts`:** where `allirunGarden` will go. Model it on `allirunRun`.
 
 ## Invariants
 
-- **Money and play never touch.**
-  - No activity, streak or cosmetic writes a balance, a share or a fruit.
-  - **Picking is a money action**: it moves owned money and never changes how much is owned.
-  - Break this, and a cheated minigame prints USDT.
-- **Unpicked amounts never leave the server.** The API sends fruit counts only. Send an amount, and the
-  "hidden until picked" design can be read from the network tab.
-- **Rain is booked inside the Run purchase's transaction.** One accumulator update and one inflow row per
-  pool; nothing written per tree. Book it outside, and a failed purchase pays tree owners, or a
-  successful one pays them twice.
-- **A grove's sell-back ALLI is fixed when it is planted.** Store `alli_returned_on_sale`; never read
-  today's `alliPriceUsdt` at sale time. Owner's decision: principal back at the purchase-day price.
-- **Prices and payout ratio are versioned settings.** Every grove and inflow records the version it used.
-  A later change must never rewrite what was planted or earned.
-- **Server conventions** (`live-site.md`) apply unchanged:
-  - USDT moves only through `ledger.post`.
-  - ALLI moves only with an `alli_entries` row.
-  - Lock the member's row, then the pool.
-  - Use an `Idempotency-Key` on every money route.
-  - A new setting needs both `SETTING_DEFAULTS` and `validateSettings`, or the back office silently drops
-    it.
-- **Never load CanvasKit behind a cover.** Check `useInPreview()`. Without it, every member who opens the
-  Garden tab pays 8 MB (2.5 MB compressed) for a blurred picture.
-- **The wasm must be a Metro asset, not a file in `public/`.** The live server only serves `/_expo/`,
-  `/assets/` and `/demo/`. A file at the export root 404s in production while working in `npm run web`.
-- **Build `web/` only with `scripts/build-web.sh`.** A bare `expo export` has no `.br`/`.gz`, and
-  `test/web.test.js` fails on purpose.
+- **Money and play never touch.** The morning dew (the one activity at launch) and any later activity, streak or cosmetic
+  must not write a balance, a share or a stake. Break this and a cheated minigame prints USDT.
+- **Stakers are paid in the sale's transaction.** Never book a Garden payment outside the purchase's transaction: a failed
+  sale would pay stakers, or a successful one twice. `payStakers` runs in `purchase.js` after the commission.
+- **Lock order: pools, then members, then balances** (`lockPools`). A sale locks every pool and every staker before its
+  buyer; staking and unstaking lock the pool before the member. The race test catches a break.
+- **Picking up moves no money.** The money is already in the wallet. The view returns fruit counts, never an amount before
+  it is picked up.
+- **A stake's ALLI is fixed when it is staked or approved** (`alli_returned_on_sale`); unstaking never reads today's ALLI
+  price. For a given OTC tree it is the amount the admin set.
+- **Every pool's money is conserved:** `paid_total + kept_total = rain_total`, and a member's balance equals their ledger
+  sum. `test/garden.test.js` checks both after every scenario.
+- **Server conventions** (`live-site.md`) apply unchanged: USDT through the ledger, ALLI only with an `alli_entries` row,
+  an `Idempotency-Key` on every money route, and a new setting needs both `SETTING_DEFAULTS` and `validateSettings`.
+- **The web build:** rebuild `web/` only with `scripts/build-web.sh` (ALLIAPP-Current); a bare `expo export` has no
+  `.br`/`.gz` and `test/web.test.js` fails on purpose. It refuses a dirty alli-app tree.
+- **Never load CanvasKit behind a cover.** The old v1 scene (`scene/`) still needs it; check `useInPreview()`. The new
+  `GroveScene` uses no Skia.
 
 ## Decisions already made
 
-The owner decided these on 19–20 Nov. Details are in the design's section 15.
-- **Prices:** Mango 1,000,000 ALLI per seed, Cherry 100 USDT per seed (owner, 30 Nov). Staff can change them; a change affects new trees
-  only.
-- **Shares are weighted by what each tree cost.**
-- **Cherry is self-serve at launch.** Mango is staff-planted, with maker-checker approval (recommended,
-  not yet confirmed).
-- **Fruit:** paid in USDT. No minimum value and no other condition. Hidden until picked. Never expires.
-- **Selling back:** no exit before the 6-month lock (a staff setting). After it, the tree is sold back
-  for its ALLI fixed at planting, into `alli_balance`.
-- **The payout ratio:** a garden share of 0–100% of Run profit, plus a Mango/Cherry split. Staff can
-  adjust both freely. Rain for a pool with no trees stays with the platform.
-- **Growth:** a seed grows into a tree when its owner completes their first daily activity. It is visual
-  only, and a seed earns from day one. **Morning dew therefore ships at launch.**
-- **Commission:** plantings pay a Garden referral commission, a program separate from Run and the Card.
-  Staff set the generations and rates freely, and the total is never more than the tree price.
-
-**Technical choices** (made by this session; the reasoning is in the design docs):
-- **The accumulator pattern**, the one staking contracts use, rather than per-tree writes or a nightly
-  job. As a result, no worker is needed.
-- **Two pools**, so the ALLI price never moves anyone's share.
-- **Groves:** one record per planting of N trees. An investor can hold 100 Mangos.
-- **Skia renders the web tree today. Rive is the recommended long-term runtime** (art direction 1,
-  "cozy diorama"): its wasm is 0.37 MB compressed, against CanvasKit's 3.2 MB. That is not decided;
-  the owner chooses once an artist's first `.riv` file exists.
-- **Compression happens at build time** (`preCompressed`), not per request. The server stays idle-cheap.
+The owner and client decided these between 19 Nov and 2 Dec (the reasoning is in the design docs and the ALLIAPP-Current
+spec, DEC-13 to DEC-18):
+- **A tree is 1,000,000 ALLI** (the USDT tree 100 USDT); a pool is 1,000 trees; staff can change both, affecting new trees only.
+- **Five pools by percentage of each sale** (4, 4, 4, 12, 0), paid **straight to the wallet**; the unstaked part stays with
+  the platform; buyback 20 % and team 6 % recorded. The fifth tree, paid in USDT, can be switched on and off.
+- **Pool 1 is for the client's OTC stakers (whitelist). Pool 2 is public but needs an active ALLI RUN membership.**
+  Each is a per-pool setting (`memberStaking`, `whitelistOnly`, `requireMembership`), so a whitelist can go on any pool.
+- **Staff give trees** in any pool, whitelisted or not, nothing taken from the member, second approval, an optional
+  admin-set ALLI amount for the OTC deal.
+- **The owner's pool is a dividend**, not a tree: no fruit, no pick-up, its own report.
+- **Many plantings, of one kind or several**, each with its own lock. **Collect all** costs an admin-set ALLI fee; one
+  planting alone is free.
+- **A 3-month lock**, a staff setting; unstaking takes any number of trees; a full pool takes no more until room opens.
+- **Trees named Apple, Orange, Mango, Pineapple, Cherry.** Earlier names (Coconut, Banana) were dropped.
+- **Skia renders the old v1 scene; the placeholder scene needs no runtime.** Rive is still the recommended long-term
+  runtime for the commissioned art (its wasm is 0.37 MB compressed against CanvasKit's 3.2 MB); not decided.
 
 ## Deliberately not built
 
-- **All of Garden v2.**
-  - ALLIAPP-Current: migrations 014–016, `gardenPool.js`, `garden.js`, routes, the back-office Garden
-    page, `gardenCommission`.
-  - alli-app: the v2 `GardenApi`, the screens and the adapter.
-  - The design docs list them file by file.
-- **Rive, the commissioned art, and the still-image fallback.** Today a browser without CanvasKit gets
-  words.
-- **Minigame scenes on the web.** They still show `*.web.tsx` text fallbacks. `skiaWeb.tsx` is ready
-  for them.
-- **The Coming-soon copy is out of date.** `app/(tabs)/garden.tsx` still describes "water, sun and soil…
-  stars every night" on the live site. It was left because it is member-facing text the owner should
-  word.
-- **`/demo/` assets aren't cached long-term.** Only the member site's `/_expo/` and `/assets/` are
-  immutable. Demo repeat visits revalidate (304s).
-- **A yield cap or reservoir.** The owner is undecided; the plan is to launch without one.
+- **The other daily activities, the Garden Journal, cosmetics and friend visits.** Only the morning dew exists. The v1
+  minigame logic is there to reuse.
+- **The commissioned art, Rive, and the still-image fallback.** Today the scene is a placeholder and a browser without
+  CanvasKit is not affected (it uses none).
+- **The Today tab's Garden card** is still the v1 preview.
+- **Executing the buyback** (it is only recorded), **sending staked ALLI on chain**, a yield cap or reservoir.
+- **The old routes' removal:** `plot/[id]`, `minigame/[game]` and the v1 store, scene and economy can be deleted once the
+  Today tab card is replaced.
+- **`/demo/` assets aren't cached long-term.** Repeat visits revalidate (304s).
 
 ## Open questions (ask the owner; the client for the first)
 
-1. **Client:** the starting payout ratio (garden share, and the Mango/Cherry split), or one shared pool?
-2. **Commission:** do OTC Mangos pay it, and is a Mango's commission paid in ALLI? Who qualifies? Does the
-   Garden get its own invite links and team tree, or use the ALLI RUN sponsor?
-3. **Limits and custody:** a maximum number of trees per member, and where the OTC ALLI is held (who
-   reconciles it).
-4. **Legal and art:** the legal review (an investment-like product with multi-level commission), and the
-   art direction and budget.
+These are OPEN-10 to OPEN-14 in the ALLIAPP-Current spec.
+1. **Switch-on:** confirm the starting split and prices, then switch on (HANDOVER 6A).
+2. **OTC custody:** where the staked ALLI for OTC trees is held and who reconciles it; the Finance report counts only the
+   hot wallet, the treasury and unswept deposits.
+3. **Garden commission levels** (none set): who earns, how deep, and whether it applies to staff-given trees (ALLI).
+4. **Legal review** of an OTC token sale plus a staking product paid from other members' purchases.
+5. **Who counts as a "current member"** for pool 1 (it is whitelist only now), and the art direction and budget.
 
 ## Traps
 
 - **Driving the mock app in Playwright:**
-  - The welcome screen has **Skip**.
-  - The email field's placeholder is `you@example.com`, and the button is **Send me a code**.
-  - The code is typed on an **on-screen keypad**: click the digits; `keyboard.type` does nothing.
-    Any 6 digits work in mock mode.
-  - Then come **Later** (password), and **Let's go** with a curly apostrophe (wallet).
-  - A full page reload drops the mock session, so navigate by clicking the tab.
-  - The working scripts were in the previous session's scratchpad, which is gone. They are short to
-    rewrite.
-- **Use an export, not the dev server, to test the web.** `npm run web`'s error overlay intercepts
-  clicks.
-  - Build with `ALLOW_DIRTY=1 scripts/build-web.sh ../alli-app` from ALLIAPP-Current.
-  - Run its server and open `/demo/`.
-  - Then `git restore web && git clean -fd web`, because a dirty build must never be committed.
-- **Pixel-checking the Skia canvas reads blank**, because it is WebGL without `preserveDrawingBuffer`.
-  Compare screenshots of the canvas box instead.
-- **Taps:** use `page.touchscreen.tap` for phones. The pager only swipes with touch events (CDP
-  `Input.dispatchTouchEvent`), not mouse drags.
-- **Playwright cannot turn compression off.** Chromium ignores an `accept-encoding` override, so a
-  "without compression" timing has to be calculated from file sizes.
-- **A fresh cloud sandbox has no MariaDB.**
-  - Install it: `apt-get install -y mariadb-server`.
-  - Start it: `mysqld_safe --user=mysql &`.
-  - Create the `allirun` user and grant it everything.
-  - Then `DB_PASSWORD=<it> npm test`.
-- **A local `.env` copied from `.env.example` sets `ADMIN_HOST`.** That makes 51 server tests fail with
-  404s. Move it aside to run the tests.
-- **`build-web.sh` refuses a dirty alli-app tree.**
-  - To build from `main` while you have uncommitted docs: `git stash`, build, `git stash pop`.
-  - Remember to pop the stash in **both** repos; one was forgotten once.
-  - The build now takes about 2.5 minutes, of which Brotli is about 1.5.
+  - The mock app starts signed out and sends you to `/welcome`. Go to `/sign-in`, type an email and a password (any),
+    then **Log in**; a first sign-in lands on `/onboarding/legacy` (skip it), then open `/garden` by URL.
+  - A full page reload drops the mock session, so navigate by clicking, or sign in again after `goto`.
+  - Use an export, not the dev server, to test the web: `npm run web`'s error overlay intercepts clicks.
+    `CI=1 npx expo export --platform web --output-dir <dir>` and serve it with a tiny static server that falls back to
+    `index.html`.
+- **To test the real server with the real web app:** build `web/` with `ALLOW_DIRTY=1 scripts/build-web.sh ../alli-app` from
+  ALLIAPP-Current, run a test server (`test/helpers.js` `setup()` + `app.listen`), sign in through the real email-code
+  flow, and set the session cookie in the browser. Then `git restore web && git clean -fd web`: a dirty build must never be committed.
+- **`web/` is committed build output.** It was rebuilt from `df30445` (#94). Any later alli-app change needs
+  `scripts/build-web.sh ../alli-app` and a commit of `web/`; the build takes about 2.5 minutes.
+- **A fresh cloud sandbox has no MariaDB.** `apt-get update && apt-get install -y mariadb-server`, start it with
+  `mariadbd-safe --user=mysql &` (create `/run/mysqld` owned by `mysql` first), create the `allirun` user with all rights, then
+  `DB_HOST=127.0.0.1 DB_PASSWORD=<it> npm test`. After a sandbox restart the database is down: every DB test fails at once
+  (`ECONNREFUSED`); start it again.
+- **A local `.env` copied from `.env.example` sets `ADMIN_HOST`.** That makes many server tests fail with 404s. Move it
+  aside to run the tests.
+- **Jest `jest.mock()` factories** may only use variables prefixed `mock`, and parameter-property classes
+  (`constructor(readonly x)`) cannot be written inside one: use `jest.requireActual`.
+- **The pick-up popup and the money are separate.** The app's `pickUp()` refreshes the orchard afterwards, and the server
+  already paid the wallet at the sale; a test that expects the balance to move on pick-up is wrong.
 - **Carried over:**
-  - React Compiler lint rules: no `setState` in effects, no ref reads in render, `useClock` not
-    `Date.now()`, `.set()` for shared values.
-  - jest `mock`-prefixed variables.
-  - `npx expo install` can't reach Expo from the sandbox: pin versions from
-    `node_modules/expo/bundledNativeModules.json`.
-- **The sandbox cannot reach allirun.allicoin.io.** Everything was verified locally; the owner deploys
-  and reports back.
+  - React Compiler lint rules: no `setState` in effects, no `Date.now()` in render (use `useState(() => Date.now())`), no
+    ref reads in render.
+  - `npx expo install` can't reach Expo from the sandbox: pin versions from `node_modules/expo/bundledNativeModules.json`.
+- **The sandbox cannot reach alliapp.io.** Everything was verified locally; the owner deploys and reports back.
 
 ## Where to start
 
-**Build the money core in ALLIAPP-Current, behind `gardenEnabled: false`.** None of the open questions
-blocks it:
-1. Migration `014_garden.sql`.
-2. `gardenPool.addRain` wired into `purchase.js`.
-3. The test that a Run sale's rain is booked in its transaction and conserved
-   (`rain = picked + unpicked + dust`).
-4. Then `plantCherries`, `pick` and `sellBack`, with race and idempotency tests modelled on
-   `test/runs.test.js`.
-
-The settings default to 0, so the payout-ratio question only matters at switch-on.
-
-Leave `gardenCommission`'s OTC, currency and team-tree rules until question 2 is answered. The levels
-and the validation shape are already decided.
+1. **Owner:** deploy ALLIAPP-Current, then switch the Garden on in the order in `docs/HANDOVER.md` 6A (whitelist, give the
+   OTC trees, set the split and fee, dry run, switch on).
+2. **Try it on a real phone and a real browser** once it is on: staking, a sale paying the staker, the pick-up popup,
+   collect all, unstaking after the lock (set `gardenLockMonths` low on a test deployment, or give a tree with a short
+   `lockUntil`).
+3. **Phase 2:** the other daily activities (reuse `minigames/*Logic.ts`), the Journal, cosmetics, the commissioned art, and
+   replacing the Today tab's Garden card; then delete the v1 code listed above.

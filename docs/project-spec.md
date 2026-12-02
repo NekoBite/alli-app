@@ -4,8 +4,8 @@
 |---|---|
 | Repository | NekoBite/alli-app (this repo): the client app for Android, iPhone and the web, plus a reference server and contracts |
 | Companion | [NekoBite/ALLIAPP-Current `docs/project-spec.md`](https://github.com/NekoBite/ALLIAPP-Current/blob/main/docs/project-spec.md): the production back end the live site runs on |
-| Version | 1.1, updated 29 November 2026 against `main` at the merge of PR #74 (1.0: 24 November, PR #63) |
-| Status | The **web build is live** at alliapp.io. The phone apps are not in the stores and no APK has been tried on a device. Garden, Market, quests, NFT shoes and the card are designed but **not live** |
+| Version | 1.2, updated 2 December 2026 against `main` at the merge of PR #81 (1.0: 24 November, PR #63; 1.1: 29 November, PR #74) |
+| Status | The **web build is live** at alliapp.io. The phone apps are not in the stores and no APK has been tried on a device. The **Garden** (ALLI staking in five pools) is built here and in ALLIAPP-Current, and ships **off** until staff switch it on. Market, quests, NFT shoes and the card are designed but **not live** |
 
 This document says what the app must do, per environment, in numbered requirements that can be tested. The
 [README](../README.md) explains how to run and build it; [`architecture.md`](architecture.md) covers the trust boundary,
@@ -194,15 +194,43 @@ phrase. WAL-L1 to WAL-L6 are the fix (PRs #62 and #63). The record is in ALLIAPP
 
 ### 4.6 Garden, Market, quests, card
 
-Not live on alliapp.io. On `allirun` builds these screens are shown blurred behind a "Coming soon" cover with nothing
-tappable (`SoonCover`, `comingSoon()`). Their design:
+The **Garden** is built (the server side is ALLIAPP-Current spec, section 4.12) and ships switched off: until staff switch it
+on, the Garden tab says "Garden is almost ready". Market, quests and the card are not live; on `allirun` builds their
+screens are shown blurred behind a "Coming soon" cover with nothing tappable (`SoonCover`, `comingSoon()`).
 
-- **GAR-1** Garden v2 is ALLI's staking feature drawn as an orchard: Mango (1,000,000 ALLI per seed, planted by
-  staff for OTC investors) and Cherry (100 USDT per seed, planted by members). Both pay **USDT** from fruit, six-month lock, sold
-  back for principal in ALLI at the purchase-day price. Full design and open questions:
-  [`garden-staking-design.md`](garden-staking-design.md) and ALLIAPP-Current `docs/garden-design.md`.
+- ~~**GAR-1** Garden v2 as two trees (Mango and Cherry) with hidden fruit paid when picked and a six-month lock.~~
+  **Retired 2 Dec 2026:** replaced by GAR-3 to GAR-12 (the client's five-pool staking sheet).
 - **GAR-2** The earlier tree-care game (water, sun, soil, minigames, weekly community quest) is in the code and passes its
-  tests, but the v2 design replaces the economy.
+  tests, but the Garden economy replaced it. Only the Today tab's Garden card still uses it (behind a cover).
+- **GAR-3** The Garden tab shows a **portfolio** (ALLI staked and the trees held, what one membership sale pays the member
+  across every pool, what they have picked up) and **one page per tree**, swiped sideways: 🍎 Apple (pool 1, OTC stakers),
+  🍊 Orange (pool 2, ALLI RUN members), 🥭 Mango (investors), 🍒 Cherry (the USDT tree). A page shows how full the pool is,
+  the pool's share of each sale, the member's trees and share, what they get per membership sale, and their stakes with
+  each one's lock.
+- **GAR-4** A member **stakes ALLI** from their in-app balance (pools 1 and 2) or **buys USDT-tree seeds** (`app/garden/stake`):
+  a whole number of trees limited by balance and by room in the pool, the share after, a confirm sheet, and the lock and
+  "taking it out returns ALLI" stated before they pay. Rewards are described as variable and not guaranteed.
+- **GAR-5** When a member **cannot** stake in a pool the page says why in one line (given by the ALLI team; not open; for OTC
+  stakers on the whitelist, with "contact the ALLI team"; for ALLI RUN members, with a button to activate a membership;
+  pool full). The server is authoritative.
+- **GAR-6** What a sale paid a staker is already in their wallet. **Pick up your fruit** shows it in a popup (the amount per
+  tree and in total, and the balance) and moves no money; the statement lists every pick-up (CSV on the web). The app
+  never has an amount before it is picked up, only fruit counts.
+- **GAR-7** **Collect all fruit** on the portfolio picks up every planting at once. When more than one has fruit and the
+  admin-set fee is above 0, the button states the fee in ALLI and a confirm sheet shows it first; the popup shows it taken.
+  Each planting also has its own free pick-up, and a tap on a tree picks up its fullest planting.
+- **GAR-8** After a stake's lock the member can **take any number of trees out** (`app/garden/unstake/[id]`): the ALLI they get,
+  the share after, a receipt. Before then the page shows the lock and the days left.
+- **GAR-9** The **owner's pool has no tree**. Whoever holds it sees an "Owner dividends" card and the **dividend report**
+  (`app/garden/dividends`): share, what one sale pays, today, 7 days, 30 days and all time, the last 14 days as bars, the
+  latest payments and the holdings.
+- **GAR-10** The first **morning dew** of the day grows the member's seeds into trees; a seed's fruit wait in a basket. It
+  changes no balance.
+- **GAR-11** `allirunOrchard` (`src/services/api/orchard.ts`) maps `/api/me/garden/*`; stake, buy and unstake send an
+  `Idempotency-Key` that survives until the server answers. The demo and `npm run web` use a mock with a sample orchard. The
+  old `/garden/plant`, `/garden/shop` and `/garden/sell/:id` redirect to the new screens.
+- **GAR-12** The scene is a **placeholder** drawn with React Native views (no CanvasKit download); the commissioned art
+  replaces it without changing the props.
 - **MKT-1** Market sells physical goods for ALLI or USDT; orders follow a payment intent quoted by the server.
 - **CARD-1** The card is a waitlist until a licensed issuer is chosen. The app holds at most the last four digits.
 
@@ -272,6 +300,8 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | DEC-5 | **Referral programmes are separate** per feature, each with its own tree and rates | Nov 2026 |
 | DEC-6 | **Withdrawing to another member's deposit address is an instant transfer**, not a refusal | Nov 2026 |
 | DEC-7 | **The brand is ALLI APP**; "ALLI RUN" is the walking feature only. Code, route and process names keep the old names | Nov 2026 |
+| DEC-8 | **The Garden is ALLI staking in five pools, paid straight into the wallet at every sale**, replacing the two-tree hidden-fruit design. A tree is 1,000,000 ALLI. Pool 1 is for the client's OTC stakers (whitelist), pool 2 for ALLI RUN members; staff can give trees in any pool | 2 Dec 2026 |
+| DEC-9 | **The owner's pool is shown as a dividend report, not a tree** | 2 Dec 2026 |
 
 ---
 
@@ -288,7 +318,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | NFT shop and Gold purchase | Not built; mint job not written |
 | Card | Waitlist; issuer not chosen |
 | Maps | The run route is a schematic, no tiles |
-| Garden v2 | Designed, not started |
+| Garden: other daily activities, Journal, cosmetics, commissioned art, the Today-tab card | Not built. The Garden's staking, screens and reports are built and ship off; the scene is a placeholder (GAR-12) |
 | Light theme | Exists; keep both in step |
 
 ---
@@ -297,20 +327,23 @@ referrals. Model any change against the tier mix, not the head count (`architect
 
 | Check | How | Expected |
 |---|---|---|
-| Typecheck, lint, tests | `npm run typecheck`, `npm run lint`, `npm test` | No errors; all tests pass (409 tests in 34 suites on 29 Nov 2026) |
+| Typecheck, lint, tests | `npm run typecheck`, `npm run lint`, `npm test` | No errors; all tests pass (434 tests in 37 suites on 2 Dec 2026) |
 | Bundles | CI `Bundle (web)`, `(android)`, `(ios)` | Green |
 | No wallet at sign-up | Run the `allirun` web build against a back end that reports a new member; open `/onboarding/wallet` | No wallet screen; the member lands on Today |
 | Wallet tab | Open `/wallet` | USDT and ALLI sections; "Your wallet" shows and copies the deposit address; no Token wallet section |
 | Send and receive | Open `/wallet/send` and `/wallet/receive` | Land on the balance page's Withdraw and Deposit tabs |
 | Withdrawal forms | Open the ALLI and USDT withdraw tabs | Destination is empty until the member types it |
 | Welcome page | Open `/welcome` signed out | Talks about the deposit address; no promise of a wallet at sign-up |
+| Garden, off | Open `/garden` on a build whose back end has the Garden off, as a member with no stakes | "The Garden is almost ready"; no sample data |
+| Garden, on | In the demo (`/demo/garden`) | A portfolio, four trees with fruit, a pick-up popup, Collect all with its fee, the owner's dividend report, stake and take-out screens |
 
 ---
 
 ## 11. Related documents and change log
 
 - [`README.md`](../README.md), [`architecture.md`](architecture.md), [`referral-programs.md`](referral-programs.md),
-  [`garden-staking-design.md`](garden-staking-design.md), [`handoff/`](handoff/) (garden, native apps, run feature).
+  [`garden-staking-design.md`](garden-staking-design.md) (section 0 is what is built), [`handoff/`](handoff/) (garden, native
+  apps, run feature).
 - [`flows/sign-in-onboarding.md`](flows/sign-in-onboarding.md): the sign-up, log-in and onboarding flow as it runs (the "before" for any change to ONB-1 to ONB-8).
 - ALLIAPP-Current: `docs/project-spec.md`, `README.md`, `docs/handoff/live-site.md`.
 
@@ -318,6 +351,9 @@ referrals. Model any change against the tier mix, not the head count (`architect
 |---|---|
 | 24 Nov 2026 | v1.0. First written specification. Records DEC-1 and the 2026-11-24 incident |
 | 29 Nov 2026 | v1.1. ONB-9 (steps forced after sign-in; fix for the 27 Nov regression), ONB-6 to ONB-8, TRF-A1 to A3, REF-4, UI-4, DEC-6, DEC-7; section 12 (keeping this current) added |
+| 1 Dec 2026 | The Garden screens, first as two trees (alli-app #78, #79) |
+| 2 Dec 2026 | **v1.2.** The Garden as five pools (GAR-3 to GAR-12, GAR-1 retired, DEC-8, DEC-9): portfolio, a page per tree, stake, take ALLI out, the pick-up popup, the owner's dividend report (#80); pool rules and whitelists, collect all fruit with an ALLI fee (#81) |
+| 2 Dec 2026 | The specification and the Garden handoff brought up to date (CR-A8). This change |
 
 ---
 
@@ -336,3 +372,8 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A1 | 25 Nov 2026 | Rename the product to ALLI APP | DEC-7 | Done |
 | CR-A2 | 25 Nov 2026 | Members can send to each other | TRF-A1 to A3, DEC-6 | Done; off on the live site until staff switch it on |
 | CR-A3 | 28 Nov 2026 | Stronger passwords; QR and copy per programme; the front page decided by session | ONB-6, ONB-8, REF-4 | Done |
+| CR-A4 | 1 Dec 2026 | "Build the Garden screens in alli-app" | GAR-3 to GAR-11 | Done (#79) |
+| CR-A5 | 2 Dec 2026 | The client's staking sheet as five pools (Apple, Orange, Mango, owner, USDT tree), paid straight to the wallet, a popup on pick-up; Coconut to Apple and Banana to Orange; the owner's pool as a dividend report | GAR-3, GAR-6, GAR-9, DEC-8, DEC-9 | Done (#80) |
+| CR-A6 | 2 Dec 2026 | Pool 1 for the client's OTC stakers (whitelist) and pool 2 for ALLI RUN members; whitelists and trees given by staff (server side) | GAR-5 | Done (#81) |
+| CR-A7 | 2 Dec 2026 | Many trees of several kinds; a button that collects all fruit at once, with an admin-set fee in ALLI | GAR-7, GAR-8 | Done (#81) |
+| CR-A8 | 2 Dec 2026 | Update handoff, handover and project spec to be up to date | this document, `docs/handoff/garden.md` | Done (this change) |
