@@ -51,7 +51,7 @@ export default function StakeScreen() {
     try {
       await stake(key, count);
       setConfirm(false);
-      toast(`${count} ${tree.tree} seed${count === 1 ? '' : 's'} planted`, 'ok');
+      toast(`${count} ${tree.tree} tree${count === 1 ? '' : 's'} planted`, 'ok');
       router.replace('/(tabs)/garden');
     } catch (e) {
       setConfirm(false);
@@ -62,7 +62,7 @@ export default function StakeScreen() {
   const footer = block ? (
     <Button label={block} disabled onPress={() => undefined} />
   ) : limit >= 1 ? (
-    <Button label={`Stake ${count} seed${count === 1 ? '' : 's'} · ${formatToken(quote.cost)} ${pool.currency}`} onPress={() => setConfirm(true)} />
+    <Button label={`Stake ${count} tree${count === 1 ? '' : 's'} · ${formatToken(quote.cost)} ${pool.currency}`} onPress={() => setConfirm(true)} />
   ) : (
     <Button label={usdt ? 'Top up USDT' : 'Deposit ALLI'} onPress={() => router.push(usdt ? '/wallet/receive' : '/wallet')} />
   );
@@ -71,12 +71,12 @@ export default function StakeScreen() {
     <Screen footer={footer}>
       <ScreenHeader eyebrow={`${tree.icon} ${tree.tree} · ${tree.who}`} title={usdt ? 'Buy seeds' : 'Stake ALLI'} back />
       <Card style={styles.card}>
-        <Row label="One seed" value={`${formatToken(pool.seedSize)} ${pool.currency}`} />
+        <Row label="One tree" value={`${formatToken(pool.seedSize)} ${pool.currency}`} />
         <Row label={`Your ${pool.currency} balance${usdt ? '' : ' in ALLI APP'}`} value={`${formatToken(balance)} ${pool.currency}`} valueColor={limit >= 1 ? colors.text : colors.warn} />
-        <Row label="Room in this pool" value={`${pool.room.toLocaleString('en-US')} seeds`} />
+        <Row label="Room in this pool" value={`${pool.room.toLocaleString('en-US')} trees`} />
         <View style={styles.stepper}>
-          <Text variant="bodyStrong">Seeds</Text>
-          <Stepper value={count} onChange={setSeeds} min={1} max={Math.max(1, limit)} label="Seeds" />
+          <Text variant="bodyStrong">Trees</Text>
+          <Stepper value={count} onChange={setSeeds} min={1} max={Math.max(1, limit)} label="Trees" />
         </View>
       </Card>
 
@@ -87,7 +87,7 @@ export default function StakeScreen() {
           • Paid into your USDT wallet at every ALLI APP sale. It depends on sales and is not guaranteed; no yearly return is promised.
         </Text>
         <Text variant="caption" color={colors.textDim}>
-          • Locked for {orchard.lockMonths} months, until {lockEnds.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}. After that you can take any number of seeds out, and your share falls with them.
+          • Locked for {orchard.lockMonths} months, until {lockEnds.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}. After that you can take any number of trees out, and your share falls with them.
         </Text>
         <Text variant="caption" color={colors.textDim}>
           • {usdt ? `Taking it out pays ALLI, not USDT: ${formatToken(alliBack)} ALLI, fixed today at ${formatToken(orchard.alliPriceUsdt)} USDT per ALLI.` : `Taking it out returns your ${formatToken(quote.cost)} ALLI to your ALLI APP balance.`}
@@ -105,7 +105,7 @@ export default function StakeScreen() {
         eyebrow="Garden"
         lines={[
           { label: 'Tree', value: `${tree.icon} ${tree.tree}` },
-          { label: 'Seeds', value: String(count) },
+          { label: 'Trees', value: String(count) },
           { label: 'Your share after this', value: shareLabel(quote.share) },
           { label: 'Locked until', value: lockEnds.toLocaleDateString() },
         ]}

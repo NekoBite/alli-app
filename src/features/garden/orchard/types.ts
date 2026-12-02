@@ -5,8 +5,11 @@
  */
 export type PoolKey = 'members' | 'public' | 'investors' | 'owner' | 'usdt';
 
-/** Who stakes into a pool: members with an active membership, anyone, or staff on a member's behalf. */
-export type PoolAccess = 'members' | 'anyone' | 'staff';
+/**
+ * Who stakes into a pool themselves: members on its whitelist, ALLI RUN members (an active membership), anyone, or only
+ * staff on a member's behalf. Staff can give seeds in any pool.
+ */
+export type PoolAccess = 'whitelist' | 'runMembers' | 'anyone' | 'staff';
 
 export type Pool = {
   pool: PoolKey;
@@ -14,6 +17,11 @@ export type Pool = {
   /** What a seed is bought with: ALLI, or USDT for the USDT tree. */
   currency: 'ALLI' | 'USDT';
   access: PoolAccess;
+  /** Staking here needs the pool's whitelist, an active ALLI RUN membership, or both. */
+  whitelistOnly: boolean;
+  requireMembership: boolean;
+  /** This member is on the pool's whitelist. */
+  whitelisted: boolean;
   /** Taking new seeds now (Garden on, pool open). */
   open: boolean;
   /** This member can stake here now. */
@@ -59,6 +67,8 @@ export type Orchard = {
   alliPriceUsdt: number;
   alliBalance: number;
   activeMember: boolean;
+  /** ALLI charged for collecting more than one tree's fruit in one tap. 0 = free. One tree at a time is always free. */
+  collectAllFeeAlli: number;
   pools: Pool[];
   groves: Grove[];
   portfolio: {
@@ -76,7 +86,15 @@ export type Orchard = {
 export type StakeResult = { stakeId: string; pool: PoolKey; seeds: number; repeated: boolean };
 export type UnstakeResult = { alliReturned: number; alliBalance: number; seedsLeft: number; repeated: boolean };
 /** The popup after picking up: what was paid since the last pick-up. It is already in the wallet. */
-export type PickUpResult = { amount: number; sales: number; balance: number; trees: { stakeId: string; pool: PoolKey; amount: number }[] };
+export type PickUpResult = {
+  amount: number;
+  sales: number;
+  balance: number;
+  trees: { stakeId: string; pool: PoolKey; amount: number }[];
+  /** ALLI charged for collecting every tree at once (0 for one tree). */
+  feeAlli: number;
+  alliBalance: number;
+};
 export type DewResult = { playedToday: boolean; grown: number };
 
 export type PickRow = { id: string; pool: PoolKey | null; amount: number; sales: number; at: number };

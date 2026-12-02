@@ -7,8 +7,8 @@ export const TREE_POOLS: readonly PoolKey[] = POOL_ORDER.filter((p) => p !== 'ow
 
 /** Each pool's tree. */
 export const TREES: Record<PoolKey, { tree: string; icon: string; who: string }> = {
-  members: { tree: 'Apple', icon: '🍎', who: 'Current members' },
-  public: { tree: 'Orange', icon: '🍊', who: 'General public' },
+  members: { tree: 'Apple', icon: '🍎', who: 'OTC stakers' },
+  public: { tree: 'Orange', icon: '🍊', who: 'ALLI RUN members' },
   investors: { tree: 'Mango', icon: '🥭', who: 'Investors' },
   owner: { tree: 'Pineapple', icon: '🍍', who: 'Owner' },
   usdt: { tree: 'Cherry', icon: '🍒', who: 'USDT tree' },
@@ -20,9 +20,15 @@ export const MAX_FRUIT_SHOWN = 14;
 export const treeName = (pool: PoolKey) => TREES[pool].tree;
 export const treeIcon = (pool: PoolKey) => TREES[pool].icon;
 
-/** "Apple · 10 seeds". */
+/** "Apple · 10 trees". A tree is one seed of the pool (1,000,000 ALLI). */
 export function groveTitle(g: Pick<Grove, 'pool' | 'seeds'>): string {
-  return `${treeName(g.pool)} · ${g.seeds.toLocaleString('en-US')} seed${g.seeds === 1 ? '' : 's'}`;
+  return `${treeName(g.pool)} · ${g.seeds.toLocaleString('en-US')} tree${g.seeds === 1 ? '' : 's'}`;
+}
+
+/** How "Collect all" reads, and what it costs: free for one tree, the fee for more. */
+export function collectAllLabel(treesWithFruit: number, feeAlli: number): { label: string; fee: number } {
+  if (treesWithFruit <= 1) return { label: 'Pick up your fruit', fee: 0 };
+  return { label: feeAlli > 0 ? `Collect all fruit · ${treesWithFruit} plantings · ${feeAlli.toLocaleString('en-US')} ALLI` : `Collect all fruit · ${treesWithFruit} plantings`, fee: feeAlli };
 }
 
 /** The plaque border by number of seeds, never a bigger tree. */
@@ -70,14 +76,19 @@ export function stakeQuote(pool: Pick<Pool, 'seedSize' | 'capSeeds' | 'mySeeds' 
   };
 }
 
-/** Why a member cannot stake into a pool, in one line, or null when they can. */
+/** Why a member cannot stake into a pool themselves, in one line, or null when they can. */
 export function stakeBlock(pool: Pool, activeMember: boolean): string | null {
-  if (pool.access === 'staff') return `${TREES[pool.pool].who}: planted by the ALLI team.`;
+  if (pool.access === 'staff') return `${TREES[pool.pool].who}: given by the ALLI team.`;
   if (!pool.open) return 'Not open at the moment.';
-  if (pool.access === 'members' && !activeMember) return 'For members with an active membership.';
+  if (pool.whitelistOnly && !pool.whitelisted) return 'For OTC stakers on this tree\'s whitelist. Contact the ALLI team to join.';
+  if (pool.requireMembership && !activeMember) return 'For ALLI RUN members: activate a membership to stake here.';
   if (pool.room <= 0) return 'This pool is full. Room opens when someone takes ALLI out.';
   return null;
 }
+
+/** The block is one a membership fixes (so the screen can offer one). */
+export const needsMembership = (pool: Pool, activeMember: boolean) =>
+  pool.access !== 'staff' && pool.open && (!pool.whitelistOnly || pool.whitelisted) && pool.requireMembership && !activeMember;
 
 export function rainLabel(perMembership: number): string {
   return perMembership > 0 ? `${perMembership.toFixed(4)} USDT per membership sale` : 'Stake to share in every sale';

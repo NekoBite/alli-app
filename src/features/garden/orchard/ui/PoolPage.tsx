@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { Button, Card, Pill, ProgressBar, Row, Text, toast } from '@/components';
 import { colors, spacing, themed } from '@/theme';
 import { formatToken } from '@/utils/format';
-import { groveTitle, lockLabel, lockProgress, plaqueTier, shareLabel, stakeBlock, TREES } from '../rules';
+import { groveTitle, lockLabel, lockProgress, needsMembership, plaqueTier, shareLabel, stakeBlock, TREES } from '../rules';
 import { useOrchardStore } from '../store';
 import type { Grove, Orchard, Pool } from '../types';
 import { GroveScene } from './GroveScene';
@@ -17,8 +17,8 @@ type Props = {
   orchard: Orchard;
   width: number;
   now: number;
-  /** Picks up every fruit waiting and shows the popup (owned by the Garden screen). */
-  onPickUp: () => void;
+  /** Picks up one planting's fruit (free) and shows the popup (owned by the Garden screen). */
+  onPickUp: (groveId: string) => void;
 };
 
 /** One pool: its tree with the member's fruit, how full it is, the member's share, and their stakes in it. */
@@ -27,6 +27,8 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
   const { dew, busy } = useOrchardStore();
   const groves = orchard.groves.filter((g) => g.pool === pool.pool && g.status !== 'sold');
   const fruit = groves.reduce((n, g) => n + g.fruit, 0);
+  // A tap on the tree picks up the planting with the most fruit: one planting at a time is free.
+  const fullest = groves.filter((g) => g.fruit > 0).sort((a, b) => b.fruit - a.fruit)[0];
   const stage = groves.some((g) => g.status === 'active' && g.stage === 'seed') && !groves.some((g) => g.stage === 'tree') ? 'seed' : 'tree';
   const tier = plaqueTier(pool.mySeeds);
   const block = stakeBlock(pool, orchard.activeMember);
@@ -43,7 +45,7 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
 
   return (
     <ScrollView style={{ width }} showsVerticalScrollIndicator={false}>
-      <GroveScene pool={pool.pool} stage={stage} fruit={fruit} width={width} onPickFruit={onPickUp} busy={quiet} />
+      <GroveScene pool={pool.pool} stage={stage} fruit={fruit} width={width} onPickFruit={() => fullest && onPickUp(fullest.id)} busy={quiet} />
       <View style={styles.body}>
         <View style={styles.plaqueRow}>
           <View style={[styles.plaque, { borderColor: TIER_COLOR[tier] }]}>
@@ -63,28 +65,32 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
               Pool filled
             </Text>
             <Text variant="captionStrong" color={colors.textDim}>
-              {pool.seedsStaked.toLocaleString('en-US')} / {pool.capSeeds.toLocaleString('en-US')} seeds
+              {pool.seedsStaked.toLocaleString('en-US')} / {pool.capSeeds.toLocaleString('en-US')} trees
             </Text>
           </View>
           <ProgressBar progress={pool.capSeeds ? pool.seedsStaked / pool.capSeeds : 0} />
           <Row label="This pool gets from each sale" value={`${pool.pctOfSale} % · ${formatToken(pool.perMembership)} USDT per membership`} />
-          <Row label="One seed" value={`${formatToken(pool.seedSize)} ${pool.currency}`} />
-          <Row label="Your seeds" value={pool.mySeeds.toLocaleString('en-US')} />
+          <Row label="One tree" value={`${formatToken(pool.seedSize)} ${pool.currency}`} />
+          <Row label="Your trees" value={pool.mySeeds.toLocaleString('en-US')} />
           <Row label="Your share" value={shareLabel(pool.myShare)} />
           <Row label="You get per membership sale" value={`${formatToken(pool.myPerMembership)} USDT`} valueColor={pool.myPerMembership > 0 ? colors.ok : undefined} />
           <Text variant="caption" color={colors.textFaint}>
-            {`Your share is your seeds ÷ the pool's ${pool.capSeeds.toLocaleString('en-US')} seeds.`} It is paid into your wallet at every sale; the part nobody has staked stays with ALLI. Amounts depend on sales and are not guaranteed.
+            {`Your share is your trees ÷ the pool's ${pool.capSeeds.toLocaleString('en-US')} trees.`} It is paid into your wallet at every sale; the part nobody has staked stays with ALLI. Amounts depend on sales and are not guaranteed.
           </Text>
         </Card>
 
-        {fruit > 0 ? <Button label={`Pick up your fruit (${fruit > 99 ? '99+' : fruit})`} onPress={onPickUp} loading={busy === 'pick'} disabled={quiet} /> : null}
         {groves.some((g) => g.status === 'active' && g.stage === 'seed') ? (
           <Button label="Water your seeds to grow them" variant="secondary" onPress={() => void water()} disabled={quiet} />
         ) : null}
         {block ? (
-          <Text variant="caption" color={colors.textDim} center>
-            {block}
-          </Text>
+          <>
+            <Text variant="caption" color={colors.textDim} center>
+              {block}
+            </Text>
+            {needsMembership(pool, orchard.activeMember) ? (
+              <Button label="Activate an ALLI RUN membership" variant="secondary" onPress={() => router.push('/account/balance')} />
+            ) : null}
+          </>
         ) : (
           <Button
             label={pool.currency === 'USDT' ? 'Buy seeds with USDT' : 'Stake ALLI'}
@@ -93,15 +99,20 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
           />
         )}
 
+        {groves.length > 1 ? (
+          <Text variant="captionStrong" color={colors.textDim}>
+            Your {TREES[pool.pool].tree} plantings ({groves.length})
+          </Text>
+        ) : null}
         {groves.map((g) => (
-          <StakeCard key={g.id} grove={g} now={now} />
+          <StakeCard key={g.id} grove={g} now={now} onPickUp={() => onPickUp(g.id)} busy={busy === `pick:${g.id}`} quiet={quiet} />
         ))}
       </View>
     </ScrollView>
   );
 }
 
-function StakeCard({ grove, now }: { grove: Grove; now: number }) {
+function StakeCard({ grove, now, onPickUp, busy, quiet }: { grove: Grove; now: number; onPickUp: () => void; busy: boolean; quiet: boolean }) {
   const router = useRouter();
   return (
     <Card style={styles.card}>
@@ -124,6 +135,7 @@ function StakeCard({ grove, now }: { grove: Grove; now: number }) {
           {grove.note}
         </Text>
       ) : null}
+      {grove.fruit > 0 ? <Button label={`Pick up this planting's fruit (${grove.fruit > 99 ? '99+' : grove.fruit}) · free`} size="sm" onPress={onPickUp} loading={busy} disabled={quiet} /> : null}
       {grove.canUnstake ? (
         <Button label="Take ALLI out" variant="secondary" size="sm" onPress={() => router.push({ pathname: '/garden/unstake/[id]', params: { id: grove.id } })} />
       ) : null}

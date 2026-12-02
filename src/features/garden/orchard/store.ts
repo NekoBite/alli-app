@@ -14,7 +14,8 @@ type OrchardState = {
   refresh: () => Promise<void>;
   stake: (pool: 'members' | 'public' | 'usdt', seeds: number) => Promise<StakeResult>;
   unstake: (groveId: string, seeds: number | undefined) => Promise<UnstakeResult>;
-  pickUp: () => Promise<PickUpResult>;
+  /** One planting (free), or every planting at once (the collect-all fee when more than one has fruit). */
+  pickUp: (groveId?: string) => Promise<PickUpResult>;
   /** Morning dew: grows every seed. Returns how many grew. */
   dew: () => Promise<number>;
 };
@@ -61,7 +62,7 @@ export const useOrchardStore = create<OrchardState>((set, get) => {
     stake: (pool, seeds) =>
       run(`stake:${pool}:${seeds}`, 'stake', (key) => (pool === 'usdt' ? orchardApi.buyUsdtSeeds(seeds, key) : orchardApi.stake(pool, seeds, key))),
     unstake: (groveId, seeds) => run(`unstake:${groveId}:${seeds ?? 'all'}`, groveId, (key) => orchardApi.unstake(groveId, seeds, key)),
-    pickUp: () => run(`pick:${Date.now()}`, 'pick', () => orchardApi.pickUp()),
+    pickUp: (groveId) => run(`pick:${groveId ?? 'all'}:${Date.now()}`, groveId ? `pick:${groveId}` : 'pick', () => orchardApi.pickUp(groveId)),
     async dew() {
       const r = await orchardApi.morningDew();
       await get().refresh();
