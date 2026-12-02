@@ -14,9 +14,13 @@ program:
    **ALLI** on BNB Smart Chain. The reward scales with the tier of NFT footwear held. Each
    recorded run spends a run credit; credits come from a monthly membership or are bought
    outright.
-2. **Garden** — a tree to look after. Seeds bought with ALLI play the low-carbon farm; premium
-   seeds bought with BSC **USDT** play a simpler loop and pay more. Keep water, sun and soil above
-   the line and every night leaves stars on the branches.
+2. **Garden** — ALLI staking, drawn as an orchard. Five pools, each a tree (Apple for the client's OTC
+   stakers, Orange for ALLI RUN members, Mango for investors, the owner's pool as a dividend report,
+   and a Cherry bought with USDT). Every ALLI APP sale pays each pool a share straight into stakers'
+   USDT wallets; fruit on the tree shows what was paid. A tree is 1,000,000 ALLI; stakes are locked
+   for 3 months. Built, and off until staff switch it on: see [`docs/garden-staking-design.md`](docs/garden-staking-design.md)
+   section 0 and [`docs/handoff/garden.md`](docs/handoff/garden.md). (The earlier tree-care game is
+   described under "The garden" below and is only still used by the Today tab's preview.)
 3. **Marketplace** — physical goods paid for in ALLI or USDT.
 4. **Wallet** — ALLI / USDT / BNB balances, send and receive, and a Visa card pairing flow.
 
@@ -120,8 +124,9 @@ app/                       expo-router routes (the file tree IS the navigation)
                            balance (USDT: deposit, buy membership / extra runs, withdraw),
                            username, password, set-password (after a code sign-in)
   achievements             referral rank levels 1–10
-  garden/shop, plot/[id]   seed shop and per-tree detail
-  garden/minigame/[game]   the low-carbon minigames
+  garden/stake, unstake/[id], statement, dividends   stake ALLI or buy USDT-tree seeds, take ALLI out,
+                           the pick-ups, the owner's dividend report (the Garden; plant, shop and sell/[id] redirect)
+  garden/plot/[id], minigame/[game]   the earlier tree-care game (v1; nothing links to them now)
   quests/weekly            the community's weekly quest
   sign-in                  email code or Google / Facebook / X
   market/product/[id], cart, checkout, order/[id]
@@ -155,9 +160,13 @@ src/
   utils/                   formatting and time helpers
 ```
 
-### The garden
+### The garden (earlier tree-care game, v1)
 
-The Garden tab is a pager: one tree per page, swipe to the next. Each page is a `react-native-skia`
+> **Superseded.** The Garden tab is now ALLI staking in five pools (`src/features/garden/orchard/`,
+> `src/services/api/orchard.ts`; see [`docs/garden-staking-design.md`](docs/garden-staking-design.md), section 0). What
+> follows describes the v1 game, which the Today tab's Garden card still uses.
+
+The v1 Garden tab was a pager: one tree per page, swipe to the next. Each page is a `react-native-skia`
 stage (`src/features/garden/scene/`) showing the tree at the growth stage its age says and in the
 health its care says, with the sprites and season palettes ported from the open-source p5.js
 [Garden Project](https://github.com/squigglesdev/Garden-Project) sketch. Under it sit the three
@@ -275,8 +284,9 @@ What the `allirun` source does (`src/services/api/allirun.ts`):
   username. Search finds a member and opens their branch; Reset goes back. It opens folded to fit the
   screen (a "+N" under a member opens their branch) and zooms. ALLI is not binary: a member can have
   any number of people directly under them.
-- **Coming soon:** Garden, Market, the weekly quest, the ALLI token wallet, stars exchange, NFT
-  shoes, the card and the Garden/Market/Card referral programs. Their designed screens draw from
+- **Coming soon:** Market, the weekly quest, the ALLI token wallet, stars exchange, NFT
+  shoes, the card and the Market/Card referral programs. The **Garden** is built and off until staff
+  switch it on (it shows "Garden is almost ready"). Their designed screens draw from
   sample data behind a blurred, untouchable "Coming soon" cover (`src/components/ComingSoon.tsx`),
   so no sample figure can be read as the member's own. The cover exists only in the `allirun` build.
 

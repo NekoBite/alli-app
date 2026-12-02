@@ -1,6 +1,6 @@
 # Garden v2: staking that grows fruit (design)
 
-_2026-11-19. Nothing here is built yet. This file:_
+_2026-11-19, updated 2 Dec 2026. **Section 0 is what is built** (five pools, paid at each sale, whitelists, collect all, the owner's dividend report); the rest is the earlier design, kept for the play layer, the art direction and the web notes, and its money model (sections 1 to 8, 11 to 13) is superseded. This file:_
 - _Replaces the game economy in `docs/handoff/garden.md`, but keeps much of the technical groundwork
   (see section 2)._
 - _Has the owner's answers of 19 and 20 Nov (three rounds), in section 15. The questions still open,
@@ -669,6 +669,8 @@ consistency across the tree states and animations and the uncertain ownership of
 6. **Visual direction and budget:** Direction 1 with a commissioned artist, or start with 2 or 4?
 
 ## 16. Phasing
+
+> **Status, 2 Dec 2026:** Phase 1's money core and screens are built in the five-pool form (section 0); the morning dew is the one daily activity. Phase 2 (the other activities, the Journal, cosmetics, final art) and Phase 3 are not built.
 
 | Phase | Ships | Depends on |
 |---|---|---|
