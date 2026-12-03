@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, useWindowDimensions, View, type ViewToken } from 'react-native';
 
 import { BottomSheet, Button, Card, ConfirmSheet, EmptyState, InviteBanner, Pill, Row, Screen, ScreenHeader, Text, toast } from '@/components';
-import { collectAllLabel, shareLabel, TREE_POOLS, TREES } from '@/features/garden/orchard/rules';
+import { collectAllLabel, shareLabel, treePoolKeys, visiblePools, TREES } from '@/features/garden/orchard/rules';
 import { useOrchardStore } from '@/features/garden/orchard/store';
 import type { PickUpResult } from '@/features/garden/orchard/types';
 import { PoolPage } from '@/features/garden/orchard/ui';
@@ -72,7 +72,8 @@ export default function GardenScreen() {
     );
   }
 
-  if (!orchard.enabled && orchard.groves.length === 0) {
+  const pools = visiblePools(treePoolKeys(orchard.ownerView).map((k) => orchard.pools.find((p) => p.pool === k)).filter((p) => p !== undefined), orchard.groves);
+  if ((!orchard.enabled && orchard.groves.length === 0) || (pools.length === 0 && !orchard.groves.some((g) => g.pool === 'owner'))) {
     return (
       <Screen inTabs>
         <ScreenHeader eyebrow="Stake to earn" title="Garden" right={<Pill label="Coming soon" color={colors.accent} filled />} />
@@ -88,10 +89,10 @@ export default function GardenScreen() {
     );
   }
 
-  const pools = TREE_POOLS.map((k) => orchard.pools.find((p) => p.pool === k)).filter((p) => p !== undefined);
   // The owner's pool is not a tree: whoever holds it gets a dividend dashboard instead.
   const owner = orchard.pools.find((x) => x.pool === 'owner');
-  const ownsOwner = (owner?.mySeeds ?? 0) > 0 || orchard.groves.some((g) => g.pool === 'owner' && g.status !== 'sold');
+  // Only in report mode: as the Diamond tree the owner's pool is a page of the pager like the others.
+  const ownsOwner = orchard.ownerView === 'report' && ((owner?.mySeeds ?? 0) > 0 || orchard.groves.some((g) => g.pool === 'owner' && g.status !== 'sold'));
   const p = orchard.portfolio;
   const withFruit = orchard.groves.filter((g) => g.fruit > 0);
   const collect = collectAllLabel(withFruit.length, orchard.collectAllFeeAlli);

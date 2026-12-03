@@ -29,7 +29,7 @@ has been tried on a real phone**, and the art is a code placeholder.
   | 1 OTC stakers | `members` | 🍎 Apple | members on the pool's **whitelist** | 4 % |
   | 2 ALLI RUN members | `public` | 🍊 Orange | members with an **active membership** | 4 % |
   | 3 Investors | `investors` | 🥭 Mango | nobody: staff give trees | 4 % |
-  | 4 Owner | `owner` | 🍍 Pineapple | nobody: staff give trees. **No tree**: a dividend report | 12 % |
+  | 4 Owner | `owner` | 🍍 Diamond | nobody: staff give trees. **No tree**: a dividend report | 12 % |
   | 5 USDT tree | `usdt` | 🍒 Cherry | anyone, paying USDT; **off** until staff open it | 0 % |
 - **Every sale pays the pools straight into stakers' USDT wallets**, at that moment, in the sale's own transaction. A
   staker's share is their trees ÷ the pool's 1,000; the unstaked part stays with the platform. Buyback (20 %) and team (6 %)
@@ -119,7 +119,7 @@ spec, DEC-13 to DEC-18):
 - **Many plantings, of one kind or several**, each with its own lock. **Collect all** costs an admin-set ALLI fee; one
   planting alone is free.
 - **A 3-month lock**, a staff setting; unstaking takes any number of trees; a full pool takes no more until room opens.
-- **Trees named Apple, Orange, Mango, Pineapple, Cherry.** Earlier names (Coconut, Banana) were dropped.
+- **Trees named Apple, Orange, Mango, Diamond, Cherry.** Earlier names (Coconut, Banana) were dropped.
 - **Skia renders the old v1 scene; the placeholder scene needs no runtime.** Rive is still the recommended long-term
   runtime for the commissioned art (its wasm is 0.37 MB compressed against CanvasKit's 3.2 MB); not decided.
 

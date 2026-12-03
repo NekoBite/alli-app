@@ -1,4 +1,4 @@
-import { TREE_POOLS, collectAllLabel, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, poolWho, shareLabel, stakeBlock, stakeQuote } from './rules';
+import { TREE_POOLS, collectAllLabel, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, poolWho, seedShortfall, treePoolKeys, visiblePools, shareLabel, stakeBlock, stakeQuote } from './rules';
 import type { Pool } from './types';
 
 const DAY = 86_400_000;
@@ -10,7 +10,7 @@ const pool = (over: Partial<Pool> = {}): Pool => ({
 describe('orchard rules', () => {
   it('names a grove by its tree and seeds', () => {
     expect(groveTitle({ pool: 'members', seeds: 1 })).toBe('Apple · 1 tree');
-    expect(groveTitle({ pool: 'owner', seeds: 1000 })).toBe('Pineapple · 1,000 trees');
+    expect(groveTitle({ pool: 'owner', seeds: 1000 })).toBe('Diamond · 1,000 trees');
     expect(collectAllLabel(1, 50)).toEqual({ label: 'Pick up your fruit', fee: 0 });
     expect(collectAllLabel(3, 50)).toEqual({ label: 'Collect all fruit · 3 plantings · 50 ALLI', fee: 50 });
   });
@@ -38,6 +38,29 @@ describe('orchard rules', () => {
     expect(poolWho(pool())).toBe('ALLI RUN members');
     expect(poolWho(pool({ access: 'anyone', requireMembership: false }))).toBe('Open to everyone');
     expect(poolWho(pool({ pool: 'members', access: 'whitelist' }))).toBe('OTC stakers');
+  });
+
+  it('hides closed pools, except one the member already has trees in', () => {
+    const closed = pool({ pool: 'members', open: false, canStake: false });
+    const open = pool({ pool: 'public' });
+    const mine = pool({ pool: 'investors', open: false, canStake: false, mySeeds: 3 });
+    expect(visiblePools([closed, open, mine]).map((p) => p.pool)).toEqual(['public', 'investors']);
+    expect(visiblePools([closed, open], [{ pool: 'members', status: 'active' }]).map((p) => p.pool)).toEqual(['members', 'public']);
+    expect(visiblePools([closed, open], [{ pool: 'members', status: 'sold' }]).map((p) => p.pool)).toEqual(['public']);
+  });
+
+  it('shows the owner\'s pool as a tree only in tree view, and only to whoever holds or can stake in it', () => {
+    expect(treePoolKeys('report')).toEqual(TREE_POOLS);
+    expect(treePoolKeys('tree')).toContain('owner');
+    const ownerPool = pool({ pool: 'owner', access: 'staff', open: true, canStake: false });
+    expect(visiblePools([ownerPool]).length).toBe(0);
+    expect(visiblePools([{ ...ownerPool, mySeeds: 2 }]).length).toBe(1);
+    expect(visiblePools([{ ...ownerPool, canStake: true }]).length).toBe(1);
+  });
+
+  it('tells a member what one seed takes and what they are short', () => {
+    expect(seedShortfall(250_000, pool())).toEqual({ need: 1_000_000, short: 750_000 });
+    expect(seedShortfall(2_000_000, pool()).short).toBe(0);
   });
 
   it('says why a pool cannot be staked', () => {

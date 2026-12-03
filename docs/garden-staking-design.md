@@ -21,7 +21,7 @@ are in the Google Sheet "ALLI Garden Staking Model". The play layer, art directi
 | 1 OTC stakers (Apple 🍎) | The client's OTC stakers: members on this tree's whitelist, ALLI from the in-app balance; staff can also give seeds | 4 | 1.00 |
 | 2 ALLI RUN members (Orange 🍊) | Public, but only members with an active ALLI RUN membership; ALLI from the in-app balance (bought on an exchange and deposited) | 4 | 1.00 |
 | 3 Investors (Mango 🥭) | Staff plant it (OTC), a second staff member approves | 4 | 1.00 |
-| 4 Owner (Pineapple 🍍) | Staff plant it | 12 | 3.00 |
+| 4 Owner (Diamond 🍍) | Staff plant it | 12 | 3.00 |
 | 5 USDT tree (Cherry 🍒) | Anyone, seeds bought with USDT; off until switched on | 0 | 0.00 |
 
 The rest of a 25 USD sale: referral commission up to 12.50, buyback 5.00, team (app development and marketing) 1.50.

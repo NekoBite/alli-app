@@ -63,7 +63,7 @@ describe('the mock Garden', () => {
     const one = await orchardApi.pickUp('s-members');
     expect(one.feeAlli).toBe(0);
     const r = await orchardApi.pickUp();
-    expect(r.amount).toBeCloseTo(0.105);
+    expect(r.amount).toBeCloseTo(0.255);
     expect(r.feeAlli).toBe(10);
     expect(mockOrchardAlli()).toBe(before - 10);
     await expect(orchardApi.pickUp()).rejects.toThrow(/No fruit/);
@@ -72,10 +72,10 @@ describe('the mock Garden', () => {
     expect(out.alliReturned).toBe(5_000_000);
   });
 
-  it('reports the owner\'s dividends: the demo holds the whole owner\'s pool', async () => {
+  it('reports the owner\'s dividends: the demo owner holds a tenth of the owner\'s pool', async () => {
     const r = await orchardApi.dividends('owner');
-    expect(r.share).toBe(1);
-    expect(r.myPerMembership).toBe(3);
+    expect(r.share).toBe(0.1);
+    expect(r.myPerMembership).toBeCloseTo(0.3);
     expect(r.series).toHaveLength(30);
     expect(r.totals.last7Days).toBeLessThanOrEqual(r.totals.last30Days);
   });

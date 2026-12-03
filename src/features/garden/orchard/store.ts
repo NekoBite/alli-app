@@ -12,7 +12,7 @@ type OrchardState = {
   error?: string;
 
   refresh: () => Promise<void>;
-  stake: (pool: 'members' | 'public' | 'usdt', seeds: number) => Promise<StakeResult>;
+  stake: (pool: 'members' | 'public' | 'owner' | 'usdt', seeds: number) => Promise<StakeResult>;
   unstake: (groveId: string, seeds: number | undefined) => Promise<UnstakeResult>;
   /** One planting (free), or every planting at once (the collect-all fee when more than one has fruit). */
   pickUp: (groveId?: string) => Promise<PickUpResult>;

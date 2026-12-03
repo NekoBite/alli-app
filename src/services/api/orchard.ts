@@ -21,7 +21,7 @@ export interface OrchardApi {
   get(): Promise<Orchard>;
   picks(cursor?: string | null): Promise<PickPage>;
   /** ALLI from the in-app balance into the members' or the public pool. */
-  stake(pool: 'members' | 'public', seeds: number, key: string): Promise<StakeResult>;
+  stake(pool: 'members' | 'public' | 'owner', seeds: number, key: string): Promise<StakeResult>;
   /** Seeds of the USDT tree, bought from the USDT balance. */
   buyUsdtSeeds(seeds: number, key: string): Promise<StakeResult>;
   /** After the lock: seeds out of one stake (all of them when `seeds` is omitted), returned as ALLI. */
@@ -47,14 +47,14 @@ type LiveGrove = Omit<Grove, 'id' | 'plantedAt' | 'lockUntil' | 'alliReturned' |
 };
 type LiveOrchard = {
   enabled: boolean; lockMonths: number; membershipPrice: string; alliPriceUsdt: string; alliBalance: string; activeMember: boolean;
-  collectAllFeeAlli?: string; referralVisible?: boolean; pools: LivePool[]; groves: LiveGrove[];
+  collectAllFeeAlli?: string; referralVisible?: boolean; ownerView?: 'tree' | 'report'; pools: LivePool[]; groves: LiveGrove[];
   portfolio: { seeds: number; alliStaked: string; usdtTreeAlli: string; fruitReady: number; pickedTotal: string; perMembership: string };
 };
 
 export function toOrchard(o: LiveOrchard): Orchard {
   return {
     enabled: o.enabled, lockMonths: o.lockMonths, membershipPrice: num(o.membershipPrice), alliPriceUsdt: num(o.alliPriceUsdt),
-    alliBalance: num(o.alliBalance), activeMember: o.activeMember, collectAllFeeAlli: num(o.collectAllFeeAlli), referralVisible: o.referralVisible !== false,
+    alliBalance: num(o.alliBalance), activeMember: o.activeMember, collectAllFeeAlli: num(o.collectAllFeeAlli), referralVisible: o.referralVisible !== false, ownerView: o.ownerView === 'tree' ? 'tree' : 'report',
     pools: o.pools.map((p) => ({
       pool: p.pool, name: p.name, currency: p.currency, access: p.access, open: p.open, canStake: p.canStake,
       whitelistOnly: !!p.whitelistOnly, requireMembership: !!p.requireMembership, whitelisted: !!p.whitelisted,
@@ -133,13 +133,13 @@ export const allirunOrchard: OrchardApi = {
 
 const DAY = 86_400_000;
 const NAMES: Record<PoolKey, string> = {
-  members: 'OTC stakers (Apple)', public: 'ALLI RUN members (Orange)', investors: 'Investors (Mango)', owner: 'Owner (Pineapple)', usdt: 'USDT tree (Cherry)',
+  members: 'OTC stakers (Apple)', public: 'ALLI RUN members (Orange)', investors: 'Investors (Mango)', owner: 'Owner (Diamond)', usdt: 'USDT tree (Cherry)',
 };
 const SPLIT: Record<PoolKey, { pct: number; seed: number; staked: number; open: boolean; access: Pool['access'] }> = {
   members: { pct: 4, seed: 1_000_000, staked: 310, open: true, access: 'whitelist' },
   public: { pct: 4, seed: 1_000_000, staked: 145, open: true, access: 'runMembers' },
   investors: { pct: 4, seed: 1_000_000, staked: 500, open: true, access: 'staff' },
-  owner: { pct: 12, seed: 1_000_000, staked: 1000, open: true, access: 'staff' },
+  owner: { pct: 12, seed: 1_000_000, staked: 400, open: true, access: 'whitelist' },
   usdt: { pct: 0, seed: 100, staked: 0, open: false, access: 'anyone' },
 };
 const CAP = 1000;
@@ -167,8 +167,8 @@ function seed(): void {
   });
   held = [
     grove('s-members', 'members', 10, 40, 6, 0.06), grove('s-public', 'public', 25, 95, 4, 0.1), grove('s-public-2', 'public', 5, 2, 1, 0.005, 'seed'),
-    // The demo account also holds the owner's pool, so the dividend dashboard has something to show. No fruit: a dividend.
-    grove('s-owner', 'owner', 1000, 30, 0, 0),
+    // The demo account is also the owner: the Diamond tree, with diamonds waiting to be collected.
+    grove('s-owner', 'owner', 100, 30, 5, 0.15),
   ];
   alliBalance = 42_000_000;
   usdtBalance = 412.5;
@@ -219,7 +219,7 @@ const mock: OrchardApi = {
     });
     const active = held.filter((h) => h.grove.status === 'active');
     return delay<Orchard>({
-      enabled: true, lockMonths: 3, membershipPrice: PRICE, alliPriceUsdt: 0.0001, alliBalance, activeMember: true, collectAllFeeAlli: COLLECT_FEE, referralVisible: true,
+      enabled: true, lockMonths: 3, membershipPrice: PRICE, alliPriceUsdt: 0.0001, alliBalance, activeMember: true, collectAllFeeAlli: COLLECT_FEE, referralVisible: true, ownerView: 'tree',
       pools,
       groves: held.map((h) => ({ ...h.grove })),
       portfolio: {
