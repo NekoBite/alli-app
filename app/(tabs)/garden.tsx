@@ -132,7 +132,7 @@ export default function GardenScreen() {
             <Button label="Open the dividend report" variant="secondary" onPress={() => router.push('/garden/dividends')} />
           </Card>
         ) : null}
-        <InviteBanner title="Invite gardeners" subtitle={youGetGarden} href="/referrals/garden" />
+        {orchard.referralVisible ? <InviteBanner title="Invite gardeners" subtitle={youGetGarden} href="/referrals/garden" /> : null}
       </View>
       <View style={styles.tabs}>
         {pools.map((pool, i) => (

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, ConfirmSheet, Row, Screen, ScreenHeader, Stepper, Text, toast } from '@/components';
-import { maxSeeds, shareLabel, stakeBlock, stakeQuote, TREES } from '@/features/garden/orchard/rules';
+import { maxSeeds, shareLabel, stakeBlock, stakeQuote, poolWho, TREES } from '@/features/garden/orchard/rules';
 import { useOrchardStore } from '@/features/garden/orchard/store';
 import { useWalletStore } from '@/features/wallet/store';
 import { colors, spacing, themed, useTheme } from '@/theme';
@@ -69,7 +69,7 @@ export default function StakeScreen() {
 
   return (
     <Screen footer={footer}>
-      <ScreenHeader eyebrow={`${tree.icon} ${tree.tree} · ${tree.who}`} title={usdt ? 'Buy seeds' : 'Stake ALLI'} back />
+      <ScreenHeader eyebrow={`${tree.icon} ${tree.tree} · ${poolWho(pool)}`} title={usdt ? 'Buy seeds' : 'Stake ALLI'} back />
       <Card style={styles.card}>
         <Row label="One tree" value={`${formatToken(pool.seedSize)} ${pool.currency}`} />
         <Row label={`Your ${pool.currency} balance${usdt ? '' : ' in ALLI APP'}`} value={`${formatToken(balance)} ${pool.currency}`} valueColor={limit >= 1 ? colors.text : colors.warn} />

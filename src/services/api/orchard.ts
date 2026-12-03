@@ -47,14 +47,14 @@ type LiveGrove = Omit<Grove, 'id' | 'plantedAt' | 'lockUntil' | 'alliReturned' |
 };
 type LiveOrchard = {
   enabled: boolean; lockMonths: number; membershipPrice: string; alliPriceUsdt: string; alliBalance: string; activeMember: boolean;
-  collectAllFeeAlli?: string; pools: LivePool[]; groves: LiveGrove[];
+  collectAllFeeAlli?: string; referralVisible?: boolean; pools: LivePool[]; groves: LiveGrove[];
   portfolio: { seeds: number; alliStaked: string; usdtTreeAlli: string; fruitReady: number; pickedTotal: string; perMembership: string };
 };
 
 export function toOrchard(o: LiveOrchard): Orchard {
   return {
     enabled: o.enabled, lockMonths: o.lockMonths, membershipPrice: num(o.membershipPrice), alliPriceUsdt: num(o.alliPriceUsdt),
-    alliBalance: num(o.alliBalance), activeMember: o.activeMember, collectAllFeeAlli: num(o.collectAllFeeAlli),
+    alliBalance: num(o.alliBalance), activeMember: o.activeMember, collectAllFeeAlli: num(o.collectAllFeeAlli), referralVisible: o.referralVisible !== false,
     pools: o.pools.map((p) => ({
       pool: p.pool, name: p.name, currency: p.currency, access: p.access, open: p.open, canStake: p.canStake,
       whitelistOnly: !!p.whitelistOnly, requireMembership: !!p.requireMembership, whitelisted: !!p.whitelisted,
@@ -219,7 +219,7 @@ const mock: OrchardApi = {
     });
     const active = held.filter((h) => h.grove.status === 'active');
     return delay<Orchard>({
-      enabled: true, lockMonths: 3, membershipPrice: PRICE, alliPriceUsdt: 0.0001, alliBalance, activeMember: true, collectAllFeeAlli: COLLECT_FEE,
+      enabled: true, lockMonths: 3, membershipPrice: PRICE, alliPriceUsdt: 0.0001, alliBalance, activeMember: true, collectAllFeeAlli: COLLECT_FEE, referralVisible: true,
       pools,
       groves: held.map((h) => ({ ...h.grove })),
       portfolio: {

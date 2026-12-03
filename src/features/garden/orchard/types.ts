@@ -69,6 +69,8 @@ export type Orchard = {
   activeMember: boolean;
   /** ALLI charged for collecting more than one tree's fruit in one tap. 0 = free. One tree at a time is always free. */
   collectAllFeeAlli: number;
+  /** False: the admin hid the Garden referral program, so no page offers it. */
+  referralVisible: boolean;
   pools: Pool[];
   groves: Grove[];
   portfolio: {

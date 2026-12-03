@@ -1,4 +1,4 @@
-import { TREE_POOLS, collectAllLabel, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, shareLabel, stakeBlock, stakeQuote } from './rules';
+import { TREE_POOLS, collectAllLabel, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, poolWho, shareLabel, stakeBlock, stakeQuote } from './rules';
 import type { Pool } from './types';
 
 const DAY = 86_400_000;
@@ -32,6 +32,12 @@ describe('orchard rules', () => {
     expect(maxSeeds(25_000_000, pool())).toBe(25);
     expect(maxSeeds(25_000_000, pool({ room: 3 }))).toBe(3);
     expect(maxSeeds(999_999, pool())).toBe(0);
+  });
+
+  it('says who a pool is for from its own settings, so opening pool 2 to everyone shows', () => {
+    expect(poolWho(pool())).toBe('ALLI RUN members');
+    expect(poolWho(pool({ access: 'anyone', requireMembership: false }))).toBe('Open to everyone');
+    expect(poolWho(pool({ pool: 'members', access: 'whitelist' }))).toBe('OTC stakers');
   });
 
   it('says why a pool cannot be staked', () => {
