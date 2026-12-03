@@ -102,6 +102,12 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
           />
         )}
 
+        {!block ? (
+          <Text variant="caption" color={colors.textFaint} center>
+            {`One tree is ${formatToken(pool.seedSize)} ${pool.currency}, locked for ${orchard.lockMonths} months. Hold it in your ALLI APP wallet and tap stake.`}
+          </Text>
+        ) : null}
+
         {groves.length > 1 ? (
           <Text variant="captionStrong" color={colors.textDim}>
             Your {TREES[pool.pool].tree} plantings ({groves.length})

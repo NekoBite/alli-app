@@ -2,8 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, ConfirmSheet, Row, Screen, ScreenHeader, Stepper, Text, toast } from '@/components';
-import { maxSeeds, shareLabel, stakeBlock, stakeQuote, poolWho, TREES } from '@/features/garden/orchard/rules';
+import { BottomSheet, Button, Card, ConfirmSheet, Row, Screen, ScreenHeader, Stepper, Text, toast } from '@/components';
+import { maxSeeds, shareLabel, stakeBlock, stakeQuote, poolWho, seedShortfall, TREES } from '@/features/garden/orchard/rules';
 import { useOrchardStore } from '@/features/garden/orchard/store';
 import { useWalletStore } from '@/features/wallet/store';
 import { colors, spacing, themed, useTheme } from '@/theme';
@@ -19,6 +19,7 @@ export default function StakeScreen() {
   const { balanceOf, balances, load } = useWalletStore();
   const [seeds, setSeeds] = useState(1);
   const [confirm, setConfirm] = useState(false);
+  const [needMore, setNeedMore] = useState(false);
 
   useEffect(() => {
     void refresh();
@@ -46,6 +47,7 @@ export default function StakeScreen() {
   const lockEnds = new Date(new Date().setMonth(new Date().getMonth() + orchard.lockMonths));
   const alliBack = usdt && orchard.alliPriceUsdt > 0 ? quote.cost / orchard.alliPriceUsdt : quote.cost;
   const tree = TREES[key];
+  const gap = seedShortfall(balance, pool);
 
   const go = async () => {
     try {
@@ -64,7 +66,8 @@ export default function StakeScreen() {
   ) : limit >= 1 ? (
     <Button label={`Stake ${count} tree${count === 1 ? '' : 's'} · ${formatToken(quote.cost)} ${pool.currency}`} onPress={() => setConfirm(true)} />
   ) : (
-    <Button label={usdt ? 'Top up USDT' : 'Deposit ALLI'} onPress={() => router.push(usdt ? '/wallet/receive' : '/wallet')} />
+    // Anyone may try: the button is the same, and the answer tells them what a seed takes.
+    <Button label={`Stake 1 tree · ${formatToken(pool.seedSize)} ${pool.currency}`} onPress={() => setNeedMore(true)} />
   );
 
   return (
@@ -79,6 +82,17 @@ export default function StakeScreen() {
           <Stepper value={count} onChange={setSeeds} min={1} max={Math.max(1, limit)} label="Trees" />
         </View>
       </Card>
+
+      {limit < 1 && !block ? (
+        <Card style={styles.card}>
+          <Text variant="bodyStrong" color={colors.warn}>
+            One tree takes {formatToken(gap.need)} {pool.currency}
+          </Text>
+          <Text variant="caption" color={colors.textDim}>
+            You have {formatToken(balance)} {pool.currency} in ALLI APP, so you need {formatToken(gap.short)} more. The ALLI is locked for {orchard.lockMonths} months, then it comes back to you.
+          </Text>
+        </Card>
+      ) : null}
 
       <Card style={styles.card}>
         <Row label="Your share after this" value={shareLabel(quote.share)} />
@@ -98,6 +112,25 @@ export default function StakeScreen() {
           </Text>
         ) : null}
       </Card>
+
+      <BottomSheet
+        visible={needMore}
+        title={`You need ${formatToken(gap.need)} ${pool.currency} for a tree`}
+        onClose={() => setNeedMore(false)}
+        actions={
+          <Button
+            label={usdt ? 'Top up USDT' : 'Deposit ALLI'}
+            onPress={() => {
+              setNeedMore(false);
+              router.push(usdt ? '/wallet/receive' : '/wallet');
+            }}
+          />
+        }
+      >
+        <Text variant="body" color={colors.textDim}>
+          {`One tree is ${formatToken(gap.need)} ${pool.currency} and is locked for ${orchard.lockMonths} months. You have ${formatToken(balance)} ${pool.currency} in ALLI APP, ${formatToken(gap.short)} short. Add it to your ALLI APP wallet, then stake.`}
+        </Text>
+      </BottomSheet>
 
       <ConfirmSheet
         visible={confirm}

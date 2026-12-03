@@ -24,6 +24,17 @@ export function poolWho(pool: Pick<Pool, 'pool' | 'access'>): string {
   }
 }
 
+/** Open pools first (the ones the member can stake in before the ones they cannot), closed pools last. Stable within a group. */
+export function sortPools<T extends Pick<Pool, 'open' | 'canStake'>>(pools: readonly T[]): T[] {
+  const rank = (p: T) => (p.open && p.canStake ? 0 : p.open ? 1 : 2);
+  return pools.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map((x) => x.p);
+}
+
+/** What a member must hold to stake one seed, and what they are short: any member may try, this tells them why they cannot yet. */
+export function seedShortfall(balance: number, pool: Pick<Pool, 'seedSize'>): { need: number; short: number } {
+  return { need: pool.seedSize, short: Math.max(0, pool.seedSize - balance) };
+}
+
 /** Most fruit drawn on a tree; the rest are counted beside it. */
 export const MAX_FRUIT_SHOWN = 14;
 

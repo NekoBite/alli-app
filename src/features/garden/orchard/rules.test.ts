@@ -1,4 +1,4 @@
-import { TREE_POOLS, collectAllLabel, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, poolWho, shareLabel, stakeBlock, stakeQuote } from './rules';
+import { TREE_POOLS, collectAllLabel, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, poolWho, seedShortfall, sortPools, shareLabel, stakeBlock, stakeQuote } from './rules';
 import type { Pool } from './types';
 
 const DAY = 86_400_000;
@@ -38,6 +38,19 @@ describe('orchard rules', () => {
     expect(poolWho(pool())).toBe('ALLI RUN members');
     expect(poolWho(pool({ access: 'anyone', requireMembership: false }))).toBe('Open to everyone');
     expect(poolWho(pool({ pool: 'members', access: 'whitelist' }))).toBe('OTC stakers');
+  });
+
+  it('puts open pools first and closed ones last, keeping the usual order otherwise', () => {
+    const a = pool({ pool: 'members', open: false, canStake: false });
+    const b = pool({ pool: 'public' });
+    const c = pool({ pool: 'investors', open: true, canStake: false });
+    const d = pool({ pool: 'usdt', open: true, canStake: true });
+    expect(sortPools([a, b, c, d]).map((p) => p.pool)).toEqual(['public', 'usdt', 'investors', 'members']);
+  });
+
+  it('tells a member what one seed takes and what they are short', () => {
+    expect(seedShortfall(250_000, pool())).toEqual({ need: 1_000_000, short: 750_000 });
+    expect(seedShortfall(2_000_000, pool()).short).toBe(0);
   });
 
   it('says why a pool cannot be staked', () => {
