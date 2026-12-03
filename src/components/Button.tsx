@@ -19,6 +19,8 @@ type Props = {
   /** Renders before the label, e.g. a provider's mark. */
   icon?: React.ReactNode;
   style?: ViewStyle;
+  /** What a screen reader says when it differs from the label (an animated label, an icon-only one). */
+  accessibilityLabel?: string;
 };
 
 /** A function, not a table: the colours have to be read when the button draws, not at import. */
@@ -46,13 +48,14 @@ export function Button({
   hint,
   icon,
   style,
+  accessibilityLabel,
 }: Props) {
   const inert = disabled || loading;
   const fg = labelColor(variant);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!inert, busy: !!loading }}
       onPress={inert ? undefined : onPress}
       onLongPress={inert ? undefined : onLongPress}

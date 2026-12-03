@@ -3,10 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, useWindowDimensions, View, type ViewToken } from 'react-native';
 
 import { BottomSheet, Button, Card, ConfirmSheet, EmptyState, InviteBanner, Pill, Row, Screen, ScreenHeader, Text, toast } from '@/components';
-import { collectAllLabel, shareLabel, treePoolKeys, visiblePools, TREES } from '@/features/garden/orchard/rules';
+import { collectAllLabel, shareLabel, stakeBlock, treePoolKeys, visiblePools, TREES } from '@/features/garden/orchard/rules';
 import { useOrchardStore } from '@/features/garden/orchard/store';
 import type { PickUpResult } from '@/features/garden/orchard/types';
 import { PoolPage } from '@/features/garden/orchard/ui';
+import { StatementButton } from '@/features/garden/orchard/ui/StatementButton';
 import { useYouGet } from '@/features/referrals/ui';
 import { colors, spacing, themed, useTheme } from '@/theme';
 import { formatToken } from '@/utils/format';
@@ -96,6 +97,7 @@ export default function GardenScreen() {
   const p = orchard.portfolio;
   const withFruit = orchard.groves.filter((g) => g.fruit > 0);
   const collect = collectAllLabel(withFruit.length, orchard.collectAllFeeAlli);
+  const current = pools[Math.min(index, pools.length - 1)];
   const collectAll = () => {
     if (withFruit.length === 1) void pick(withFruit[0]!.id);
     else if (collect.fee > 0) setConfirmAll(true);
@@ -105,7 +107,7 @@ export default function GardenScreen() {
   return (
     <Screen inTabs scroll={false} style={styles.screen}>
       <View style={styles.top}>
-        <ScreenHeader eyebrow="Stake to earn" title="Garden" right={<Button label="Statement" variant="secondary" size="sm" onPress={() => router.push('/garden/statement')} />} />
+        <ScreenHeader eyebrow="Stake to earn" title="Garden" right={<StatementButton onPress={() => router.push('/garden/statement')} />} />
         <Card style={styles.portfolio}>
           <View style={styles.between}>
             <Text variant="captionStrong" color={colors.textDim}>
@@ -113,7 +115,7 @@ export default function GardenScreen() {
             </Text>
             {!orchard.enabled ? <Pill label="Paused" color={colors.warn} /> : null}
           </View>
-          <Row label="ALLI staked" value={`${formatToken(p.alliStaked + p.usdtTreeAlli)} ALLI · ${p.seeds} trees`} />
+          <Row label="Your ALLI in Garden" value={`${formatToken(p.alliStaked + p.usdtTreeAlli)} ALLI · ${p.seeds} trees`} />
           <Row label="You get per membership sale" value={`${formatToken(p.perMembership)} USDT`} valueColor={p.perMembership > 0 ? colors.ok : undefined} />
           <Row label="Picked up so far" value={`${formatToken(p.pickedTotal)} USDT`} />
           {withFruit.length > 0 ? <Button label={collect.label} onPress={collectAll} loading={busy === 'pick'} /> : null}
@@ -154,6 +156,15 @@ export default function GardenScreen() {
         viewabilityConfig={VIEWABILITY}
         renderItem={({ item }) => <PoolPage pool={item} orchard={orchard} width={width} now={now} onPickUp={(id) => void pick(id)} />}
       />
+
+      {current && !stakeBlock(current, orchard.activeMember) ? (
+        <View style={styles.cta}>
+          <Button
+            label={current.currency === 'USDT' ? `Buy ${TREES[current.pool].tree} seeds with USDT` : `Stake ALLI in ${TREES[current.pool].tree}`}
+            onPress={() => router.push({ pathname: '/garden/stake', params: { pool: current.pool } })}
+          />
+        </View>
+      ) : null}
 
       <View style={styles.dots} accessibilityLabel={`Tree ${index + 1} of ${pools.length}`}>
         {pools.map((pool, i) => (
@@ -204,6 +215,7 @@ const styles = themed(() => ({
   portfolio: { gap: spacing.xs },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   tabs: { flexDirection: 'row', justifyContent: 'center', gap: spacing.lg, paddingVertical: spacing.xs },
+  cta: { paddingHorizontal: spacing.gutter },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textFaint },
   dotActive: { backgroundColor: colors.accent, width: 18 },
