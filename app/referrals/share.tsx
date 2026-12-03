@@ -66,7 +66,7 @@ export default function ShareInviteScreen() {
       <ScreenHeader eyebrow={isAllirun ? 'ALLI RUN team' : 'Pick a program'} title="Invite friends" back />
 
       {isAllirun ? null : (
-        <Segmented options={PROGRAM_ORDER.map((p) => ({ value: p, label: LABEL[p] }))} value={program} onChange={setProgram} />
+        <Segmented options={PROGRAM_ORDER.filter((p) => !hub || hub.programs.some((x) => x.program === p)).map((p) => ({ value: p, label: LABEL[p] }))} value={program} onChange={setProgram} />
       )}
 
       {hub && !url ? (

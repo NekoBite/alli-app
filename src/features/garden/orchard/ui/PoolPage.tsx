@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { Button, Card, Pill, ProgressBar, Row, Text, toast } from '@/components';
 import { colors, spacing, themed } from '@/theme';
 import { formatToken } from '@/utils/format';
-import { groveTitle, lockLabel, lockProgress, needsMembership, plaqueTier, shareLabel, stakeBlock, TREES } from '../rules';
+import { groveTitle, lockLabel, lockProgress, needsMembership, plaqueTier, poolWho, shareLabel, stakeBlock, TREES } from '../rules';
 import { useOrchardStore } from '../store';
 import type { Grove, Orchard, Pool } from '../types';
 import { GroveScene } from './GroveScene';
@@ -45,7 +45,10 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
 
   return (
     <ScrollView style={{ width }} showsVerticalScrollIndicator={false}>
-      <GroveScene pool={pool.pool} stage={stage} fruit={fruit} width={width} onPickFruit={() => fullest && onPickUp(fullest.id)} busy={quiet} />
+      {/* No tree until the member has a seed in this pool (or one waiting for approval). */}
+      {groves.length > 0 ? (
+        <GroveScene pool={pool.pool} stage={stage} fruit={fruit} width={width} onPickFruit={() => fullest && onPickUp(fullest.id)} busy={quiet} />
+      ) : null}
       <View style={styles.body}>
         <View style={styles.plaqueRow}>
           <View style={[styles.plaque, { borderColor: TIER_COLOR[tier] }]}>
@@ -53,7 +56,7 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
               {TREES[pool.pool].icon} {TREES[pool.pool].tree}
             </Text>
             <Text variant="caption" color={colors.textDim}>
-              {TREES[pool.pool].who}
+              {poolWho(pool)}
             </Text>
           </View>
           <Pill label={pool.open ? 'Open' : 'Closed'} color={pool.open ? colors.ok : colors.textDim} />

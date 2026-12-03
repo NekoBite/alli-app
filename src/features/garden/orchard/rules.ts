@@ -14,6 +14,16 @@ export const TREES: Record<PoolKey, { tree: string; icon: string; who: string }>
   usdt: { tree: 'Cherry', icon: '🍒', who: 'USDT tree' },
 };
 
+/** Who a pool is for, as the pool's own settings say now (the admin can open pool 2 to everyone). */
+export function poolWho(pool: Pick<Pool, 'pool' | 'access'>): string {
+  switch (pool.access) {
+    case 'anyone': return 'Open to everyone';
+    case 'runMembers': return 'ALLI RUN members';
+    case 'whitelist': return pool.pool === 'members' ? 'OTC stakers' : 'Whitelisted members';
+    default: return TREES[pool.pool].who;
+  }
+}
+
 /** Most fruit drawn on a tree; the rest are counted beside it. */
 export const MAX_FRUIT_SHOWN = 14;
 

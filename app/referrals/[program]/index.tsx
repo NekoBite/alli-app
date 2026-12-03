@@ -39,13 +39,14 @@ function ProgramScreen() {
   const detail = useReferralStore((s) => (isProgram(program) ? s.details[program] : undefined));
   const loadProgram = useReferralStore((s) => s.loadProgram);
   const error = useReferralStore((s) => s.error);
+  const hidden = useReferralStore((s) => program === 'garden' && !!s.hub && !s.hub.programs.some((x) => x.program === 'garden'));
   const rates = useRates(); // before the early return below: hooks must run in the same order every render
 
   useEffect(() => {
     if (isProgram(program)) void loadProgram(program);
   }, [program, loadProgram]);
 
-  if (!isProgram(program)) {
+  if (!isProgram(program) || hidden) {
     return (
       <Screen>
         <ScreenHeader title="Referral" back />

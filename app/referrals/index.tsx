@@ -83,7 +83,7 @@ export default function ReferralHubScreen() {
             })}
           </View>
           <Text variant="caption" color={colors.textFaint} style={styles.intro}>
-            Garden, Market and Card rates are proposals and may change before launch.
+            {byId.has('garden') ? 'Garden, Market and Card' : 'Market and Card'} rates are proposals and may change before launch.
           </Text>
         </>
       )}

@@ -54,6 +54,8 @@ type LiveMe = {
   webTestRun: boolean;
   runCyclesPerMembership: number;
   commissionNeedsMembership: boolean;
+  /** False when the admin hid the Garden referral program (absent on an older back end). */
+  gardenReferralVisible?: boolean;
   starValue: string | number;
   referralLink: string | null;
   membershipPrice: string;
@@ -684,14 +686,15 @@ async function runProgram(): Promise<ProgramDetail> {
 
 export const allirunReferrals: ReferralApi = {
   async getHub(): Promise<ReferralHub> {
-    const run = await runProgram();
+    const [run, me] = await Promise.all([runProgram(), getMe()]);
     const { program, code, link, status, earned, teamSize } = run;
+    const showGarden = me.gardenReferralVisible !== false;
     return {
       totalEarnedUsdt: earned.usdt,
       // Commission lands in the USDT balance the moment it is earned.
       paidOutUsdt: earned.usdt,
       rolledUpUsdt: 0,
-      programs: [{ program, code, link, status, earned, teamSize }, soonProgram('garden'), soonProgram('market'), soonProgram('card')],
+      programs: [{ program, code, link, status, earned, teamSize }, ...(showGarden ? [soonProgram('garden')] : []), soonProgram('market'), soonProgram('card')],
     };
   },
 
