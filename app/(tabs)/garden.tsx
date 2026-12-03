@@ -160,7 +160,7 @@ export default function GardenScreen() {
       {current && !stakeBlock(current, orchard.activeMember) ? (
         <View style={styles.cta}>
           <Button
-            label={current.currency === 'USDT' ? `Buy ${TREES[current.pool].tree} seeds with USDT` : `Stake ALLI in ${TREES[current.pool].tree}`}
+            label={`Purchase ${TREES[current.pool].tree} plant`}
             onPress={() => router.push({ pathname: '/garden/stake', params: { pool: current.pool } })}
           />
         </View>
