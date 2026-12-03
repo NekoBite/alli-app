@@ -96,7 +96,7 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
           </>
         ) : (
           <Button
-            label={pool.currency === 'USDT' ? 'Buy seeds with USDT' : 'Stake ALLI'}
+            label={`Purchase ${TREES[pool.pool].tree} plant`}
             variant={fruit > 0 ? 'secondary' : 'primary'}
             onPress={() => router.push({ pathname: '/garden/stake', params: { pool: pool.pool } })}
           />
