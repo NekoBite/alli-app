@@ -1,4 +1,4 @@
-import { TREE_POOLS, collectAllLabel, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, poolWho, seedShortfall, sortPools, shareLabel, stakeBlock, stakeQuote } from './rules';
+import { TREE_POOLS, collectAllLabel, fruitSprites, groveTitle, lockLabel, lockProgress, maxSeeds, needsMembership, picksCsv, plaqueTier, poolWho, seedShortfall, visiblePools, shareLabel, stakeBlock, stakeQuote } from './rules';
 import type { Pool } from './types';
 
 const DAY = 86_400_000;
@@ -40,12 +40,13 @@ describe('orchard rules', () => {
     expect(poolWho(pool({ pool: 'members', access: 'whitelist' }))).toBe('OTC stakers');
   });
 
-  it('puts open pools first and closed ones last, keeping the usual order otherwise', () => {
-    const a = pool({ pool: 'members', open: false, canStake: false });
-    const b = pool({ pool: 'public' });
-    const c = pool({ pool: 'investors', open: true, canStake: false });
-    const d = pool({ pool: 'usdt', open: true, canStake: true });
-    expect(sortPools([a, b, c, d]).map((p) => p.pool)).toEqual(['public', 'usdt', 'investors', 'members']);
+  it('hides closed pools, except one the member already has trees in', () => {
+    const closed = pool({ pool: 'members', open: false, canStake: false });
+    const open = pool({ pool: 'public' });
+    const mine = pool({ pool: 'investors', open: false, canStake: false, mySeeds: 3 });
+    expect(visiblePools([closed, open, mine]).map((p) => p.pool)).toEqual(['public', 'investors']);
+    expect(visiblePools([closed, open], [{ pool: 'members', status: 'active' }]).map((p) => p.pool)).toEqual(['members', 'public']);
+    expect(visiblePools([closed, open], [{ pool: 'members', status: 'sold' }]).map((p) => p.pool)).toEqual(['public']);
   });
 
   it('tells a member what one seed takes and what they are short', () => {
