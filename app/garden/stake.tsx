@@ -14,7 +14,7 @@ export default function StakeScreen() {
   useTheme();
   const router = useRouter();
   const { pool: param } = useLocalSearchParams<{ pool?: string }>();
-  const key = (['members', 'public', 'usdt'].includes(String(param)) ? param : 'public') as 'members' | 'public' | 'usdt';
+  const key = (['members', 'public', 'owner', 'usdt'].includes(String(param)) ? param : 'public') as 'members' | 'public' | 'owner' | 'usdt';
   const { orchard, refresh, stake, busy } = useOrchardStore();
   const { balanceOf, balances, load } = useWalletStore();
   const [seeds, setSeeds] = useState(1);

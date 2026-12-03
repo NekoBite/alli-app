@@ -5,12 +5,15 @@ export const POOL_ORDER: readonly PoolKey[] = ['members', 'public', 'investors',
 /** Pools drawn as trees. The owner's pool is a plain dividend, shown on its own dashboard instead. */
 export const TREE_POOLS: readonly PoolKey[] = POOL_ORDER.filter((p) => p !== 'owner');
 
+/** The pools drawn as trees now: the owner's pool is one only while the admin shows it as the Diamond tree. */
+export const treePoolKeys = (ownerView: 'tree' | 'report'): readonly PoolKey[] => (ownerView === 'tree' ? POOL_ORDER : TREE_POOLS);
+
 /** Each pool's tree. */
 export const TREES: Record<PoolKey, { tree: string; icon: string; who: string }> = {
   members: { tree: 'Apple', icon: '🍎', who: 'OTC stakers' },
   public: { tree: 'Orange', icon: '🍊', who: 'ALLI RUN members' },
   investors: { tree: 'Mango', icon: '🥭', who: 'Investors' },
-  owner: { tree: 'Pineapple', icon: '🍍', who: 'Owner' },
+  owner: { tree: 'Diamond', icon: '💎', who: 'Owner' },
   usdt: { tree: 'Cherry', icon: '🍒', who: 'USDT tree' },
 };
 
@@ -25,8 +28,10 @@ export function poolWho(pool: Pick<Pool, 'pool' | 'access'>): string {
 }
 
 /** Closed pools are hidden, unless the member already has trees in one: those they keep seeing. */
-export function visiblePools<T extends Pick<Pool, 'pool' | 'open' | 'mySeeds'>>(pools: readonly T[], groves: readonly Pick<Grove, 'pool' | 'status'>[] = []): T[] {
-  return pools.filter((p) => p.open || p.mySeeds > 0 || groves.some((g) => g.pool === p.pool && g.status !== 'sold'));
+export function visiblePools<T extends Pick<Pool, 'pool' | 'open' | 'mySeeds'> & Partial<Pick<Pool, 'canStake'>>>(pools: readonly T[], groves: readonly Pick<Grove, 'pool' | 'status'>[] = []): T[] {
+  const holds = (p: T) => p.mySeeds > 0 || groves.some((g) => g.pool === p.pool && g.status !== 'sold');
+  // The Diamond tree is the owner's: other members never see it, even while it is open.
+  return pools.filter((p) => (p.pool === 'owner' ? holds(p) || ('canStake' in p && p.canStake === true) : p.open || holds(p)));
 }
 
 /** What a member must hold to stake one seed, and what they are short: any member may try, this tells them why they cannot yet. */

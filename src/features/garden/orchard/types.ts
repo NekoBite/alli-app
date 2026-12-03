@@ -71,6 +71,8 @@ export type Orchard = {
   collectAllFeeAlli: number;
   /** False: the admin hid the Garden referral program, so no page offers it. */
   referralVisible: boolean;
+  /** How the owner's pool is shown: as the Diamond tree, or as a dividend report only. */
+  ownerView: 'tree' | 'report';
   pools: Pool[];
   groves: Grove[];
   portfolio: {

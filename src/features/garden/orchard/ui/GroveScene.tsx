@@ -37,6 +37,8 @@ export function GroveScene({ pool, stage, fruit, width, onPickFruit, busy, now =
   // tree and month is the green summer palette. Not the snowy winter one: this is a Thai orchard.
   const blossom = pool === 'usdt' && [11, 0, 1].includes(now.getMonth());
   const palette = PALETTES[blossom ? 'spring' : 'summer'];
+  // The owner's Diamond tree has an icy crystal canopy; every other tree keeps the season's green.
+  const leaf = pool === 'owner' ? '#5BC0DE' : palette.leaf;
   const height = Math.round(width * 0.66);
   const canopy = Math.round(width * 0.56);
   const sprites = fruitSprites(fruit);
@@ -59,7 +61,7 @@ export function GroveScene({ pool, stage, fruit, width, onPickFruit, busy, now =
         </View>
       ) : (
         <View style={[styles.treeWrap, { width: canopy, height: canopy, left: (width - canopy) / 2, top: height * 0.06 }]}>
-          <View style={[styles.canopy, { backgroundColor: palette.leaf, width: canopy, height: canopy * 0.72, borderRadius: canopy / 2 }]} />
+          <View style={[styles.canopy, { backgroundColor: leaf, width: canopy, height: canopy * 0.72, borderRadius: canopy / 2 }]} />
           <View style={[styles.trunk, { backgroundColor: palette.trunk, width: canopy * 0.12, height: canopy * 0.42, left: canopy * 0.44, top: canopy * 0.58 }]} />
           {Array.from({ length: sprites.shown }, (_, i) => {
             const [fx, fy] = SPOTS[i % SPOTS.length]!;
