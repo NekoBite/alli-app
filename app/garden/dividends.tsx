@@ -6,7 +6,7 @@ import { lockLabel, shareLabel } from '@/features/garden/orchard/rules';
 import type { DividendReport } from '@/features/garden/orchard/types';
 import { orchardApi } from '@/services/api';
 import { colors, spacing, themed, useTheme } from '@/theme';
-import { formatToken } from '@/utils/format';
+import { formatReward, formatToken } from '@/utils/format';
 
 const DAYS = 14;
 
@@ -61,12 +61,12 @@ export default function DividendsScreen() {
       <ScreenHeader eyebrow="Garden" title="Owner dividends" back />
 
       <View style={styles.tiles}>
-        <StatTile label="Today" value={formatToken(t.today)} unit="USDT" color={colors.ok} style={styles.tile} />
-        <StatTile label="Last 7 days" value={formatToken(t.last7Days)} unit="USDT" style={styles.tile} />
+        <StatTile label="Today" value={formatReward(t.today)} unit="USDT" color={colors.ok} style={styles.tile} />
+        <StatTile label="Last 7 days" value={formatReward(t.last7Days)} unit="USDT" style={styles.tile} />
       </View>
       <View style={styles.tiles}>
-        <StatTile label="Last 30 days" value={formatToken(t.last30Days)} unit="USDT" style={styles.tile} />
-        <StatTile label="All time" value={formatToken(t.allTime)} unit="USDT" style={styles.tile} />
+        <StatTile label="Last 30 days" value={formatReward(t.last30Days)} unit="USDT" style={styles.tile} />
+        <StatTile label="All time" value={formatReward(t.allTime)} unit="USDT" style={styles.tile} />
       </View>
 
       <Card style={styles.card}>
@@ -74,9 +74,9 @@ export default function DividendsScreen() {
         <Row label="Seeds held" value={`${report.seeds.toLocaleString('en-US')} of ${report.capSeeds.toLocaleString('en-US')}`} />
         <Row label="Share of the owner's pool" value={shareLabel(report.share)} />
         <Row label="The pool gets from each sale" value={`${report.pctOfSale} % · ${formatToken(report.perMembership)} USDT per membership`} />
-        <Row label="You get per membership sale" value={`${formatToken(report.myPerMembership)} USDT`} valueColor={colors.ok} />
+        <Row label="You get per membership sale" value={`${formatReward(report.myPerMembership)} USDT`} valueColor={colors.ok} />
         <Row label="Sales paid" value={t.sales.toLocaleString('en-US')} />
-        <Row label="Average per sale" value={`${formatToken(t.averagePerSale)} USDT`} />
+        <Row label="Average per sale" value={`${formatReward(t.averagePerSale)} USDT`} />
         <Text variant="caption" color={colors.textFaint}>
           Paid into your USDT wallet at every ALLI APP sale. It depends on sales and is not guaranteed.
         </Text>
@@ -85,7 +85,7 @@ export default function DividendsScreen() {
       <Card style={styles.card}>
         <Text variant="bodyStrong">The last {DAYS} days</Text>
         <Text variant="caption" color={colors.textDim}>
-          {picked ? `${new Date(`${picked.day}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}: ${formatToken(picked.amount)} USDT from ${picked.sales} sale${picked.sales === 1 ? '' : 's'}` : ''}
+          {picked ? `${new Date(`${picked.day}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}: ${formatReward(picked.amount)} USDT from ${picked.sales} sale${picked.sales === 1 ? '' : 's'}` : ''}
         </Text>
         <Divider />
         <BarChart
@@ -104,7 +104,7 @@ export default function DividendsScreen() {
             No sale has paid this pool yet.
           </Text>
         ) : (
-          report.latest.map((l) => <ListRow key={l.id} title={`+${formatToken(l.amount)} USDT`} subtitle={new Date(l.at).toLocaleString()} />)
+          report.latest.map((l) => <ListRow key={l.id} title={`+${formatReward(l.amount)} USDT`} subtitle={new Date(l.at).toLocaleString()} />)
         )}
       </Card>
 

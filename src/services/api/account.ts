@@ -98,7 +98,7 @@ export type AlliWithdrawalInfo = {
   fee: string;
   /** Per 24 h; '0' = no limit. */
   dailyLimit: string;
-  /** False while all the member's ALLI stays in the ALLI APP balance (free tier: never bought a membership, deposited no ALLI). */
+  /** False while all the member's ALLI stays in the ALLI APP balance (free tier: no active membership, deposited no ALLI). */
   allowed: boolean;
   /** Free tier: the most they may withdraw now (ALLI they deposited, less what they withdrew); null when no limit. */
   ownLimit: string | null;

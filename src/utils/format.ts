@@ -13,6 +13,22 @@ export function formatToken(amount: number | string, symbol?: TokenSymbol): stri
   return symbol ? `${text} ${symbol}` : text;
 }
 
+/**
+ * A Garden reward (what a tree pays at a sale). A reward can be a tiny fraction of a cent, so a small one shows every digit
+ * that matters (0.000003, not 0.0000); from 0.1 up it shows one decimal (12.8). Zero is just 0.
+ */
+export function formatReward(amount: number | string): string {
+  const n = typeof amount === 'string' ? Number(amount) : amount;
+  if (!Number.isFinite(n) || n === 0) return '0';
+  const a = Math.abs(n);
+  if (a >= 0.1) return n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  // Up to 8 significant digits, written out in full (never 3e-7), without trailing zeros.
+  const p = Number(a.toPrecision(8));
+  const decimals = Math.min(18, -Math.floor(Math.log10(p)) + 7);
+  const text = p.toFixed(decimals).replace(/0+$/, '').replace(/\.$/, '');
+  return n < 0 ? `-${text}` : text;
+}
+
 /** Fiat prices in the marketplace. */
 export function formatFiat(amount: number, currency = 'USD'): string {
   return amount.toLocaleString('en-US', { style: 'currency', currency });

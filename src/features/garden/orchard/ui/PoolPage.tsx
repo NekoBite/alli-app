@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Button, Card, Pill, ProgressBar, Row, Text, toast } from '@/components';
 import { colors, spacing, themed } from '@/theme';
-import { formatToken } from '@/utils/format';
+import { formatReward, formatToken } from '@/utils/format';
 import { groveTitle, lockLabel, lockProgress, needsMembership, plaqueTier, poolWho, shareLabel, stakeBlock, TREES } from '../rules';
 import { useOrchardStore } from '../store';
 import type { Grove, Orchard, Pool } from '../types';
@@ -76,7 +76,7 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
           <Row label="One tree" value={`${formatToken(pool.seedSize)} ${pool.currency}`} />
           <Row label="Your trees" value={pool.mySeeds.toLocaleString('en-US')} />
           <Row label="Your share" value={shareLabel(pool.myShare)} />
-          <Row label="You get per membership sale" value={`${formatToken(pool.myPerMembership)} USDT`} valueColor={pool.myPerMembership > 0 ? colors.ok : undefined} />
+          <Row label="You get per membership sale" value={`${formatReward(pool.myPerMembership)} USDT`} valueColor={pool.myPerMembership > 0 ? colors.ok : undefined} />
           <Text variant="caption" color={colors.textFaint}>
             {`Your share is your trees ÷ the pool's ${pool.capSeeds.toLocaleString('en-US')} trees.`} It is paid into your wallet at every sale; the part nobody has staked stays with ALLI. Amounts depend on sales and are not guaranteed.
           </Text>
@@ -140,7 +140,7 @@ function StakeCard({ grove, now, onPickUp, busy, quiet }: { grove: Grove; now: n
           </Text>
           <ProgressBar progress={lockProgress(grove.plantedAt, grove.lockUntil, now)} color={grove.canUnstake ? colors.ok : undefined} />
           <Row label="Taking it all out returns" value={grove.alliReturned === null ? '–' : `${formatToken(grove.alliReturned)} ALLI`} />
-          <Row label="Picked up so far" value={`${formatToken(grove.pickedTotal)} USDT`} />
+          <Row label="Picked up so far" value={`${formatReward(grove.pickedTotal)} USDT`} />
         </>
       ) : null}
       {grove.note ? (
