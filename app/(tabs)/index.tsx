@@ -111,6 +111,7 @@ export default function TodayScreen() {
     <Screen inTabs onRefresh={refreshAll} refreshing={run.loading}>
       <ScreenHeader
         title={`${greeting()}, ${firstName}`}
+        titleLines={2}
         right={
           <View style={styles.headerRight}>
             <NotificationBell />
