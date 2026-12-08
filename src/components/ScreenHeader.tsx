@@ -39,7 +39,7 @@ export function ScreenHeader({ eyebrow, title, right, back, titleLines = 1 }: Pr
             {eyebrow}
           </Text>
         ) : null}
-        <Text variant="title" numberOfLines={titleLines} style={eyebrow ? styles.titleTight : undefined}>
+        <Text variant="title" numberOfLines={titleLines} style={eyebrow || titleLines > 1 ? styles.titleTight : undefined}>
           {title}
         </Text>
       </View>
