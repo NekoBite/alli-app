@@ -30,3 +30,12 @@ export function nextOnboardingRoute(f: OnboardingFlags): OnboardingRoute | null 
   if (f.needsLegacy && f.legacyPrompted) return '/onboarding/legacy';
   return null;
 }
+
+/**
+ * Where a notice's link really goes. The notice that leads to the old-account step opens the step itself while the
+ * member has not answered it; once they have (the step is closed), the same notice opens Account › Old AURA RUN account.
+ */
+export function noticeRoute(link: string, needsLegacy: boolean): string {
+  if (link === '/onboarding/legacy' && !needsLegacy) return '/account/legacy';
+  return link;
+}

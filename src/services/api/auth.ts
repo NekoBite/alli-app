@@ -30,6 +30,11 @@ export type AuthSession = {
   needsPassword?: boolean;
   /** Ask once whether the member had an account on the old AURA RUN site, to bring it over. */
   needsLegacy?: boolean;
+  /**
+   * Whether that question is shown right after signing in. False when staff turned it off at sign-up: the member was
+   * sent a notice that opens it instead. Absent (an older back end, the demo): shown, as before.
+   */
+  legacyAtSignup?: boolean;
 };
 
 /** Password sign-in either signs in, or (an account with no password yet) emails a code instead. */

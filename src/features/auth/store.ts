@@ -311,7 +311,8 @@ async function signedIn(session: AuthSession, set: (partial: Partial<AuthState>)
     needsLegacy: session.needsLegacy === true,
     // Right after signing in, the old-account question is the next step: it is shown once, and the member
     // can skip it. A member who was already signed in and only reopened the site never sees it forced on them.
-    legacyPrompted: session.needsLegacy === true,
+    // When staff turned it off at sign-up, it is not pushed either: the member was sent a notice that opens it.
+    legacyPrompted: session.needsLegacy === true && session.legacyAtSignup !== false,
   });
 }
 

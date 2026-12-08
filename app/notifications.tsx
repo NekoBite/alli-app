@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { Button, EmptyState, IconTile, Screen, ScreenHeader, Text, toast } from '@/components';
+import { noticeRoute } from '@/features/auth/onboardingStep';
+import { useAuthStore } from '@/features/auth/store';
 import { isAppPath, noticeIcon, timeAgo } from '@/features/notifications/labels';
 import { useNotificationStore } from '@/features/notifications/store';
 import { notificationsApi, type Notice } from '@/services/api/notifications';
@@ -15,6 +17,7 @@ import { colors, radius, spacing, themed, useTheme } from '@/theme';
 export default function NotificationsScreen() {
   useTheme();
   const router = useRouter();
+  const needsLegacy = useAuthStore((s) => s.needsLegacy);
   const setUnread = useNotificationStore((s) => s.setUnread);
   const [items, setItems] = useState<Notice[] | null>(null);
   const [next, setNext] = useState<number | null>(null);
@@ -80,7 +83,7 @@ export default function NotificationsScreen() {
       setItems((cur) => cur?.map((x) => (x.id === n.id ? { ...x, read: true } : x)) ?? cur);
       notificationsApi.markRead([n.id]).then((r) => setUnread(r.unread), () => undefined);
     }
-    if (isAppPath(n.link)) router.push(n.link as never);
+    if (n.link && isAppPath(n.link)) router.push(noticeRoute(n.link, needsLegacy) as never);
     else if (n.link?.startsWith('https://')) void Linking.openURL(n.link);
   };
 
