@@ -1,4 +1,4 @@
-import { nextOnboardingRoute, type OnboardingFlags } from './onboardingStep';
+import { nextOnboardingRoute, noticeRoute, type OnboardingFlags } from './onboardingStep';
 
 const base: OnboardingFlags = {
   signedIn: true,
@@ -37,5 +37,16 @@ describe('nextOnboardingRoute', () => {
 
   it('goes to Today for a member with nothing pending', () => {
     expect(next({})).toBeNull();
+  });
+});
+
+describe('noticeRoute', () => {
+  it('opens the old-account step while it is unanswered, and the account page once it is', () => {
+    expect(noticeRoute('/onboarding/legacy', true)).toBe('/onboarding/legacy');
+    expect(noticeRoute('/onboarding/legacy', false)).toBe('/account/legacy');
+  });
+
+  it('leaves every other link alone', () => {
+    expect(noticeRoute('/referrals/run', false)).toBe('/referrals/run');
   });
 });

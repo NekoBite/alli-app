@@ -45,6 +45,8 @@ type LiveMe = {
   onboarded: boolean;
   /** Ask once whether they had an old AURA RUN account (absent on a back end from before old accounts). */
   legacyPrompt?: boolean;
+  /** False when staff turned the old-account step off at sign-up (absent on an older back end: shown). */
+  legacyAtSignup?: boolean;
   sponsor: string | null;
   balance: string;
   depositAddress: string | null;
@@ -172,6 +174,7 @@ async function liveSession(token: string | undefined, extra: Partial<AuthSession
     isNew: false,
     needsUsername: !me.username,
     needsLegacy: me.legacyPrompt === true,
+    legacyAtSignup: me.legacyAtSignup !== false,
     ...extra,
   };
 }
