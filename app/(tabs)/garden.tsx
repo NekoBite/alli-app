@@ -10,7 +10,7 @@ import { PoolPage } from '@/features/garden/orchard/ui';
 import { StatementButton } from '@/features/garden/orchard/ui/StatementButton';
 import { useYouGet } from '@/features/referrals/ui';
 import { colors, spacing, themed, useTheme } from '@/theme';
-import { formatToken } from '@/utils/format';
+import { formatReward, formatToken } from '@/utils/format';
 
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
@@ -117,7 +117,7 @@ export default function GardenScreen() {
           </View>
           <Row label="Your ALLI in Garden" value={`${formatToken(p.alliStaked + p.usdtTreeAlli)} ALLI · ${p.seeds} trees`} />
           <Row label="You get per membership sale" value={`${formatToken(p.perMembership)} USDT`} valueColor={p.perMembership > 0 ? colors.ok : undefined} />
-          <Row label="Picked up so far" value={`${formatToken(p.pickedTotal)} USDT`} />
+          <Row label="Picked up so far" value={`${formatReward(p.pickedTotal)} USDT`} />
           {withFruit.length > 0 ? <Button label={collect.label} onPress={collectAll} loading={busy === 'pick'} /> : null}
           {withFruit.length > 1 && collect.fee > 0 ? (
             <Text variant="caption" color={colors.textFaint}>
@@ -131,7 +131,7 @@ export default function GardenScreen() {
               Owner dividends
             </Text>
             <Row label="Your share of the owner's pool" value={shareLabel(owner.myShare)} />
-            <Row label="Per membership sale" value={`${formatToken(owner.myPerMembership)} USDT`} valueColor={colors.ok} />
+            <Row label="Per membership sale" value={`${formatReward(owner.myPerMembership)} USDT`} valueColor={colors.ok} />
             <Button label="Open the dividend report" variant="secondary" onPress={() => router.push('/garden/dividends')} />
           </Card>
         ) : null}
@@ -179,13 +179,13 @@ export default function GardenScreen() {
         actions={<Button label="Nice" onPress={() => setPicked(null)} style={styles.flex} />}
       >
         <Text variant="title" center color={colors.ok}>
-          +{formatToken(picked?.amount ?? 0)} USDT
+          +{formatReward(picked?.amount ?? 0)} USDT
         </Text>
         <Text variant="body" center color={colors.textDim}>
           Your staking share from {picked?.sales ?? 0} sale{picked?.sales === 1 ? '' : 's'}. It is already in your wallet: your balance is {formatToken(picked?.balance ?? 0)} USDT.
         </Text>
         {(picked?.trees ?? []).map((t) => (
-          <Row key={t.stakeId} label={`${TREES[t.pool].icon} ${TREES[t.pool].tree}`} value={`${formatToken(t.amount)} USDT`} />
+          <Row key={t.stakeId} label={`${TREES[t.pool].icon} ${TREES[t.pool].tree}`} value={`${formatReward(t.amount)} USDT`} />
         ))}
         {picked && picked.feeAlli > 0 ? <Row label="Collect-all fee" value={`−${formatToken(picked.feeAlli)} ALLI`} /> : null}
       </BottomSheet>

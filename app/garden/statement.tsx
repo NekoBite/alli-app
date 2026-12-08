@@ -6,7 +6,7 @@ import { picksCsv, treeName } from '@/features/garden/orchard/rules';
 import type { PickRow } from '@/features/garden/orchard/types';
 import { orchardApi } from '@/services/api';
 import { colors, spacing, themed, useTheme } from '@/theme';
-import { formatToken } from '@/utils/format';
+import { formatReward } from '@/utils/format';
 
 /** The Statement view: every pick-up, newest first. A CSV downloads in the browser. */
 export default function StatementScreen() {
@@ -66,7 +66,7 @@ export default function StatementScreen() {
         <>
           <Card style={styles.card}>
             <Text variant="caption" color={colors.textDim}>Picked up, as listed</Text>
-            <Text variant="title">{formatToken(total)} USDT</Text>
+            <Text variant="title">{formatReward(total)} USDT</Text>
             <Text variant="caption" color={colors.textFaint}>
               Rewards vary with sales and are not guaranteed. Past picks say nothing about the future.
             </Text>
@@ -77,7 +77,7 @@ export default function StatementScreen() {
               key={r.id}
               title={`${r.pool ? treeName(r.pool) : 'All trees'} · ${r.sales} sale${r.sales === 1 ? '' : 's'}`}
               subtitle={new Date(r.at).toLocaleString()}
-              right={`+${formatToken(r.amount)} USDT`}
+              right={`+${formatReward(r.amount)} USDT`}
             />
           ))}
           {next ? <Button label="Load more" variant="secondary" onPress={() => void more(next)} /> : null}

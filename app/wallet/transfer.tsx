@@ -253,7 +253,7 @@ export default function TransferScreen() {
         {freeTier ? (
           <Card tone="warn">
             <Text variant="caption" color={colors.textDim}>
-              No membership yet: you can send only {currency} you deposited yourself until you buy one. The server
+              No active membership: you can send only {currency} you deposited yourself until you buy or renew one. The server
               checks this and will tell you if a transfer is refused.
             </Text>
           </Card>

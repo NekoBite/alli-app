@@ -222,7 +222,7 @@ export default function AlliScreen() {
               </Text>
             ) : info.ownLimit != null ? (
               <Text variant="body" color={colors.warn}>
-                Until you buy a membership you can withdraw only ALLI you deposited yourself: up to {alli(info.ownLimit)} now.
+                Until you have an active membership you can withdraw only ALLI you deposited yourself: up to {alli(info.ownLimit)} now.
               </Text>
             ) : null}
             <Field
