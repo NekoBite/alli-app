@@ -20,13 +20,15 @@ type Props = {
    * kit does on its tab screens.
    */
   back?: boolean | (() => void);
+  /** Lines the title may wrap to before it is cut off (1 by default; Home's greeting takes 2). */
+  titleLines?: number;
 };
 
 /**
  * The kit's navbar, drawn in the content: a 28 pt arrow or the mark, the title in 24 pt bold, and
  * a slot on the right.
  */
-export function ScreenHeader({ eyebrow, title, right, back }: Props) {
+export function ScreenHeader({ eyebrow, title, right, back, titleLines = 1 }: Props) {
   const onBack = typeof back === 'function' ? back : () => goBack(router);
   return (
     <View style={styles.root}>
@@ -37,7 +39,7 @@ export function ScreenHeader({ eyebrow, title, right, back }: Props) {
             {eyebrow}
           </Text>
         ) : null}
-        <Text variant="title" numberOfLines={1} style={eyebrow ? styles.titleTight : undefined}>
+        <Text variant="title" numberOfLines={titleLines} style={eyebrow || titleLines > 1 ? styles.titleTight : undefined}>
           {title}
         </Text>
       </View>
