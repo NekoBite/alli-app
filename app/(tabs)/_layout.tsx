@@ -9,7 +9,7 @@ import { colors, fonts, themed, type, useTheme } from '@/theme';
 
 /** The kit's menu bar: an outline icon when idle, the filled one when the tab is showing. */
 const TABS: readonly { name: string; title: string; idle: IconName; active: IconName }[] = [
-  { name: 'index', title: 'Today', idle: 'home', active: 'homeFill' },
+  { name: 'index', title: 'Home', idle: 'home', active: 'homeFill' },
   { name: 'run', title: 'Run', idle: 'run', active: 'run' },
   { name: 'garden', title: 'Garden', idle: 'garden', active: 'gardenFill' },
   { name: 'market', title: 'Market', idle: 'market', active: 'marketFill' },

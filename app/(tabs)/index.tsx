@@ -110,8 +110,7 @@ export default function TodayScreen() {
   return (
     <Screen inTabs onRefresh={refreshAll} refreshing={run.loading}>
       <ScreenHeader
-        eyebrow={`${greeting()}, ${firstName}`}
-        title="Today"
+        title={`${greeting()}, ${firstName}`}
         right={
           <View style={styles.headerRight}>
             <NotificationBell />

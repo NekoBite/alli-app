@@ -91,7 +91,7 @@ export function comingSoon<P extends object>(Screen: ComponentType<P>, options: 
               This is a preview of the design. It goes live on this site and in the app when it launches.
             </Text>
             {options.tab ? (
-              <Button label="Back to Today" variant="secondary" onPress={() => router.replace('/(tabs)')} />
+              <Button label="Back to Home" variant="secondary" onPress={() => router.replace('/(tabs)')} />
             ) : (
               <Button
                 label="Back"
