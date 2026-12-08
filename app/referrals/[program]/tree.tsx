@@ -8,10 +8,12 @@ import {
   Chips,
   EmptyState,
   Gradient,
+  Row,
   Screen,
   ScreenHeader,
   Segmented,
   Text,
+  Toggle,
   comingSoon,
 } from '@/components';
 import { isAllirun } from '@/config/env';
@@ -19,7 +21,7 @@ import { useAuthStore } from '@/features/auth/store';
 import { useReferralStore } from '@/features/referrals/store';
 import type { DownlineMember, ReferralProgramId } from '@/features/referrals/types';
 import { buildForest, type TreeNode } from '@/features/referrals/genealogy';
-import { standInDetail } from '@/features/referrals/standIn';
+import { standInDetail, teamCounts, visibleTeam } from '@/features/referrals/standIn';
 import { GenealogyTree, TierBadge } from '@/features/referrals/ui';
 import { SHOES } from '@/features/run/shoes';
 import { colors, fonts, themed, useTheme } from '@/theme';
@@ -48,7 +50,11 @@ function DownlineScreen() {
     void loadDownline(program);
   }, [program, loadDownline]);
 
-  const members = useMemo(() => downline?.members ?? [], [downline]);
+  // The old AURA RUN team is hidden every time the page opens; ticking the switch shows it for this visit only.
+  const [showOld, setShowOld] = useState(false);
+  const all = useMemo(() => downline?.members ?? [], [downline]);
+  const members = useMemo(() => visibleTeam(all, showOld), [all, showOld]);
+  const counts = teamCounts(all, downline?.total ?? 0);
   // The list in tree order: everyone straight under the member above them.
   const ordered = useMemo(() => {
     const out: DownlineMember[] = [];
@@ -57,8 +63,6 @@ function DownlineScreen() {
     return out;
   }, [members]);
   const maxGen = Math.max(1, ...members.map((m) => m.generation));
-
-  const standIns = members.filter((m) => m.standIn).length;
 
   const detail = (m: DownlineMember) =>
     m.standIn
@@ -77,7 +81,7 @@ function DownlineScreen() {
   return (
     <Screen>
       <ScreenHeader
-        eyebrow={`${downline?.total ?? '…'} members${standIns ? ` · +${standIns} old team` : ''}`}
+        eyebrow={`${downline?.total ?? '…'} members`}
         title="Team Members"
         back={() => goBack(router)}
         right={
@@ -94,6 +98,17 @@ function DownlineScreen() {
       />
 
       {isAllirun ? null : <Segmented options={PROGRAMS} value={program} onChange={setProgram} />}
+
+      {counts.old > 0 ? (
+        <Card style={styles.counts}>
+          <Row label="Current team members" value={String(counts.current)} />
+          <Row label="With AURA RUN team members" value={`${counts.current} + ${counts.old}`} />
+          <Row
+            label={`Show my old AURA RUN team (${counts.old})`}
+            right={<Toggle value={showOld} onChange={setShowOld} label="Show my old AURA RUN team" />}
+          />
+        </Card>
+      ) : null}
 
       {members.length === 0 ? (
         <EmptyState icon="users" title="No team yet" body="Share your invite link — people who join through it show up here." />
@@ -181,6 +196,7 @@ const styles = themed(() => ({
   flex: { flex: 1 },
   viewToggle: { width: 130 },
   chips: { marginVertical: 14 },
+  counts: { gap: 10, marginBottom: 12 },
   list: { gap: 4, paddingVertical: 8 },
   member: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   divider: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: 4, paddingTop: 12 },

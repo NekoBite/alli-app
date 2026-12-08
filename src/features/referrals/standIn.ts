@@ -21,3 +21,17 @@ export function standInDetail(status: StandInStatus): string {
 }
 
 export const STAND_IN_LEGEND = 'Old AURA RUN team, not here yet';
+
+/**
+ * The two team numbers the member sees: the people in their ALLI APP team now (`total`), and how many old AURA RUN
+ * team members are not here yet (stand-ins, never counted in the team size).
+ */
+export function teamCounts(members: readonly { standIn?: unknown }[], total: number): { current: number; old: number; withOld: number } {
+  const old = members.filter((m) => m.standIn).length;
+  return { current: total, old, withOld: total + old };
+}
+
+/** What the tree and the list draw: the real team, plus the old AURA RUN team only when the member ticks it. */
+export function visibleTeam<T extends { standIn?: unknown }>(members: readonly T[], showOld: boolean): T[] {
+  return showOld ? [...members] : members.filter((m) => !m.standIn);
+}
