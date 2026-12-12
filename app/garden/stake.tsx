@@ -41,7 +41,6 @@ export default function StakeScreen() {
   const quote = stakeQuote(pool, count);
   const block = stakeBlock(pool, orchard.activeMember);
   const lockEnds = new Date(new Date().setMonth(new Date().getMonth() + orchard.lockMonths));
-  const alliBack = usdt && orchard.alliPriceUsdt > 0 ? quote.cost / orchard.alliPriceUsdt : quote.cost;
   const tree = TREES[key];
   const gap = seedShortfall(balance, pool);
 
@@ -94,13 +93,10 @@ export default function StakeScreen() {
         <Row label="Your share after this" value={shareLabel(quote.share)} />
         <Row label="You get per membership sale" value={`${formatToken(quote.perMembership)} USDT`} />
         <Text variant="caption" color={colors.textDim}>
-          • Paid into your USDT wallet at every ALLI APP sale. It depends on sales and is not guaranteed; no yearly return is promised.
+          • Paid into your USDT wallet.
         </Text>
         <Text variant="caption" color={colors.textDim}>
-          • Locked for {orchard.lockMonths} months, until {lockEnds.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}. After that you can take any number of trees out, and your share falls with them.
-        </Text>
-        <Text variant="caption" color={colors.textDim}>
-          • {usdt ? `Taking it out pays ALLI, not USDT: ${formatToken(alliBack)} ALLI, fixed today at ${formatToken(orchard.alliPriceUsdt)} USDT per ALLI.` : `Taking it out returns your ${formatToken(quote.cost)} ALLI to your ALLI APP balance.`}
+          • Locked for {orchard.lockMonths} months, until {lockEnds.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}.
         </Text>
         {!usdt ? (
           <Text variant="caption" color={colors.textFaint}>
