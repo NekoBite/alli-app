@@ -46,7 +46,6 @@ export function PasswordForm({ onDone, replacing }: { onDone: () => void; replac
   const passwordDone = useAuthStore((s) => s.passwordDone);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,21 +79,20 @@ export function PasswordForm({ onDone, replacing }: { onDone: () => void; replac
         icon="password"
         value={password}
         onChangeText={setPassword}
-        secureTextEntry={!show}
+        secureTextEntry
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="new-password"
         textContentType="newPassword"
         placeholder="8+ characters, with a letter and a number"
         error={problem}
-        right={<Button label={show ? 'Hide' : 'Show'} variant="ghost" size="sm" onPress={() => setShow((v) => !v)} />}
       />
       <Field
         label="Confirm password"
         icon="password"
         value={confirm}
         onChangeText={setConfirm}
-        secureTextEntry={!show}
+        secureTextEntry
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="new-password"
