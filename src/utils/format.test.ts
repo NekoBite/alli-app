@@ -1,4 +1,4 @@
-import { formatReward, setRewardDecimals } from './format';
+import { formatReward, formatRewardIn, setRewardDecimals } from './format';
 
 describe('formatReward', () => {
   it('shows every digit of a tiny reward', () => {
@@ -35,6 +35,8 @@ describe('formatReward with the decimals staff set', () => {
   it('says a reward too small to show is under the smallest step, not 0', () => {
     setRewardDecimals(6);
     expect(formatReward(0.0000001234)).toBe('< 0.000001');
+    expect(formatRewardIn(0.0000001234)).toBe('< 0.000001');
+    expect(formatRewardIn(0.00012)).toBe('+0.00012');
     setRewardDecimals(10);
     expect(formatReward(0.0000001234)).toBe('0.0000001234');
   });

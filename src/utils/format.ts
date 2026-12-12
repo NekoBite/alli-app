@@ -42,6 +42,12 @@ export function formatReward(amount: number | string): string {
   return n < 0 ? `-${text}` : text;
 }
 
+/** A reward received, with a plus sign: +0.000123, or "< 0.000001" alone when it is too small to show. */
+export function formatRewardIn(amount: number | string): string {
+  const text = formatReward(amount);
+  return text.startsWith('<') ? text : `+${text}`;
+}
+
 /** Fiat prices in the marketplace. */
 export function formatFiat(amount: number, currency = 'USD'): string {
   return amount.toLocaleString('en-US', { style: 'currency', currency });

@@ -7,7 +7,7 @@ import { useOrchardStore } from '@/features/garden/orchard/store';
 import type { PickRow } from '@/features/garden/orchard/types';
 import { orchardApi } from '@/services/api';
 import { colors, spacing, themed, useTheme } from '@/theme';
-import { formatReward } from '@/utils/format';
+import { formatReward, formatRewardIn } from '@/utils/format';
 
 /** The Statement view: every pick-up, newest first. A CSV downloads in the browser. */
 export default function StatementScreen() {
@@ -83,7 +83,7 @@ export default function StatementScreen() {
               key={r.id}
               title={`${r.pool ? treeName(r.pool) : 'All trees'} · ${r.sales} sale${r.sales === 1 ? '' : 's'}`}
               subtitle={new Date(r.at).toLocaleString()}
-              right={`+${formatReward(r.amount)} USDT`}
+              right={`${formatRewardIn(r.amount)} USDT`}
             />
           ))}
           {next ? <Button label="Load more" variant="secondary" onPress={() => void more(next)} /> : null}
