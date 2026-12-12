@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { Button, Card, EmptyState, ListRow, Screen, ScreenHeader, Text } from '@/components';
 import { picksCsv, treeName } from '@/features/garden/orchard/rules';
+import { useOrchardStore } from '@/features/garden/orchard/store';
 import type { PickRow } from '@/features/garden/orchard/types';
 import { orchardApi } from '@/services/api';
 import { colors, spacing, themed, useTheme } from '@/theme';
@@ -11,6 +12,11 @@ import { formatReward } from '@/utils/format';
 /** The Statement view: every pick-up, newest first. A CSV downloads in the browser. */
 export default function StatementScreen() {
   useTheme();
+  // The reward decimals staff set arrive with the Garden view: load it when this page is opened directly.
+  const { orchard, refresh } = useOrchardStore();
+  useEffect(() => {
+    if (!orchard) void refresh();
+  }, [orchard, refresh]);
   const [rows, setRows] = useState<PickRow[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);

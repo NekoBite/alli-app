@@ -63,6 +63,8 @@ export type Grove = {
 export type Orchard = {
   enabled: boolean;
   lockMonths: number;
+  /** Decimals staff chose for Garden rewards below 0.1 USDT. */
+  rewardDecimals: number;
   membershipPrice: number;
   alliPriceUsdt: number;
   alliBalance: number;

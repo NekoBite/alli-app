@@ -13,15 +13,28 @@ export function formatToken(amount: number | string, symbol?: TokenSymbol): stri
   return symbol ? `${text} ${symbol}` : text;
 }
 
+/** Decimals staff chose for small Garden rewards (Garden settings), set from the Garden view. Null until it arrives. */
+let rewardDecimals: number | null = null;
+export function setRewardDecimals(decimals: number | null | undefined): void {
+  rewardDecimals = typeof decimals === 'number' && Number.isInteger(decimals) && decimals >= 1 && decimals <= 18 ? decimals : null;
+}
+
 /**
- * A Garden reward (what a tree pays at a sale). A reward can be a tiny fraction of a cent, so a small one shows every digit
- * that matters (0.000003, not 0.0000); from 0.1 up it shows one decimal (12.8). Zero is just 0.
+ * A Garden reward (what a tree pays at a sale). From 0.1 up it shows one decimal (12.8). Below that it is rounded to the
+ * decimals staff set (6: 0.000123), and one too small for them reads "< 0.000001" rather than 0. Before the setting has
+ * arrived a small reward shows every digit that matters. Zero is just 0.
  */
 export function formatReward(amount: number | string): string {
   const n = typeof amount === 'string' ? Number(amount) : amount;
   if (!Number.isFinite(n) || n === 0) return '0';
   const a = Math.abs(n);
   if (a >= 0.1) return n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  if (rewardDecimals !== null) {
+    const fixed = a.toFixed(rewardDecimals);
+    if (Number(fixed) === 0) return `< 0.${'0'.repeat(rewardDecimals - 1)}1`;
+    const text = fixed.replace(/0+$/, '').replace(/\.$/, '');
+    return n < 0 ? `-${text}` : text;
+  }
   // Up to 8 significant digits, written out in full (never 3e-7), without trailing zeros.
   const p = Number(a.toPrecision(8));
   const decimals = Math.min(18, -Math.floor(Math.log10(p)) + 7);

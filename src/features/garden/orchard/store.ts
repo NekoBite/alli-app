@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { orchardApi } from '@/services/api';
+import { setRewardDecimals } from '@/utils/format';
 import type { Orchard, PickUpResult, StakeResult, UnstakeResult } from './types';
 import { newKey } from './rules';
 
@@ -54,7 +55,9 @@ export const useOrchardStore = create<OrchardState>((set, get) => {
     async refresh() {
       set({ loading: true });
       try {
-        set({ orchard: await orchardApi.get(), loading: false, error: undefined });
+        const orchard = await orchardApi.get();
+        setRewardDecimals(orchard.rewardDecimals);
+        set({ orchard, loading: false, error: undefined });
       } catch (error) {
         set({ loading: false, error: (error as Error).message });
       }
