@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { BarChart, Card, Divider, EmptyState, ListRow, Row, Screen, ScreenHeader, StatTile, Text } from '@/components';
 import { lockLabel, shareLabel } from '@/features/garden/orchard/rules';
+import { useOrchardStore } from '@/features/garden/orchard/store';
 import type { DividendReport } from '@/features/garden/orchard/types';
 import { orchardApi } from '@/services/api';
 import { colors, spacing, themed, useTheme } from '@/theme';
@@ -17,6 +18,11 @@ const DAYS = 14;
  */
 export default function DividendsScreen() {
   useTheme();
+  // The reward decimals staff set arrive with the Garden view: load it when this page is opened directly.
+  const { orchard, refresh } = useOrchardStore();
+  useEffect(() => {
+    if (!orchard) void refresh();
+  }, [orchard, refresh]);
   const [report, setReport] = useState<DividendReport | null>(null);
   const [error, setError] = useState<string>();
   const [day, setDay] = useState(DAYS - 1);

@@ -10,7 +10,7 @@ import { PoolPage } from '@/features/garden/orchard/ui';
 import { StatementButton } from '@/features/garden/orchard/ui/StatementButton';
 import { useYouGet } from '@/features/referrals/ui';
 import { colors, spacing, themed, useTheme } from '@/theme';
-import { formatReward, formatToken } from '@/utils/format';
+import { formatReward, formatRewardIn, formatToken } from '@/utils/format';
 
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
@@ -179,7 +179,7 @@ export default function GardenScreen() {
         actions={<Button label="Nice" onPress={() => setPicked(null)} style={styles.flex} />}
       >
         <Text variant="title" center color={colors.ok}>
-          +{formatReward(picked?.amount ?? 0)} USDT
+          {formatRewardIn(picked?.amount ?? 0)} USDT
         </Text>
         <Text variant="body" center color={colors.textDim}>
           Your staking share from {picked?.sales ?? 0} sale{picked?.sales === 1 ? '' : 's'}. It is already in your wallet: your balance is {formatToken(picked?.balance ?? 0)} USDT.
