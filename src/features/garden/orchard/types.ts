@@ -66,6 +66,8 @@ export type Orchard = {
   membershipPrice: number;
   alliPriceUsdt: number;
   alliBalance: number;
+  /** The in-app USDT a Cherry tree is paid from: what a top-up credits, not the wallet address on-chain. */
+  usdtBalance: number;
   activeMember: boolean;
   /** ALLI charged for collecting more than one tree's fruit in one tap. 0 = free. One tree at a time is always free. */
   collectAllFeeAlli: number;
