@@ -1,17 +1,21 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Image, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { heroFigures } from '@/assets/images';
 import { Button, Card, Icon, Logo, RankBadge, Text, type IconName } from '@/components';
 import { isAllirun } from '@/config/env';
+import { Particles, StringLights } from '@/features/landing/Decor';
+import { Aurora, LiveStats, LogoHalo, NewYearCountdown, RotatingLine, ScrollCue, Shimmer, type Stat } from '@/features/landing/Hero';
+import { currentSeason, type Season } from '@/features/landing/season';
+import { forScheme, THEMES } from '@/features/landing/themes';
 import { publicInfo, type PublicInfo } from '@/services/api/allirun';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 
 /**
  * The front page, for every signed-out visitor: the landing of the old member page (/classic) brought into the app.
- * Two runners either side of the logo, "Run The Future. Earn The Glow.", then what ALLI is, how it works, the
+ * An animated hero (the logo on a running track, a rotating line, "Run The Future. Earn The Glow.", live figures from the
+ * server's settings), dressed for a holiday when one is on (see `features/landing/season.ts`), then what ALLI is, how it works, the
  * membership and referral programme with the live price and commission levels, ALLICOIN, questions, and the way in:
  * Sign up (create an account, then onboarding) or Log in.
  */
@@ -53,11 +57,12 @@ const FAQ: { q: string; a: string }[] = [
 const levelLabel = (l: { type: 'percent' | 'fixed'; value: string }) => (l.type === 'percent' ? `${Number(l.value)}%` : `${Number(l.value)} USDT`);
 
 export default function WelcomeScreen() {
-  useTheme();
+  const { scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const [info, setInfo] = useState<PublicInfo | null>(null);
+  const [infoFailed, setInfoFailed] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const go = (mode: 'signup' | 'signin') => router.push({ pathname: '/sign-in', params: { mode } });
 
@@ -67,7 +72,7 @@ export default function WelcomeScreen() {
     let live = true;
     publicInfo().then(
       (i) => live && setInfo(i),
-      () => undefined,
+      () => live && setInfoFailed(true),
     );
     return () => {
       live = false;
@@ -78,10 +83,28 @@ export default function WelcomeScreen() {
   const cols = width >= 900 ? 4 : width >= 560 ? 2 : 1;
   const cardWidth = (content - spacing.md * (cols - 1)) / cols;
   const wide = width >= 700;
-  const orb = wide ? 96 : 64;
-  // Each runner gets half of what the logo leaves; the photos are 2:3, so the height follows from that width.
-  const figure = Math.min(wide ? 280 : 220, ((content - orb - spacing.md * 2) / 2) * 1.5);
+  const orb = wide ? 112 : 84;
+  // The live site waits for the back office's choice (in the public info) before decorating; without it, the calendar.
+  const season: Season = useMemo(() => {
+    if (isAllirun && !info && !infoFailed) return currentSeason({ server: { mode: 'off' } });
+    return currentSeason({ server: info?.season ?? null });
+  }, [info, infoFailed]);
+  const theme = THEMES[season];
+  const dark = scheme === 'dark';
+  const scroller = useRef<ScrollView>(null);
+  const [hero, setHero] = useState({ w: 0, h: 0 });
+  const [heroInView, setHeroInView] = useState(true);
+  const [highlightsY, setHighlightsY] = useState(0);
   const levels = (info?.commissionLevels ?? []).map((l, i) => ({ ...l, gen: i + 1 })).filter((l) => Number(l.value) > 0);
+
+  const topLevel = levels.reduce((m, l) => (l.type === 'percent' ? Math.max(m, Number(l.value)) : m), 0);
+  const stats: Stat[] = info
+    ? [
+        { value: Number(info.membershipPrice), suffix: ' USDT', label: 'Membership' },
+        { value: info.runCyclesPerMembership, label: info.runCyclesPerMembership === 1 ? 'Run cycle included' : 'Run cycles included' },
+        ...(topLevel > 0 ? [{ value: topLevel, suffix: '%', label: 'Top team commission' }] : []),
+      ]
+    : [];
 
   return (
     <View style={styles.root}>
@@ -97,41 +120,63 @@ export default function WelcomeScreen() {
           </View>
         </View>
       </View>
+      {theme.lights ? <StringLights width={width} bulbs={forScheme(theme.lights, dark)} /> : null}
 
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]}>
-        <View style={styles.page}>
-          {/* Hero */}
+      <ScrollView
+        ref={scroller}
+        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
+        scrollEventThrottle={200}
+        onScroll={(e) => {
+          const inView = e.nativeEvent.contentOffset.y < hero.h;
+          if (inView !== heroInView) setHeroInView(inView);
+        }}
+      >
+        {/* Hero: full width, so the glow and the snow reach the edges. */}
+        <View style={styles.heroWrap} onLayout={(e) => setHero({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+          <Aurora width={hero.w} height={hero.h} />
+          {theme.particles ? (
+            <Particles
+              key={season}
+              spec={{ ...theme.particles, colors: forScheme(theme.particles.colors, dark) }}
+              width={hero.w}
+              height={hero.h}
+              active={heroInView}
+              count={wide ? 40 : 22}
+            />
+          ) : null}
           <View style={styles.hero}>
-            <View style={styles.heroArt}>
-              <Image source={heroFigures.woman} style={{ width: figure * (481 / 720), height: figure }} resizeMode="contain" accessibilityIgnoresInvertColors />
-              <View style={styles.orb}>
-                <Logo size={orb} />
-              </View>
-              <Image source={heroFigures.man} style={{ width: figure * (480 / 720), height: figure }} resizeMode="contain" accessibilityIgnoresInvertColors />
-            </View>
+            <LogoHalo size={orb} accessory={theme.accessory} />
             <View style={styles.badge}>
-              <Icon name="lightning" size={16} color={colors.accent} />
+              <Icon name={theme.badgeIcon} size={16} color={theme.badgeColor ?? colors.accent} />
               <Text variant="label" color={colors.accent}>
-                Move-to-Earn · BNB Smart Chain
+                {theme.badge}
               </Text>
             </View>
-            <Text variant={wide ? 'hero' : 'titleLarge'} center style={styles.h1}>
-              Run The Future. <Text variant={wide ? 'hero' : 'titleLarge'} color={colors.accent}>Earn The Glow.</Text>
+            {theme.countdown ? <NewYearCountdown /> : null}
+            <RotatingLine key={season} lines={theme.rotating} color={colors.textDim} />
+            <Text variant={wide ? 'hero' : 'titleLarge'} center style={styles.h1} accessibilityRole="header">
+              {theme.lead} <Text variant={wide ? 'hero' : 'titleLarge'} color={colors.accent}>Earn The Glow.</Text>
             </Text>
             <Text variant="subtitle" center color={colors.textDim} style={styles.lead}>
               Turn your daily run into real on-chain rewards, and grow with a transparent referral programme paid in ALLICOIN and USDT.
             </Text>
             <View style={styles.cta}>
-              <Button label="Sign up" onPress={() => go('signup')} style={styles.ctaButton} />
+              <Shimmer style={styles.ctaButton}>
+                <Button label="Sign up" onPress={() => go('signup')} />
+              </Shimmer>
               <Button label="Log in" variant="secondary" onPress={() => go('signin')} style={styles.ctaButton} />
             </View>
             <Text variant="caption" center color={colors.textDim}>
               {isAllirun ? 'Sign up with just your email. It takes a minute.' : 'Sign up with just your email. Your wallet is ready in seconds.'}
             </Text>
+            {stats.length ? <LiveStats stats={stats} /> : null}
+            <ScrollCue onPress={() => scroller.current?.scrollTo({ y: highlightsY - spacing.lg, animated: true })} />
           </View>
+        </View>
 
+        <View style={styles.page}>
           {/* Highlights */}
-          <View style={styles.grid}>
+          <View style={styles.grid} onLayout={(e) => setHighlightsY(hero.h + e.nativeEvent.layout.y)}>
             {HIGHLIGHTS.map((h) => (
               <Card key={h.title} style={[styles.card, { width: cardWidth }]}>
                 <View style={styles.ico}>
@@ -322,11 +367,9 @@ const styles = themed(() => ({
   barInner: { width: '100%', maxWidth: MAX - spacing.gutter * 2, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   barActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  scroll: { paddingHorizontal: spacing.gutter },
-  page: { width: '100%', maxWidth: MAX - spacing.gutter * 2, alignSelf: 'center', gap: spacing.xxl },
-  hero: { alignItems: 'center', gap: spacing.lg, paddingTop: spacing.xl },
-  heroArt: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: spacing.md },
-  orb: { marginBottom: spacing.xl },
+  page: { width: '100%', maxWidth: MAX, paddingHorizontal: spacing.gutter, alignSelf: 'center', gap: spacing.xxl },
+  heroWrap: { width: '100%', overflow: 'hidden', marginBottom: spacing.xl },
+  hero: { width: '100%', maxWidth: MAX, alignSelf: 'center', alignItems: 'center', gap: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md, paddingHorizontal: spacing.gutter },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -336,7 +379,7 @@ const styles = themed(() => ({
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
   },
-  h1: { maxWidth: 760 },
+  h1: { maxWidth: 920 },
   lead: { maxWidth: 560 },
   cta: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md, alignSelf: 'stretch' },
   ctaButton: { flexGrow: 1, flexBasis: 160, maxWidth: 260 },
