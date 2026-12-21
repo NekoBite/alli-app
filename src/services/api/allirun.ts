@@ -270,6 +270,8 @@ export type PublicInfo = {
   referralRequired: boolean;
   maintenance: boolean;
   maintenanceMessage: string | null;
+  /** The back office's seasonal theme (older servers do not send it). */
+  season?: { mode: string; skip?: string[] };
 };
 
 let infoCache: Promise<PublicInfo> | null = null;

@@ -5,9 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, Icon, Logo, RankBadge, Text, type IconName } from '@/components';
 import { isAllirun } from '@/config/env';
-import { christmasColors, SantaHat, Snowfall, StringLights } from '@/features/landing/Christmas';
-import { Aurora, LiveStats, LogoHalo, RotatingLine, ScrollCue, Shimmer, type Stat } from '@/features/landing/Hero';
-import { currentSeason, seasonCopy } from '@/features/landing/season';
+import { Particles, StringLights } from '@/features/landing/Decor';
+import { Aurora, LiveStats, LogoHalo, NewYearCountdown, RotatingLine, ScrollCue, Shimmer, type Stat } from '@/features/landing/Hero';
+import { currentSeason, type Season } from '@/features/landing/season';
+import { forScheme, THEMES } from '@/features/landing/themes';
 import { publicInfo, type PublicInfo } from '@/services/api/allirun';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 
@@ -61,6 +62,7 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const [info, setInfo] = useState<PublicInfo | null>(null);
+  const [infoFailed, setInfoFailed] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const go = (mode: 'signup' | 'signin') => router.push({ pathname: '/sign-in', params: { mode } });
 
@@ -70,7 +72,7 @@ export default function WelcomeScreen() {
     let live = true;
     publicInfo().then(
       (i) => live && setInfo(i),
-      () => undefined,
+      () => live && setInfoFailed(true),
     );
     return () => {
       live = false;
@@ -82,8 +84,13 @@ export default function WelcomeScreen() {
   const cardWidth = (content - spacing.md * (cols - 1)) / cols;
   const wide = width >= 700;
   const orb = wide ? 112 : 84;
-  const season = useMemo(() => currentSeason(), []);
-  const copy = seasonCopy[season];
+  // The live site waits for the back office's choice (in the public info) before decorating; without it, the calendar.
+  const season: Season = useMemo(() => {
+    if (isAllirun && !info && !infoFailed) return currentSeason({ server: { mode: 'off' } });
+    return currentSeason({ server: info?.season ?? null });
+  }, [info, infoFailed]);
+  const theme = THEMES[season];
+  const dark = scheme === 'dark';
   const scroller = useRef<ScrollView>(null);
   const [hero, setHero] = useState({ w: 0, h: 0 });
   const [heroInView, setHeroInView] = useState(true);
@@ -113,7 +120,7 @@ export default function WelcomeScreen() {
           </View>
         </View>
       </View>
-      {season === 'christmas' ? <StringLights width={width} dark={scheme === 'dark'} /> : null}
+      {theme.lights ? <StringLights width={width} bulbs={forScheme(theme.lights, dark)} /> : null}
 
       <ScrollView
         ref={scroller}
@@ -127,18 +134,28 @@ export default function WelcomeScreen() {
         {/* Hero: full width, so the glow and the snow reach the edges. */}
         <View style={styles.heroWrap} onLayout={(e) => setHero({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
           <Aurora width={hero.w} height={hero.h} />
-          {season === 'christmas' ? <Snowfall width={hero.w} height={hero.h} active={heroInView} dark={scheme === 'dark'} count={wide ? 48 : 24} /> : null}
+          {theme.particles ? (
+            <Particles
+              key={season}
+              spec={{ ...theme.particles, colors: forScheme(theme.particles.colors, dark) }}
+              width={hero.w}
+              height={hero.h}
+              active={heroInView}
+              count={wide ? 40 : 22}
+            />
+          ) : null}
           <View style={styles.hero}>
-            <LogoHalo size={orb} hat={season === 'christmas' ? <SantaHat size={orb} /> : undefined} />
+            <LogoHalo size={orb} accessory={theme.accessory} />
             <View style={styles.badge}>
-              <Icon name={season === 'christmas' ? 'gift' : 'lightning'} size={16} color={season === 'christmas' ? christmasColors.red : colors.accent} />
+              <Icon name={theme.badgeIcon} size={16} color={theme.badgeColor ?? colors.accent} />
               <Text variant="label" color={colors.accent}>
-                {copy.badge}
+                {theme.badge}
               </Text>
             </View>
-            <RotatingLine lines={copy.rotating} color={colors.textDim} />
+            {theme.countdown ? <NewYearCountdown /> : null}
+            <RotatingLine key={season} lines={theme.rotating} color={colors.textDim} />
             <Text variant={wide ? 'hero' : 'titleLarge'} center style={styles.h1} accessibilityRole="header">
-              {copy.lead} <Text variant={wide ? 'hero' : 'titleLarge'} color={colors.accent}>Earn The Glow.</Text>
+              {theme.lead} <Text variant={wide ? 'hero' : 'titleLarge'} color={colors.accent}>Earn The Glow.</Text>
             </Text>
             <Text variant="subtitle" center color={colors.textDim} style={styles.lead}>
               Turn your daily run into real on-chain rewards, and grow with a transparent referral programme paid in ALLICOIN and USDT.

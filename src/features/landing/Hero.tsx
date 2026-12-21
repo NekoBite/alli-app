@@ -17,6 +17,8 @@ import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { Icon, Logo, Text } from '@/components';
 import { colors, radius, spacing, themed } from '@/theme';
 
+import { type Accessory } from './Decor';
+
 /**
  * The pieces of the front page's hero. Every loop here uses transform and opacity only, and every piece shows a still
  * version when the visitor has asked for reduced motion.
@@ -65,9 +67,9 @@ function Glow({ id, size, color, opacity }: { id: string; size: number; color: s
 
 /**
  * The logo in the middle of a running track: the track draws itself once, a runner dot laps it, and two rings pulse
- * out from the logo. `hat` sits on top for a season.
+ * out from the logo. A theme's `accessory` (a hat, a bow tie…) is placed on it.
  */
-export function LogoHalo({ size, hat }: { size: number; hat?: React.ReactNode }) {
+export function LogoHalo({ size, accessory }: { size: number; accessory?: Accessory }) {
   const still = useReducedMotion();
   const box = size * 2;
   const r = box / 2 - 4;
@@ -128,7 +130,23 @@ export function LogoHalo({ size, hat }: { size: number; hat?: React.ReactNode })
       <View style={styles.logoShadow}>
         <Logo size={size} />
       </View>
-      {hat ? <View pointerEvents="none" style={{ position: 'absolute', left: box / 2 + size * 0.05, top: box / 2 - size * 0.86 }}>{hat}</View> : null}
+      {accessory ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            width: size,
+            height: size,
+            alignItems: 'center',
+            justifyContent: 'center',
+            // Centred on: the top-right corner, the top edge's middle, or the bottom edge's middle.
+            left: box / 2 - size / 2 + (accessory.at === 'corner' ? size * 0.42 : 0),
+            top: box / 2 - size / 2 + (accessory.at === 'corner' ? -size * 0.52 : accessory.at === 'top' ? -size * 0.7 : size * 0.52),
+          }}
+        >
+          {accessory.draw(size)}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -158,6 +176,31 @@ export function RotatingLine({ lines, color }: { lines: readonly string[]; color
         {lines[still ? 0 : i]}
       </Text>
     </Animated.View>
+  );
+}
+
+/** Days, hours, minutes and seconds to midnight on 1 January (the visitor's own clock), then "Happy New Year". */
+export function NewYearCountdown() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const d = new Date(now);
+  // From 27 December the count is to the coming 1 January; from 1 January it is the year just begun.
+  const year = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear();
+  const left = new Date(year, 0, 1).getTime() - now;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const text =
+    left > 0
+      ? `${Math.floor(left / 86_400_000)}d ${pad(Math.floor(left / 3_600_000) % 24)}h ${pad(Math.floor(left / 60_000) % 60)}m ${pad(Math.floor(left / 1000) % 60)}s to ${year}`
+      : `Happy New Year ${year}!`;
+  return (
+    <View style={styles.countdown} accessibilityRole="timer" accessibilityLabel={left > 0 ? `Countdown to ${year}` : text}>
+      <Text variant="dataStrong" color={colors.accent}>
+        {text}
+      </Text>
+    </View>
   );
 }
 
@@ -287,5 +330,6 @@ const styles = themed(() => ({
     width: '100%',
   },
   stat: { flex: 1, alignItems: 'center', gap: 2 },
+  countdown: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primary },
   cue: { alignItems: 'center', gap: 2, paddingVertical: spacing.xs },
 }));
