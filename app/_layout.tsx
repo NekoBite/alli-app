@@ -28,6 +28,7 @@ import { DemoRibbon, ToastHost } from '@/components';
 import { nextOnboardingRoute } from '@/features/auth/onboardingStep';
 import { useAuthStore } from '@/features/auth/store';
 import { resolveScheme, useSettingsStore } from '@/features/settings/store';
+import { ReportProblem } from '@/features/support/ReportProblem';
 import { installErrorReporting, reportError, setErrorScreen } from '@/services/errorReport';
 import { colors, setScheme, useTheme } from '@/theme';
 
@@ -184,6 +185,7 @@ export default function RootLayout() {
             it is never the stack's first (default) route. */}
         <Stack.Screen name="r/[code]" />
       </Stack>
+      {signedIn ? <ReportProblem /> : null}
       <ToastHost />
       <DemoRibbon />
     </SafeAreaProvider>
