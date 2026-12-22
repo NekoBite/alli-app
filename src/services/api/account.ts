@@ -15,6 +15,16 @@ import {
   type TransferSettings,
 } from './transfers';
 
+/** What a membership changes for this member beyond run cycles, by the rules staff have set. */
+export type MembershipPerks = {
+  /** Team commission is paid only while a membership is active. */
+  commission: boolean;
+  /** Without a membership only money the member deposited can be withdrawn. */
+  withdrawals: boolean;
+  /** The shoe tier a membership would move them up to, and whether it pays more stars per step; null when it is no step up. */
+  shoe: { name: string; starsPerReward: number; stepsPerReward: number; better: boolean } | null;
+};
+
 /**
  * The member's own account on the server: profile, the custodial USDT balance, buying membership and
  * extra runs from it, withdrawals, and their ALLI RUN team (server/src/account/routes.ts).
@@ -40,6 +50,8 @@ export type Account = {
   membershipPrice: string;
   membershipDays: number;
   runCyclesPerMembership: number;
+  /** Absent on a back end that does not say. */
+  membershipPerks?: MembershipPerks;
   extraRuns: { price: string; onSale: boolean; maxPerMonth: number; boughtThisMonth: number };
   withdrawals: { enabled: boolean; min: string; fee: string; dailyLimit: string };
   /**
@@ -251,6 +263,7 @@ const state: { account: Account; withdrawals: Withdrawal[]; transactions: UsdtTr
     membershipPrice: '25',
     membershipDays: 30,
     runCyclesPerMembership: 30,
+    membershipPerks: { commission: true, withdrawals: false, shoe: { name: 'Silver', starsPerReward: 1, stepsPerReward: 200, better: false } },
     extraRuns: { price: '0.8333333', onSale: true, maxPerMonth: 300, boughtThisMonth: 0 },
     withdrawals: { enabled: true, min: '10', fee: '1', dailyLimit: '1000' },
     transfers: { enabled: true, usdt: { min: '1', dailyLimit: '500' }, alli: { min: '1000', dailyLimit: '0' } },

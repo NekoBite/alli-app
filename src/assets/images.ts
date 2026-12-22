@@ -38,3 +38,11 @@ export const brandMarks = {
 };
 
 export const confetti: ImageSourcePropType = require('../../assets/images/fx/confetti.png');
+
+/**
+ * The picture at the top of each membership popup (16:9, no words in it; the headline is drawn over its sky).
+ */
+export const membershipArt: Record<'join' | 'expired', ImageSourcePropType> = {
+  join: require('../../assets/images/membership/join.jpg'),
+  expired: require('../../assets/images/membership/expired.jpg'),
+};
