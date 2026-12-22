@@ -248,6 +248,10 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
   message, stack, the screen's route pattern, platform and app version; each problem once, ten at most per launch. Not
   sent: the server's own refusals, lost signal, anything the member typed. The demo reports nothing
   (`src/services/errorReport.ts`; ALLIAPP-Current `ADM-10`).
+- **ERR-2** On the live builds a signed-in member can **report a problem** from a button on every screen (not during a
+  run, a game or the sign-up steps): what went wrong and an optional screenshot. The screen, platform, app version,
+  device and the last ten failures in the app go with it. Staff reply in the back office; the reply arrives as a
+  notification and an email (`src/features/support`; ALLIAPP-Current `ADM-11`).
 
 ---
 
@@ -360,6 +364,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | 2 Dec 2026 | **v1.2.** The Garden as five pools (GAR-3 to GAR-12, GAR-1 retired, DEC-8, DEC-9): portfolio, a page per tree, stake, take ALLI out, the pick-up popup, the owner's dividend report (#80); pool rules and whitelists, collect all fruit with an ALLI fee (#81) |
 | 2 Dec 2026 | The specification and the Garden handoff brought up to date (CR-A8). This change |
 | 22 Dec 2026 | The app reports its errors to the back office (ERR-1) |
+| 22 Dec 2026 | Members can report a problem from any screen (ERR-2) |
 
 ---
 
@@ -384,3 +389,4 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A7 | 2 Dec 2026 | Many trees of several kinds; a button that collects all fruit at once, with an admin-set fee in ALLI | GAR-7, GAR-8 | Done (#81) |
 | CR-A8 | 2 Dec 2026 | Update handoff, handover and project spec to be up to date | this document, `docs/handoff/garden.md` | Done (this change) |
 | CR-A9 | 22 Dec 2026 | Collect errors from the member app too | ERR-1 | Done (this change) |
+| CR-A10 | 22 Dec 2026 | Members report a problem from the page they are on | ERR-2 | Done (this change) |
