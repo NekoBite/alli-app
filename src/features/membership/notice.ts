@@ -7,6 +7,8 @@ export type NoticeKind = 'join' | 'expired';
 
 export type NoticeContent = {
   kind: NoticeKind;
+  /** The headline over the picture: a small line, then the big one. */
+  lead: string;
   title: string;
   body: string;
   /** The heading over the list, then what a membership gives (`join`) or what has stopped (`expired`). */
@@ -72,7 +74,8 @@ export function noticeContent(account: Account, kind: NoticeKind): NoticeContent
     : '';
   return {
     kind,
-    title: expired ? 'Membership expired' : 'Become an ALLI member',
+    lead: expired ? 'Your membership has' : 'Become an',
+    title: expired ? 'EXPIRED' : 'ALLI MEMBER',
     body: expired
       ? `Your Run Membership ended on ${until}.`
       : 'Get more from every step with a Run Membership.',

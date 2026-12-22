@@ -1,18 +1,23 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { membershipArt } from '@/assets/images';
-import { Button, Gradient, Icon, Text } from '@/components';
+import { Button, Icon, Text } from '@/components';
 import type { Account } from '@/services/api';
 import { KEYS, kv } from '@/services/storage/kv';
-import { colors, palette, radius, spacing, themed, useTheme } from '@/theme';
+import { colors, fonts, palette, radius, spacing, themed, useTheme } from '@/theme';
 import { dayKey } from '@/utils/time';
 
 import { isMuted, MEMBERSHIP_PURCHASE_ROUTE, noticeContent, noticeKind, type NoticeKind, type NoticeMute } from './notice';
 
 /** Notices closed since the app was opened: each shows once per launch, however often Today is visited. */
 const closed = new Set<string>();
+
+/** The night sky at the top of the pictures: the panel behind the headline, fading into the picture. */
+const SKY = '#0A0D14';
+const SKY_CLEAR = 'rgba(10, 13, 20, 0)';
 
 type Props = { account: Account | null; /** Who is signed in, so one member's "not today" does not hide it for another. */ who: string };
 
@@ -45,8 +50,8 @@ export function MembershipNotice({ account, who }: Props) {
   const content = noticeContent(account, kind);
   const expired = kind === 'expired';
   const art = membershipArt[kind];
-  // A short screen crops the picture's top and bottom rather than pushing the benefits out of sight.
-  const artSize = { maxHeight: height * 0.26 };
+  // A short screen gets a shorter picture rather than benefits pushed out of sight.
+  const heroHeight = Math.min(310, height * 0.36);
 
   const close = () => {
     closed.add(`${who}:${kind}`);
@@ -67,22 +72,28 @@ export function MembershipNotice({ account, who }: Props) {
         <Pressable style={styles.scrim} onPress={close} accessibilityLabel="Close" />
         <View style={[styles.card, { maxHeight: height - spacing.xxl * 2 }]} accessibilityViewIsModal>
           <ScrollView bounces={false}>
-            {art ? (
-              <Image source={art} style={[styles.art, artSize]} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no" />
-            ) : (
-              <Gradient style={[styles.art, styles.artFallback, artSize]}>
-                <Icon name={expired ? 'time' : 'crown'} size={72} color={palette.dark[1]} />
-              </Gradient>
-            )}
-            <View style={styles.content}>
-              <View>
-                <Text variant="title" color={expired ? colors.danger : colors.text} accessibilityRole="header">
+            <View style={[styles.hero, { height: heroHeight }]}>
+              <View style={styles.art}>
+                {art ? (
+                  <Image source={art} style={styles.artImage} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no" />
+                ) : (
+                  <Icon name={expired ? 'time' : 'crown'} size={72} color={expired ? palette.error : palette.green[900]} />
+                )}
+                <LinearGradient colors={[SKY, SKY_CLEAR]} style={styles.fade} />
+              </View>
+              <View accessible accessibilityRole="header" accessibilityLabel={`${content.lead} ${content.title}`} style={styles.headline}>
+                <Text variant="bodyStrong" center color={palette.white}>
+                  {content.lead}
+                </Text>
+                <Text center color={expired ? palette.error : palette.green[900]} style={styles.headlineMain}>
                   {content.title}
                 </Text>
-                <Text variant="caption" color={colors.textDim}>
-                  {content.body}
-                </Text>
               </View>
+            </View>
+            <View style={styles.content}>
+              <Text variant="caption" color={colors.textDim}>
+                {content.body}
+              </Text>
 
               {content.points.length ? (
                 <View style={styles.points}>
@@ -150,8 +161,13 @@ const styles = themed(() => ({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  art: { width: '100%', aspectRatio: 16 / 9 },
-  artFallback: { alignItems: 'center', justifyContent: 'center' },
+  hero: { backgroundColor: SKY },
+  // Starts below the top, so the headline has the sky to itself and the medallion stays clear of it.
+  art: { position: 'absolute', left: 0, right: 0, top: 44, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  artImage: { width: '100%', height: '100%' },
+  fade: { position: 'absolute', left: 0, right: 0, top: 0, height: 56 },
+  headline: { paddingTop: spacing.md, paddingHorizontal: 52 },
+  headlineMain: { fontFamily: fonts.bold, fontSize: 32, lineHeight: 36, letterSpacing: 0.5 },
   content: { gap: spacing.md, paddingHorizontal: spacing.gutter, paddingTop: spacing.lg, paddingBottom: spacing.md },
   points: { gap: spacing.sm },
   point: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },

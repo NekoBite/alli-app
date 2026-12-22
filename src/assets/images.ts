@@ -44,6 +44,6 @@ export const confetti: ImageSourcePropType = require('../../assets/images/fx/con
  * the art, put the file in `assets/images/membership/` and `require` it here.
  */
 export const membershipArt: Record<'join' | 'expired', ImageSourcePropType | null> = {
-  join: null,
+  join: require('../../assets/images/membership/join.jpg'),
   expired: null,
 };

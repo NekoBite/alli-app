@@ -7,7 +7,7 @@ Everything here is drawn through `src/assets/images.ts`; screens do not `require
 | `tiers/` | Shoe tier medals: `leather`, `silver`, `gold` | ALLI RUN tab ("Your shoes"), run summary |
 | `ranks/` | Referral rank badges `level-1` … `level-10` | Referral hub, program page |
 | `fx/confetti.png` | Confetti overlay | Run summary, when the daily quest pays |
-| `membership/` | The two membership popup pictures, `join` and `expired` (16:9; made for ALLI, not from the kit; to be added) | Popup over Today |
+| `membership/` | The two membership popup pictures, `join` and `expired` (16:9; made for ALLI, not from the kit; `expired` to be added). No words in them: the headline is live text drawn over the sky | Popup over Today |
 | `brands/` | Google, Facebook, Visa marks | Sign-in buttons, ALLI Card |
 
 Icons are not files here: they are the kit's outlines, generated into `src/assets/icons.generated.ts`
