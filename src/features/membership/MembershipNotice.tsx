@@ -19,6 +19,10 @@ const closed = new Set<string>();
 const SKY = '#0A0D14';
 const SKY_CLEAR = 'rgba(10, 13, 20, 0)';
 
+const CARD_WIDTH = 420;
+/** Room kept either side of the headline for the close button. */
+const HEADLINE_INSET = 52;
+
 type Props = { account: Account | null; /** Who is signed in, so one member's "not today" does not hide it for another. */ who: string };
 
 /**
@@ -28,7 +32,7 @@ type Props = { account: Account | null; /** Who is signed in, so one member's "n
 export function MembershipNotice({ account, who }: Props) {
   useTheme();
   const router = useRouter();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [open, setOpen] = useState<NoticeKind | null>(null);
   const [notToday, setNotToday] = useState(false);
   const kind = account ? noticeKind(account) : null;
@@ -51,6 +55,9 @@ export function MembershipNotice({ account, who }: Props) {
   const expired = kind === 'expired';
   const art = membershipArt[kind];
   // A short screen gets a shorter picture rather than benefits pushed out of sight.
+  // The headline stays on one line, clear of the close button: about 0.62 of its size per capital.
+  const headlineRoom = Math.min(CARD_WIDTH, width - spacing.lg * 2) - HEADLINE_INSET * 2;
+  const headlineSize = Math.min(32, Math.floor(headlineRoom / (content.title.length * 0.62)));
   const heroHeight = Math.min(310, height * 0.36);
 
   const close = () => {
@@ -85,7 +92,7 @@ export function MembershipNotice({ account, who }: Props) {
                 <Text variant="bodyStrong" center color={palette.white}>
                   {content.lead}
                 </Text>
-                <Text center color={expired ? palette.error : palette.green[900]} style={styles.headlineMain}>
+                <Text center color={expired ? palette.error : palette.green[900]} style={[styles.headlineMain, { fontSize: headlineSize }]}>
                   {content.title}
                 </Text>
               </View>
@@ -154,7 +161,7 @@ const styles = themed(() => ({
   scrim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.scrim },
   card: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: CARD_WIDTH,
     overflow: 'hidden',
     backgroundColor: colors.modal,
     borderRadius: radius.xl,
@@ -166,8 +173,8 @@ const styles = themed(() => ({
   art: { position: 'absolute', left: 0, right: 0, top: 44, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   artImage: { width: '100%', height: '100%' },
   fade: { position: 'absolute', left: 0, right: 0, top: 0, height: 56 },
-  headline: { paddingTop: spacing.md, paddingHorizontal: 52 },
-  headlineMain: { fontFamily: fonts.bold, fontSize: 32, lineHeight: 36, letterSpacing: 0.5 },
+  headline: { paddingTop: spacing.md, paddingHorizontal: HEADLINE_INSET },
+  headlineMain: { fontFamily: fonts.bold, lineHeight: 36, letterSpacing: 0.5 },
   content: { gap: spacing.md, paddingHorizontal: spacing.gutter, paddingTop: spacing.lg, paddingBottom: spacing.md },
   points: { gap: spacing.sm },
   point: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },

@@ -75,7 +75,7 @@ export function noticeContent(account: Account, kind: NoticeKind): NoticeContent
   return {
     kind,
     lead: expired ? 'Your membership has' : 'Become an',
-    title: expired ? 'EXPIRED' : 'ALLI MEMBER',
+    title: expired ? 'EXPIRED' : 'ALLI RUN MEMBER',
     body: expired
       ? `Your Run Membership ended on ${until}.`
       : 'Get more from every step with a Run Membership.',
