@@ -254,6 +254,10 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
   message, stack, the screen's route pattern, platform and app version; each problem once, ten at most per launch. Not
   sent: the server's own refusals, lost signal, anything the member typed. The demo reports nothing
   (`src/services/errorReport.ts`; ALLIAPP-Current `ADM-10`).
+- **ERR-2** On the live builds a signed-in member can **report a problem** from a button on every screen (not during a
+  run, a game or the sign-up steps): what went wrong and an optional screenshot. The screen, platform, app version,
+  device and the last ten failures in the app go with it. Staff reply in the back office; the reply arrives as a
+  notification and an email (`src/features/support`; ALLIAPP-Current `ADM-11`).
 
 ---
 

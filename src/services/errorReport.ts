@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 
 import { isAllirun } from '@/config/env';
 import { ApiError, request } from '@/services/api/client';
+import { noteError } from '@/services/recentErrors';
 import { KEYS, kv } from '@/services/storage/kv';
 
 /** `crash` closes the phone app; `render` is a screen that failed to draw; `handled` was recovered from. */
@@ -62,6 +63,8 @@ const send = (report: Report) => request<void>('/api/client-errors', { method: '
 export async function reportError(error: unknown, kind: ErrorKind = 'unhandled'): Promise<void> {
   try {
     if (!isAllirun) return;
+    // Server refusals are already noted by the client; everything else is noted here, noise or not.
+    if (!(error instanceof ApiError)) noteError(`${screen}: ${error instanceof Error ? error.message : String(error)}`);
     const report = describe(error, kind);
     if (!report || sent.has(report.message) || sent.size >= MAX_PER_LAUNCH) return;
     sent.add(report.message);

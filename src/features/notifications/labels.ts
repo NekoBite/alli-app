@@ -25,6 +25,9 @@ export function noticeIcon(kind: string): { icon: IconName; tone: 'outline' | 'w
       return { icon: 'arrowUpRight', tone: 'outline' };
     case 'legacy':
       return { icon: 'refresh', tone: 'outline' };
+    case 'support':
+      // Staff answered a problem you reported.
+      return { icon: 'message', tone: 'outline' };
     default:
       return { icon: 'notification', tone: 'outline' };
   }

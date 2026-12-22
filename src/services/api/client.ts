@@ -1,4 +1,5 @@
 import { env, isAllirun, isAllirunApp } from '@/config/env';
+import { noteError } from '@/services/recentErrors';
 import { secure, SECURE_KEYS } from '@/services/storage/secure';
 
 export class ApiError extends Error {
@@ -81,6 +82,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
+  // Which call failed, without ids or the query string.
+  const call = `${method} ${path.split('?')[0]!.replace(/\/\d+/g, '/#')}`;
   const response = await fetch(`${env.apiUrl}${path}`, {
     method,
     headers,
@@ -88,6 +91,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     signal,
     // The phone app's session is the bearer token alone: no cookie jar to go stale or disagree with it.
     ...(cookieSession ? { credentials: 'same-origin' as const } : isAllirunApp ? { credentials: 'omit' as const } : {}),
+  }).catch((error: unknown) => {
+    noteError(`${call}: ${error instanceof Error ? error.message : 'no answer'}`);
+    throw error;
   });
 
   if (!response.ok) {
@@ -95,6 +101,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     // This app's own server answers { message }; the live ALLI APP back end answers { error }.
     const shaped = detail as { message?: string; error?: string } | null;
     const message = shaped?.message ?? shaped?.error ?? `Request failed (${response.status})`;
+    // Kept for a problem report. A 401 is just a signed-out visitor.
+    if (response.status !== 401) noteError(`${call} ${response.status}: ${message}`);
     throw new ApiError(message, response.status, (detail as { code?: string } | null)?.code);
   }
 
