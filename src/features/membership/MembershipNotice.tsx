@@ -22,6 +22,8 @@ const SKY_CLEAR = 'rgba(10, 13, 20, 0)';
 const CARD_WIDTH = 420;
 /** Room kept either side of the headline for the close button. */
 const HEADLINE_INSET = 52;
+/** Where the picture starts, under the first line of the headline. */
+const ART_TOP = 44;
 
 type Props = { account: Account | null; /** Who is signed in, so one member's "not today" does not hide it for another. */ who: string };
 
@@ -55,10 +57,14 @@ export function MembershipNotice({ account, who }: Props) {
   const expired = kind === 'expired';
   const art = membershipArt[kind];
   // A short screen gets a shorter picture rather than benefits pushed out of sight.
+  const cardWidth = Math.min(CARD_WIDTH, width - spacing.lg * 2);
   // The headline stays on one line, clear of the close button: about 0.62 of its size per capital.
-  const headlineRoom = Math.min(CARD_WIDTH, width - spacing.lg * 2) - HEADLINE_INSET * 2;
+  const headlineRoom = cardWidth - HEADLINE_INSET * 2;
   const headlineSize = Math.min(32, Math.floor(headlineRoom / (content.title.length * 0.62)));
-  const heroHeight = Math.min(310, height * 0.36);
+  // Expired is a before-and-after picture, so it is never taller than its full width allows: a taller box would cut the
+  // sides off.
+  const heroMax = expired ? ART_TOP + (cardWidth * 9) / 16 : 310;
+  const heroHeight = Math.min(heroMax, height * 0.36);
 
   const close = () => {
     closed.add(`${who}:${kind}`);
@@ -81,11 +87,7 @@ export function MembershipNotice({ account, who }: Props) {
           <ScrollView bounces={false}>
             <View style={[styles.hero, { height: heroHeight }]}>
               <View style={styles.art}>
-                {art ? (
-                  <Image source={art} style={styles.artImage} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no" />
-                ) : (
-                  <Icon name={expired ? 'time' : 'crown'} size={72} color={expired ? palette.error : palette.green[900]} />
-                )}
+                <Image source={art} style={styles.artImage} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no" />
                 <LinearGradient colors={[SKY, SKY_CLEAR]} style={styles.fade} />
               </View>
               <View accessible accessibilityRole="header" accessibilityLabel={`${content.lead} ${content.title}`} style={styles.headline}>
@@ -170,7 +172,7 @@ const styles = themed(() => ({
   },
   hero: { backgroundColor: SKY },
   // Starts below the top, so the headline has the sky to itself and the medallion stays clear of it.
-  art: { position: 'absolute', left: 0, right: 0, top: 44, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  art: { position: 'absolute', left: 0, right: 0, top: ART_TOP, bottom: 0 },
   artImage: { width: '100%', height: '100%' },
   fade: { position: 'absolute', left: 0, right: 0, top: 0, height: 56 },
   headline: { paddingTop: spacing.md, paddingHorizontal: HEADLINE_INSET },

@@ -391,4 +391,4 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A7 | 2 Dec 2026 | Many trees of several kinds; a button that collects all fruit at once, with an admin-set fee in ALLI | GAR-7, GAR-8 | Done (#81) |
 | CR-A8 | 2 Dec 2026 | Update handoff, handover and project spec to be up to date | this document, `docs/handoff/garden.md` | Done (this change) |
 | CR-A9 | 22 Dec 2026 | Collect errors from the member app too | ERR-1 | Done (#92) |
-| CR-A10 | 22 Dec 2026 | A popup for people who are not members (benefits, price, link to buy) and for expired memberships (what they lose, link to renew) | ACC-6 | Built; the two pictures and the live web rebuild to follow |
+| CR-A10 | 22 Dec 2026 | A popup for people who are not members (benefits, price, link to buy) and for expired memberships (what they lose, link to renew) | ACC-6 | Built; the live web rebuild to follow |
