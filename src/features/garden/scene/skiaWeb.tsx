@@ -2,6 +2,8 @@ import { WithSkiaWeb } from '@shopify/react-native-skia/lib/module/web';
 import { Asset } from 'expo-asset';
 import { Component, type ComponentType, type ReactNode } from 'react';
 
+import { reportError } from '@/services/errorReport';
+
 /**
  * Web only: imported by `.web.tsx` files, never on iOS or Android.
  *
@@ -27,6 +29,7 @@ class LoadFailure extends Component<BoundaryProps, { failed: boolean }> {
 
   componentDidCatch(error: unknown) {
     console.warn('Skia could not load in this browser, so the garden shows its fallback.', error);
+    void reportError(error, 'handled');
   }
 
   render() {

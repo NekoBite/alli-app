@@ -243,6 +243,11 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
   the arrow goes to the tabs root (`README.md`, "Web navigation").
 - **UI-3** `showAlert` works in a browser (React Native Web's `Alert` does nothing): one button is `alert`, a cancel plus
   one action is `confirm`.
+- **ERR-1** The live builds (web and phone) report their own failures to the back office's Error Logs: a screen that
+  fails to draw, an unhandled error, and a crash (a phone crash that cannot be sent is sent at the next launch). Sent:
+  message, stack, the screen's route pattern, platform and app version; each problem once, ten at most per launch. Not
+  sent: the server's own refusals, lost signal, anything the member typed. The demo reports nothing
+  (`src/services/errorReport.ts`; ALLIAPP-Current `ADM-10`).
 
 ---
 
@@ -354,6 +359,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | 1 Dec 2026 | The Garden screens, first as two trees (alli-app #78, #79) |
 | 2 Dec 2026 | **v1.2.** The Garden as five pools (GAR-3 to GAR-12, GAR-1 retired, DEC-8, DEC-9): portfolio, a page per tree, stake, take ALLI out, the pick-up popup, the owner's dividend report (#80); pool rules and whitelists, collect all fruit with an ALLI fee (#81) |
 | 2 Dec 2026 | The specification and the Garden handoff brought up to date (CR-A8). This change |
+| 22 Dec 2026 | The app reports its errors to the back office (ERR-1) |
 
 ---
 
@@ -377,3 +383,4 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A6 | 2 Dec 2026 | Pool 1 for the client's OTC stakers (whitelist) and pool 2 for ALLI RUN members; whitelists and trees given by staff (server side) | GAR-5 | Done (#81) |
 | CR-A7 | 2 Dec 2026 | Many trees of several kinds; a button that collects all fruit at once, with an admin-set fee in ALLI | GAR-7, GAR-8 | Done (#81) |
 | CR-A8 | 2 Dec 2026 | Update handoff, handover and project spec to be up to date | this document, `docs/handoff/garden.md` | Done (this change) |
+| CR-A9 | 22 Dec 2026 | Collect errors from the member app too | ERR-1 | Done (this change) |
