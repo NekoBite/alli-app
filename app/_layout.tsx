@@ -12,7 +12,13 @@ import {
   Urbanist_700Bold,
 } from '@expo-google-fonts/urbanist';
 import { useFonts } from 'expo-font';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import {
+  ErrorBoundary as RouterErrorBoundary,
+  type ErrorBoundaryProps,
+  Stack,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useLayoutEffect } from 'react';
 import { useColorScheme, View } from 'react-native';
@@ -22,6 +28,7 @@ import { DemoRibbon, ToastHost } from '@/components';
 import { nextOnboardingRoute } from '@/features/auth/onboardingStep';
 import { useAuthStore } from '@/features/auth/store';
 import { resolveScheme, useSettingsStore } from '@/features/settings/store';
+import { installErrorReporting, reportError, setErrorScreen } from '@/services/errorReport';
 import { colors, setScheme, useTheme } from '@/theme';
 
 /** Keyed by the family names in `src/theme/typography.ts`. */
@@ -32,6 +39,16 @@ const FONT_ASSETS = {
   Urbanist_700Bold,
   JetBrainsMono_400Regular,
 };
+
+installErrorReporting();
+
+/** A screen that fails to draw shows the router's error screen, as before, and is reported. */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  useEffect(() => {
+    void reportError(props.error, 'render');
+  }, [props.error]);
+  return <RouterErrorBoundary {...props} />;
+}
 
 export default function RootLayout() {
   const status = useAuthStore((state) => state.status);
@@ -76,6 +93,9 @@ export default function RootLayout() {
   const nextStep = nextOnboardingRoute({ signedIn, isNewAccount, needsPassword, needsUsername, needsLegacy, legacyPrompted });
   const here = `/${segments.join('/')}`;
   const onInvite = segments[0] === 'r';
+  useEffect(() => {
+    setErrorScreen(here);
+  }, [here]);
   useEffect(() => {
     if (nextStep && here !== nextStep && !onInvite) router.replace(nextStep);
   }, [nextStep, here, onInvite, router]);

@@ -48,4 +48,6 @@ export const KEYS = {
   onboarded: 'alli.onboarded',
   /** system | light | dark, from Account › App appearance. */
   themePreference: 'alli.settings.theme',
+  /** A crash not yet sent to Error Logs (`services/errorReport.ts`). */
+  pendingCrash: 'alli.error.crash',
 } as const;
