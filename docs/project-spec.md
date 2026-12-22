@@ -371,6 +371,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | 2 Dec 2026 | The specification and the Garden handoff brought up to date (CR-A8). This change |
 | 22 Dec 2026 | The app reports its errors to the back office (ERR-1) |
 | 22 Dec 2026 | The membership popup: join, and expired (ACC-6) |
+| 22 Dec 2026 | Members can report a problem from any screen (ERR-2) |
 
 ---
 
@@ -395,4 +396,5 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A7 | 2 Dec 2026 | Many trees of several kinds; a button that collects all fruit at once, with an admin-set fee in ALLI | GAR-7, GAR-8 | Done (#81) |
 | CR-A8 | 2 Dec 2026 | Update handoff, handover and project spec to be up to date | this document, `docs/handoff/garden.md` | Done (this change) |
 | CR-A9 | 22 Dec 2026 | Collect errors from the member app too | ERR-1 | Done (#92) |
-| CR-A10 | 22 Dec 2026 | A popup for people who are not members (benefits, price, link to buy) and for expired memberships (what they lose, link to renew) | ACC-6 | Built; the live web rebuild to follow |
+| CR-A10 | 22 Dec 2026 | Members report a problem from the page they are on | ERR-2 | Done (#93) |
+| CR-A11 | 22 Dec 2026 | A popup for people who are not members (benefits, price, link to buy) and for expired memberships (what they lose, link to renew) | ACC-6 | Done (#94); live with the next ALLIAPP-Current deploy |
