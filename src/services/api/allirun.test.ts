@@ -103,6 +103,31 @@ describe('live ALLI APP adapter', () => {
     expect(a.referralLink).toBe('https://allirun.allicoin.io/r/runner');
   });
 
+  it('says what a membership would change: the next shoe tier, commission, and free-tier withdrawals', async () => {
+    const tiers = [
+      { tier: 'leather', name: 'Leather', active: true, stepsPerReward: 200, starsPerReward: 1 },
+      { tier: 'silver', name: 'Silver', active: true, stepsPerReward: 200, starsPerReward: 1 },
+      { tier: 'gold', name: 'Gold', active: true, stepsPerReward: 200, starsPerReward: 2 },
+    ];
+    const lapsed = {
+      ...ME,
+      membership: { active: false, expiresAt: '2026-11-30T00:00:00.000Z' },
+      shoeTiers: tiers,
+      rewards: { ...tiers[0], tierName: 'Leather', dailyStarLimit: 0, runsPerRenewal: 1, stepCarry: 0 },
+      tierProgress: { membershipActive: false, silverDirects: 2, goldDirectReferrals: 5 },
+      alliWithdrawals: { enabled: true, min: '1', fee: '0', dailyLimit: '0', allowed: false, ownLimit: '0' },
+    };
+    routes['GET /api/me'] = lapsed;
+    expect((await allirunAccount.get()).membershipPerks).toEqual({
+      commission: true, withdrawals: true, shoe: { name: 'Silver', starsPerReward: 1, stepsPerReward: 200, better: false },
+    });
+    routes['GET /api/me'] = { ...lapsed, tierProgress: { ...lapsed.tierProgress, silverDirects: 5 } };
+    expect((await allirunAccount.get()).membershipPerks?.shoe).toMatchObject({ name: 'Gold', better: true });
+    // Staff already gave them Gold: a membership is no step up, so the popup must not offer it.
+    routes['GET /api/me'] = { ...lapsed, rewards: { ...lapsed.rewards, tier: 'gold' } };
+    expect((await allirunAccount.get()).membershipPerks?.shoe).toBeNull();
+  });
+
   it('maps the live transaction rows (snake_case) to the app’s', async () => {
     const [commission] = await allirunAccount.transactions();
     expect(commission).toEqual({ id: '4', amount: '5.000000000000000000', kind: 'commission', createdAt: '2026-11-10T00:00:00.000Z', generation: 1, fromUsername: 'mali', txHash: null });

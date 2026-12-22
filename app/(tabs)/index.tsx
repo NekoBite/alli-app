@@ -23,6 +23,7 @@ import { isAllirun } from '@/config/env';
 import { BuyRunMembershipButton } from '@/features/account/BuyRunMembershipButton';
 import { useAuthStore } from '@/features/auth/store';
 import { useGardenStore } from '@/features/garden/store';
+import { MembershipNotice } from '@/features/membership/MembershipNotice';
 import { useNotificationStore } from '@/features/notifications/store';
 import { initialsFor } from '@/features/profile/menu';
 import { formatCount, msLeft, progressFraction } from '@/features/quests/quests';
@@ -109,6 +110,7 @@ export default function TodayScreen() {
 
   return (
     <Screen inTabs onRefresh={refreshAll} refreshing={run.loading}>
+      <MembershipNotice account={account} who={account?.username ?? user?.id ?? ''} />
       <ScreenHeader
         title={`${greeting()}, ${firstName}`}
         titleLines={2}

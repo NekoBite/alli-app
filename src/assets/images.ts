@@ -38,3 +38,12 @@ export const brandMarks = {
 };
 
 export const confetti: ImageSourcePropType = require('../../assets/images/fx/confetti.png');
+
+/**
+ * The picture at the top of each membership popup (16:9, no words in it). Null draws a plain brand panel instead: to add
+ * the art, put the file in `assets/images/membership/` and `require` it here.
+ */
+export const membershipArt: Record<'join' | 'expired', ImageSourcePropType | null> = {
+  join: null,
+  expired: null,
+};

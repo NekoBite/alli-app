@@ -22,7 +22,7 @@ import { standInStatus } from '@/features/referrals/standIn';
 import type { Downline, ProgramDetail, ProgramSummary, ReferralHub, ReferralProgramId } from '@/features/referrals/types';
 import { KEYS, kv } from '@/services/storage/kv';
 import { dayKey } from '@/utils/time';
-import type { Account, AccountApi, AlliEntry, AlliOwnWallet, RunDownline, UsdtTransaction, Withdrawal } from './account';
+import type { Account, AccountApi, AlliEntry, AlliOwnWallet, MembershipPerks, RunDownline, UsdtTransaction, Withdrawal } from './account';
 import type { AuthApi, AuthSession, AuthUser } from './auth';
 import { ApiError, request } from './client';
 import type { ReferralApi } from './referrals';
@@ -285,6 +285,32 @@ export function publicInfo(): Promise<PublicInfo> {
 
 // ---------------------------------------------------------------- account
 
+const TIER_ORDER = ['leather', 'silver', 'gold'];
+
+/**
+ * What a membership changes for this member. The tier follows the back end's `src/services/shoes.js`: a membership
+ * gives Silver, or Gold with enough Silver direct referrals, and never less than the shoe they have now.
+ */
+function toPerks(me: LiveMe): MembershipPerks {
+  const p = me.tierProgress;
+  const earned = p && p.silverDirects >= p.goldDirectReferrals ? 'gold' : 'silver';
+  const next = me.shoeTiers?.find((t) => t.tier === earned && t.active);
+  const now = me.rewards;
+  const up = !!next && !!now && TIER_ORDER.indexOf(earned) > TIER_ORDER.indexOf(now.tier);
+  return {
+    commission: me.commissionNeedsMembership,
+    withdrawals: !me.membership.active && me.alliWithdrawals?.ownLimit != null,
+    shoe: up
+      ? {
+          name: next.name,
+          starsPerReward: next.starsPerReward,
+          stepsPerReward: next.stepsPerReward,
+          better: next.starsPerReward / next.stepsPerReward > now.starsPerReward / now.stepsPerReward,
+        }
+      : null,
+  };
+}
+
 function toAccount(me: LiveMe): Account {
   return {
     email: me.email,
@@ -301,6 +327,7 @@ function toAccount(me: LiveMe): Account {
     membershipPrice: String(me.membershipPrice),
     membershipDays: me.membershipDays,
     runCyclesPerMembership: me.runCyclesPerMembership,
+    membershipPerks: toPerks(me),
     extraRuns: me.extraRuns,
     withdrawals: me.withdrawals,
     transfers: me.transfers
