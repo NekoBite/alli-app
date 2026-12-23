@@ -14,7 +14,7 @@ export type PoolAccess = 'whitelist' | 'runMembers' | 'anyone' | 'staff';
 export type Pool = {
   pool: PoolKey;
   name: string;
-  /** What a seed is bought with: ALLI, or USDT for the USDT tree. */
+  /** What a new seed is bought with, and what `seedSize` is in. Staff choose it per pool. */
   currency: 'ALLI' | 'USDT';
   access: PoolAccess;
   /** Staking here needs the pool's whitelist, an active ALLI RUN membership, or both. */
@@ -68,7 +68,7 @@ export type Orchard = {
   membershipPrice: number;
   alliPriceUsdt: number;
   alliBalance: number;
-  /** The in-app USDT a Cherry tree is paid from: what a top-up credits, not the wallet address on-chain. */
+  /** The in-app USDT that seeds sold for USDT are paid from: what a top-up credits, not the wallet address on-chain. */
   usdtBalance: number;
   activeMember: boolean;
   /** ALLI charged for collecting more than one tree's fruit in one tap. 0 = free. One tree at a time is always free. */
@@ -82,6 +82,7 @@ export type Orchard = {
   portfolio: {
     seeds: number;
     alliStaked: number;
+    /** ALLI held by seeds bought with USDT, in any pool (`alliStaked` is the rest). */
     usdtTreeAlli: number;
     /** Stakes with fruit waiting to be picked up. */
     fruitReady: number;

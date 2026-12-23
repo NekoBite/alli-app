@@ -31,14 +31,14 @@ describe('the live Garden adapter', () => {
   it('stakes, buys USDT seeds and takes out with the Idempotency-Key it is given; picking up takes none', async () => {
     mockAnswer = { stakeId: 9, pool: 'public', seeds: 2 };
     await allirunOrchard.stake('public', 2, 'k1');
-    await allirunOrchard.buyUsdtSeeds(1, 'k2');
+    await allirunOrchard.buyUsdtSeeds('members', 1, 'k2');
     mockAnswer = { alliReturned: '1000000', alliBalance: '1000000', seedsLeft: 1, repeated: false };
     expect(await allirunOrchard.unstake('9', 1, 'k3')).toEqual({ alliReturned: 1_000_000, alliBalance: 1_000_000, seedsLeft: 1, repeated: false });
     mockAnswer = { amount: '0.02', sales: 2, balance: '10.02', trees: [{ stakeId: 9, pool: 'public', amount: '0.02' }] };
     expect((await allirunOrchard.pickUp()).amount).toBe(0.02);
     expect(mockRequests.map((r) => [r.path, r.options?.body, r.options?.idempotencyKey])).toEqual([
       ['/api/me/garden/stake', { pool: 'public', seeds: 2 }, 'k1'],
-      ['/api/me/garden/usdt', { seeds: 1 }, 'k2'],
+      ['/api/me/garden/usdt', { pool: 'members', seeds: 1 }, 'k2'],
       ['/api/me/garden/stakes/9/unstake', { seeds: 1 }, 'k3'],
       ['/api/me/garden/pick-up', {}, undefined],
     ]);

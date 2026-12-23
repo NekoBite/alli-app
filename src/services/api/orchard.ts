@@ -20,10 +20,10 @@ import type {
 export interface OrchardApi {
   get(): Promise<Orchard>;
   picks(cursor?: string | null): Promise<PickPage>;
-  /** ALLI from the in-app balance into the members' or the public pool. */
-  stake(pool: 'members' | 'public' | 'owner', seeds: number, key: string): Promise<StakeResult>;
-  /** Seeds of the USDT tree, bought from the USDT balance. */
-  buyUsdtSeeds(seeds: number, key: string): Promise<StakeResult>;
+  /** ALLI from the in-app balance, into a pool whose seeds are sold for ALLI. */
+  stake(pool: PoolKey, seeds: number, key: string): Promise<StakeResult>;
+  /** Seeds bought from the USDT balance, in a pool whose seeds are sold for USDT. */
+  buyUsdtSeeds(pool: PoolKey, seeds: number, key: string): Promise<StakeResult>;
   /** After the lock: seeds out of one stake (all of them when `seeds` is omitted), returned as ALLI. */
   unstake(groveId: string, seeds: number | undefined, key: string): Promise<UnstakeResult>;
   /** One planting (free), or every planting at once (the collect-all fee when more than one has fruit). */
@@ -88,7 +88,7 @@ export const allirunOrchard: OrchardApi = {
     };
   },
   stake: async (pool, seeds, key) => toStake(await request<LiveStake>('/api/me/garden/stake', { method: 'POST', body: { pool, seeds }, idempotencyKey: key }), pool),
-  buyUsdtSeeds: async (seeds, key) => toStake(await request<LiveStake>('/api/me/garden/usdt', { method: 'POST', body: { seeds }, idempotencyKey: key }), 'usdt'),
+  buyUsdtSeeds: async (pool, seeds, key) => toStake(await request<LiveStake>('/api/me/garden/usdt', { method: 'POST', body: { pool, seeds }, idempotencyKey: key }), pool),
   async unstake(groveId, seeds, key) {
     const r = await request<{ alliReturned: string; alliBalance: string; seedsLeft?: number; repeated: boolean }>(
       `/api/me/garden/stakes/${encodeURIComponent(groveId)}/unstake`,
@@ -195,7 +195,7 @@ function plant(pool: PoolKey, seeds: number): StakeResult {
   const now = Date.now();
   const id = `s-${++seq}`;
   held.push({
-    grove: { id, pool, seeds, status: 'active', source: 'self', stage: 'seed', plantedAt: now, lockUntil: now + 90 * DAY, canUnstake: false, alliReturned: seeds * (pool === 'usdt' ? 100 / 0.0001 : SPLIT[pool].seed), note: null, fruit: 0, pickedTotal: 0 },
+    grove: { id, pool, seeds, status: 'active', source: 'self', stage: 'seed', plantedAt: now, lockUntil: now + 90 * DAY, canUnstake: false, alliReturned: seeds * (pool === 'usdt' ? SPLIT.usdt.seed / 0.0001 : SPLIT[pool].seed), note: null, fruit: 0, pickedTotal: 0 },
     unpicked: 0,
   });
   SPLIT[pool].staked += seeds;
@@ -241,12 +241,13 @@ const mock: OrchardApi = {
       alliBalance -= cost;
       return plant(pool, seeds);
     }), 500),
-  buyUsdtSeeds: async (seeds, key) =>
+  buyUsdtSeeds: async (pool, seeds, key) =>
     delay(once(key, () => {
-      if (!SPLIT.usdt.open) throw new ApiError('The USDT tree is not open.', 403);
-      if (seeds * 100 > usdtBalance) throw new ApiError('Insufficient balance', 402);
-      usdtBalance -= seeds * 100;
-      return plant('usdt', seeds);
+      const cost = seeds * SPLIT[pool].seed;
+      if (!SPLIT[pool].open) throw new ApiError('This pool is not open.', 403);
+      if (cost > usdtBalance) throw new ApiError('Insufficient balance', 402);
+      usdtBalance -= cost;
+      return plant(pool, seeds);
     }), 500),
   unstake: async (groveId, seeds, key) =>
     delay(once(key, () => {

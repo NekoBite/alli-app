@@ -3,17 +3,17 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { BottomSheet, Button, Card, ConfirmSheet, Row, Screen, ScreenHeader, Stepper, Text, toast } from '@/components';
-import { maxSeeds, shareLabel, stakeBlock, stakeQuote, poolWho, seedShortfall, TREES } from '@/features/garden/orchard/rules';
+import { maxSeeds, POOL_ORDER, shareLabel, stakeBlock, stakeQuote, poolWho, seedShortfall, TREES } from '@/features/garden/orchard/rules';
 import { useOrchardStore } from '@/features/garden/orchard/store';
 import { colors, spacing, themed, useTheme } from '@/theme';
 import { formatToken } from '@/utils/format';
 
-/** Stake into a pool: ALLI from the in-app balance (members, public), or USDT for the USDT tree, in whole seeds. */
+/** Stake into a pool in whole seeds, with ALLI or USDT from the in-app balance, whichever staff set for the pool. */
 export default function StakeScreen() {
   useTheme();
   const router = useRouter();
   const { pool: param } = useLocalSearchParams<{ pool?: string }>();
-  const key = (['members', 'public', 'owner', 'usdt'].includes(String(param)) ? param : 'public') as 'members' | 'public' | 'owner' | 'usdt';
+  const key = POOL_ORDER.find((p) => p === param) ?? 'public';
   const { orchard, refresh, stake, busy } = useOrchardStore();
   const [seeds, setSeeds] = useState(1);
   const [confirm, setConfirm] = useState(false);
@@ -46,7 +46,7 @@ export default function StakeScreen() {
 
   const go = async () => {
     try {
-      await stake(key, count);
+      await stake(key, count, pool.currency);
       setConfirm(false);
       toast(`${count} ${tree.tree} tree${count === 1 ? '' : 's'} planted`, 'ok');
       router.replace('/(tabs)/garden');
