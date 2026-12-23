@@ -9,7 +9,7 @@ import type { UnstakeResult } from '@/features/garden/orchard/types';
 import { colors, spacing, themed, useTheme } from '@/theme';
 import { formatToken } from '@/utils/format';
 
-/** After the lock: take any number of seeds out of a stake. The ALLI comes back to the in-app balance; the share falls. */
+/** After the lock: take any number of seeds out of a stake. What they return goes to the in-app balance; the share falls. */
 export default function UnstakeScreen() {
   useTheme();
   const router = useRouter();
@@ -29,10 +29,10 @@ export default function UnstakeScreen() {
   if (receipt) {
     return (
       <Screen footer={<Button label="Back to the Garden" onPress={() => router.replace('/(tabs)/garden')} />}>
-        <ScreenHeader eyebrow="Receipt" title="ALLI taken out" />
+        <ScreenHeader eyebrow="Receipt" title="Trees taken out" />
         <Card style={styles.card}>
-          <Row label="ALLI returned" value={`${formatToken(receipt.alliReturned)} ALLI`} emphasis />
-          <Row label="Your ALLI APP balance" value={`${formatToken(receipt.alliBalance)} ALLI`} />
+          <Row label="You received" value={`${formatToken(receipt.returned)} ${receipt.returnCurrency}`} emphasis />
+          <Row label="Your ALLI APP balance" value={`${formatToken(receipt.balance)} ${receipt.returnCurrency}`} />
           <Row label="Trees left in this planting" value={String(receipt.seedsLeft)} />
           <Text variant="caption" color={colors.textFaint}>
             Your share of the pool fell with the trees, and the room is open for anyone to stake.
@@ -45,7 +45,7 @@ export default function UnstakeScreen() {
   if (!grove || !pool) {
     return (
       <Screen>
-        <ScreenHeader eyebrow="Garden" title="Take ALLI out" back />
+        <ScreenHeader eyebrow="Garden" title="Take trees out" back />
         <Text variant="body" color={colors.textDim}>
           {orchard ? 'That stake is not in your Garden.' : 'Loading…'}
         </Text>
@@ -54,7 +54,7 @@ export default function UnstakeScreen() {
   }
 
   const count = Math.min(seeds, grove.seeds);
-  const alli = grove.alliReturned ? (grove.alliReturned * count) / grove.seeds : 0;
+  const receive = `${formatToken(grove.returned ? (grove.returned * count) / grove.seeds : 0)} ${grove.returnCurrency}`;
   const shareAfter = pool.capSeeds ? (pool.mySeeds - count) / pool.capSeeds : 0;
 
   const go = async () => {
@@ -69,28 +69,28 @@ export default function UnstakeScreen() {
 
   return (
     <Screen footer={<Button label={grove.canUnstake ? `Take out ${count} tree${count === 1 ? '' : 's'}` : 'Still locked'} disabled={!grove.canUnstake} onPress={() => setConfirm(true)} />}>
-      <ScreenHeader eyebrow="Garden" title="Take ALLI out" back />
+      <ScreenHeader eyebrow="Garden" title="Take trees out" back />
       <Card style={styles.card}>
         <Text variant="bodyStrong">{groveTitle(grove)}</Text>
         <View style={styles.stepper}>
           <Text variant="bodyStrong">Trees to take out</Text>
           <Stepper value={count} onChange={setSeeds} min={1} max={grove.seeds} label="Trees" />
         </View>
-        <Row label="You receive" value={`${formatToken(alli)} ALLI`} emphasis />
+        <Row label="You receive" value={receive} emphasis />
         <Row label="Your share of the pool after" value={shareLabel(shareAfter)} />
         <Text variant="caption" color={colors.textFaint}>
-          The ALLI goes back to your ALLI APP balance. Fruit already paid stays yours, and you can still pick it up.
+          It goes to your ALLI APP balance. Fruit already paid stays yours, and you can still pick it up.
         </Text>
       </Card>
       <ConfirmSheet
         visible={confirm}
-        title="Take ALLI out"
+        title="Take trees out"
         eyebrow="Garden"
         lines={[
           { label: 'Trees', value: String(count) },
           { label: 'Share after', value: shareLabel(shareAfter) },
         ]}
-        total={{ label: 'You receive', value: `${formatToken(alli)} ALLI` }}
+        total={{ label: 'You receive', value: receive }}
         note="These trees stop sharing in sales from this moment."
         confirmLabel="Take out"
         busy={busy === grove.id}

@@ -43,10 +43,12 @@ export default function StakeScreen() {
   const lockEnds = new Date(new Date().setMonth(new Date().getMonth() + orchard.lockMonths));
   const tree = TREES[key];
   const gap = seedShortfall(balance, pool);
+  const back = pool.returnPerSeed === null ? null : `${formatToken(pool.returnPerSeed * count)} ${pool.returnCurrency}`;
+  const oneBack = pool.returnPerSeed === null ? pool.returnCurrency : `${formatToken(pool.returnPerSeed)} ${pool.returnCurrency}`;
 
   const go = async () => {
     try {
-      await stake(key, count, pool.currency);
+      await stake(pool, count);
       setConfirm(false);
       toast(`${count} ${tree.tree} tree${count === 1 ? '' : 's'} planted`, 'ok');
       router.replace('/(tabs)/garden');
@@ -84,13 +86,14 @@ export default function StakeScreen() {
             One tree takes {formatToken(gap.need)} {pool.currency}
           </Text>
           <Text variant="caption" color={colors.textDim}>
-            You have {formatToken(balance)} {pool.currency} in ALLI APP, so you need {formatToken(gap.short)} more. {usdt ? `Top up USDT, then buy. It is locked for ${orchard.lockMonths} months and comes out as ALLI.` : `The ALLI is locked for ${orchard.lockMonths} months, then it comes back to you.`}
+            You have {formatToken(balance)} {pool.currency} in ALLI APP, so you need {formatToken(gap.short)} more. {usdt ? 'Top up USDT, then buy.' : 'Deposit ALLI, then stake.'} It is locked for {orchard.lockMonths} months, then each tree comes out as {oneBack}.
           </Text>
         </Card>
       ) : null}
 
       <Card style={styles.card}>
         <Row label="Your share after this" value={shareLabel(quote.share)} />
+        {back ? <Row label="You take out after the lock" value={back} /> : null}
         <Row label="You get per membership sale" value={`${formatToken(quote.perMembership)} USDT`} />
         <Text variant="caption" color={colors.textDim}>
           • Paid into your USDT wallet.
@@ -133,6 +136,7 @@ export default function StakeScreen() {
           { label: 'Trees', value: String(count) },
           { label: 'Your share after this', value: shareLabel(quote.share) },
           { label: 'Locked until', value: lockEnds.toLocaleDateString() },
+          ...(back ? [{ label: 'Then you take out', value: back }] : []),
         ]}
         total={{ label: usdt ? 'You pay' : 'You stake', value: `${formatToken(quote.cost)} ${pool.currency}` }}
         note="Shares depend on sales and are not guaranteed. Nothing can be taken out before the lock ends."

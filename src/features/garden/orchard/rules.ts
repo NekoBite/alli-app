@@ -107,7 +107,7 @@ export function stakeBlock(pool: Pool, activeMember: boolean): string | null {
   if (!pool.open) return 'Not open at the moment.';
   if (pool.whitelistOnly && !pool.whitelisted) return 'For OTC stakers on this tree\'s whitelist. Contact the ALLI team to join.';
   if (pool.requireMembership && !activeMember) return 'For ALLI RUN members: activate a membership to stake here.';
-  if (pool.room <= 0) return 'This pool is full. Room opens when someone takes ALLI out.';
+  if (pool.room <= 0) return 'This pool is full. Room opens when someone takes trees out.';
   return null;
 }
 

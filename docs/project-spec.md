@@ -220,7 +220,8 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
 - **GAR-4** A member **stakes ALLI** or **buys seeds with USDT** from their in-app balance, whichever staff set for that
   pool (`currency`; USDT for the USDT tree and ALLI for the rest at the start) (`app/garden/stake`):
   a whole number of trees limited by balance and by room in the pool, the share after, a confirm sheet, and the lock and
-  "taking it out returns ALLI" stated before they pay. Rewards are described as variable and not guaranteed.
+  what the trees come out as (`returnPerSeed` in `returnCurrency`, ALLI or USDT, set by staff per pool) stated before
+  they pay. The app sends back the `terms` it showed, and the server refuses if they have changed. Rewards are described as variable and not guaranteed.
 - **GAR-5** When a member **cannot** stake in a pool the page says why in one line (given by the ALLI team; not open; for OTC
   stakers on the whitelist, with "contact the ALLI team"; for ALLI RUN members, with a button to activate a membership;
   pool full). The server is authoritative.
@@ -230,7 +231,7 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
 - **GAR-7** **Collect all fruit** on the portfolio picks up every planting at once. When more than one has fruit and the
   admin-set fee is above 0, the button states the fee in ALLI and a confirm sheet shows it first; the popup shows it taken.
   Each planting also has its own free pick-up, and a tap on a tree picks up its fullest planting.
-- **GAR-8** After a stake's lock the member can **take any number of trees out** (`app/garden/unstake/[id]`): the ALLI they get,
+- **GAR-8** After a stake's lock the member can **take any number of trees out** (`app/garden/unstake/[id]`): the ALLI or USDT they get,
   the share after, a receipt. Before then the page shows the lock and the days left.
 - **GAR-9** The **owner's pool has no tree**. Whoever holds it sees an "Owner dividends" card and the **dividend report**
   (`app/garden/dividends`): share, what one sale pays, today, 7 days, 30 days and all time, the last 14 days as bars, the
@@ -406,3 +407,4 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A11 | 22 Dec 2026 | A popup for people who are not members (benefits, price, link to buy) and for expired memberships (what they lose, link to renew) | ACC-6 | Done (#94); live with the next ALLIAPP-Current deploy |
 | CR-A12 | 23 Dec 2026 | Google sign-in for people who open links in LINE, Facebook, Instagram and X | ONB-7 | Done (this change); live with the next ALLIAPP-Current deploy |
 | CR-A13 | 23 Dec 2026 | Staff choose whether each tree is sold for ALLI or USDT | GAR-4 | Done (this change); live with the next ALLIAPP-Current deploy |
+| CR-A14 | 23 Dec 2026 | Trees paid for in one token can come out as another, at an amount staff set (Orange: 50 USDT in, 500,000 ALLI out) | GAR-4, GAR-8 | Done (this change); live with the next ALLIAPP-Current deploy |
