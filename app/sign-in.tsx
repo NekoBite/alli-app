@@ -24,7 +24,9 @@ import {
   toast,
 } from '@/components';
 import { isAllirun, isAllirunApp, isMock } from '@/config/env';
+import { currentInAppBrowser } from '@/features/auth/inAppBrowser';
 import { useOAuth } from '@/features/auth/oauth';
+import { OpenInBrowser } from '@/features/auth/OpenInBrowser';
 import { useAuthStore } from '@/features/auth/store';
 import { authApi, type OAuthCode } from '@/services/api';
 import { googleSignInUrl, publicInfo } from '@/services/api/allirun';
@@ -222,6 +224,15 @@ function LiveProviders({ busy, referralCode }: { busy: boolean; referralCode?: s
       .catch(() => setGoogle(false));
   }, []);
   if (google === false) return null;
+  const browser = currentInAppBrowser();
+  if (browser) {
+    return (
+      <View style={styles.providers}>
+        <Divider label="or" />
+        <OpenInBrowser browser={browser} referralCode={referralCode} />
+      </View>
+    );
+  }
   return (
     <View style={styles.providers}>
       <Divider label="or" />

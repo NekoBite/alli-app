@@ -25,6 +25,8 @@ import { useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DemoRibbon, ToastHost } from '@/components';
+import { isAllirun } from '@/config/env';
+import { leaveLine } from '@/features/auth/inAppBrowser';
 import { nextOnboardingRoute } from '@/features/auth/onboardingStep';
 import { useAuthStore } from '@/features/auth/store';
 import { resolveScheme, useSettingsStore } from '@/features/settings/store';
@@ -82,6 +84,12 @@ export default function RootLayout() {
   // signed-in routes do not flash before a redirect to sign-in.
   const signedIn = status === 'signedIn';
   const signedOut = status === 'signedOut';
+
+  // Inside LINE, someone who still has to sign in is moved to the phone's browser, where Google works. A member already
+  // signed in there stays: the other browser would not know them.
+  useEffect(() => {
+    if (isAllirun && signedOut) leaveLine();
+  }, [signedOut]);
 
   // The onboarding steps (password, username, old-account question) are shown right after the sign-in that needs
   // them. `Stack.Protected` below only says which screens may be opened; it never moves anyone, and `/` sends a
