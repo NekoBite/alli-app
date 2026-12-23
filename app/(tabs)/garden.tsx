@@ -115,7 +115,7 @@ export default function GardenScreen() {
             </Text>
             {!orchard.enabled ? <Pill label="Paused" color={colors.warn} /> : null}
           </View>
-          <Row label="Your ALLI in Garden" value={`${formatToken(p.alliStaked + p.usdtTreeAlli)} ALLI · ${p.seeds} trees`} />
+          <Row label="Your trees return" value={`${formatToken(p.alliStaked + p.usdtTreeAlli)} ALLI${p.usdtReturned > 0 ? ` + ${formatToken(p.usdtReturned)} USDT` : ''} · ${p.seeds} trees`} />
           <Row label="You get per membership sale" value={`${formatToken(p.perMembership)} USDT`} valueColor={p.perMembership > 0 ? colors.ok : undefined} />
           <Row label="Picked up so far" value={`${formatReward(p.pickedTotal)} USDT`} />
           {withFruit.length > 0 ? <Button label={collect.label} onPress={collectAll} loading={busy === 'pick'} /> : null}

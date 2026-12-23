@@ -4,7 +4,7 @@ import type { Pool } from './types';
 const DAY = 86_400_000;
 const pool = (over: Partial<Pool> = {}): Pool => ({
   pool: 'public', name: 'ALLI RUN members', currency: 'ALLI', access: 'runMembers', whitelistOnly: false, requireMembership: true, whitelisted: false, open: true, canStake: true, seedSize: 1_000_000, capSeeds: 1000,
-  seedsStaked: 0, room: 1000, pctOfSale: 4, perMembership: 1, mySeeds: 0, myShare: 0, myPerMembership: 0, ...over,
+  seedsStaked: 0, room: 1000, pctOfSale: 4, perMembership: 1, mySeeds: 0, myShare: 0, myPerMembership: 0, returnCurrency: 'ALLI', returnPerSeed: 1_000_000, ...over,
 });
 
 describe('orchard rules', () => {

@@ -74,6 +74,7 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
           <ProgressBar progress={pool.capSeeds ? pool.seedsStaked / pool.capSeeds : 0} />
           <Row label="This pool gets from each sale" value={`${pool.pctOfSale} % · ${formatToken(pool.perMembership)} USDT per membership`} />
           <Row label="One tree" value={`${formatToken(pool.seedSize)} ${pool.currency}`} />
+          {pool.returnPerSeed !== null ? <Row label="One tree returns after the lock" value={`${formatToken(pool.returnPerSeed)} ${pool.returnCurrency}`} /> : null}
           <Row label="Your trees" value={pool.mySeeds.toLocaleString('en-US')} />
           <Row label="Your share" value={shareLabel(pool.myShare)} />
           <Row label="You get per membership sale" value={`${formatReward(pool.myPerMembership)} USDT`} valueColor={pool.myPerMembership > 0 ? colors.ok : undefined} />
@@ -139,7 +140,7 @@ function StakeCard({ grove, now, onPickUp, busy, quiet }: { grove: Grove; now: n
             Locked until {when(grove.lockUntil)}
           </Text>
           <ProgressBar progress={lockProgress(grove.plantedAt, grove.lockUntil, now)} color={grove.canUnstake ? colors.ok : undefined} />
-          <Row label="Taking it all out returns" value={grove.alliReturned === null ? '–' : `${formatToken(grove.alliReturned)} ALLI`} />
+          <Row label="Taking it all out returns" value={grove.returned === null ? '–' : `${formatToken(grove.returned)} ${grove.returnCurrency}`} />
           <Row label="Picked up so far" value={`${formatReward(grove.pickedTotal)} USDT`} />
         </>
       ) : null}
@@ -150,7 +151,7 @@ function StakeCard({ grove, now, onPickUp, busy, quiet }: { grove: Grove; now: n
       ) : null}
       {grove.fruit > 0 ? <Button label={`Pick up this planting's fruit (${grove.fruit > 99 ? '99+' : grove.fruit}) · free`} size="sm" onPress={onPickUp} loading={busy} disabled={quiet} /> : null}
       {grove.canUnstake ? (
-        <Button label="Take ALLI out" variant="secondary" size="sm" onPress={() => router.push({ pathname: '/garden/unstake/[id]', params: { id: grove.id } })} />
+        <Button label="Take trees out" variant="secondary" size="sm" onPress={() => router.push({ pathname: '/garden/unstake/[id]', params: { id: grove.id } })} />
       ) : null}
     </Card>
   );

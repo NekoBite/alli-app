@@ -27,6 +27,11 @@ export type Pool = {
   /** This member can stake here now. */
   canStake: boolean;
   seedSize: number;
+  /** What one new seed comes out as after the lock, fixed on planting day. Null while it needs an ALLI price and none is set. */
+  returnCurrency: 'ALLI' | 'USDT';
+  returnPerSeed: number | null;
+  /** The server's terms for a new seed. Sent back with a purchase, which it refuses if they have changed since. */
+  terms?: string;
   capSeeds: number;
   seedsStaked: number;
   room: number;
@@ -52,8 +57,9 @@ export type Grove = {
   plantedAt: number | null;
   lockUntil: number | null;
   canUnstake: boolean;
-  /** ALLI that taking all of it out returns. */
-  alliReturned: number | null;
+  /** What taking all of it out returns, and in what: fixed on planting day. */
+  returned: number | null;
+  returnCurrency: 'ALLI' | 'USDT';
   note: string | null;
   /** Sales paid since the last pick-up: the fruit on the tree. Counted, not valued, until picked up. */
   fruit: number;
@@ -84,6 +90,8 @@ export type Orchard = {
     alliStaked: number;
     /** ALLI held by seeds bought with USDT, in any pool (`alliStaked` is the rest). */
     usdtTreeAlli: number;
+    /** USDT their seeds return, for those that come out as USDT. */
+    usdtReturned: number;
     /** Stakes with fruit waiting to be picked up. */
     fruitReady: number;
     pickedTotal: number;
@@ -93,7 +101,8 @@ export type Orchard = {
 };
 
 export type StakeResult = { stakeId: string; pool: PoolKey; seeds: number; repeated: boolean };
-export type UnstakeResult = { alliReturned: number; alliBalance: number; seedsLeft: number; repeated: boolean };
+/** `balance`: the in-app balance it was paid into, in the same currency. */
+export type UnstakeResult = { returned: number; returnCurrency: 'ALLI' | 'USDT'; balance: number; seedsLeft: number; repeated: boolean };
 /** The popup after picking up: what was paid since the last pick-up. It is already in the wallet. */
 export type PickUpResult = {
   amount: number;
