@@ -92,6 +92,10 @@ Other variables: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_CHAIN` (`mainnet` 56 or `te
   chooses a **username**, which is their invite link. Then, once, "Were you an AURA RUN member?".
 - **ONB-4** An invite link `/r/<code>` is held through sign-in and attributed when the account is created. A later link
   never moves a member to another sponsor.
+- **ONB-7** Google refuses to sign anyone in inside another app's browser. On the live site a signed-out visitor in LINE is
+  moved to the phone's own browser on the address they opened, invite included. In Facebook, Messenger, Instagram and X the
+  sign-in screen shows, instead of Google, how to open the page in Chrome or Safari: a button on Android, a link to copy
+  everywhere. Email sign-in works in all of them (`src/features/auth/inAppBrowser.ts`).
 - **ONB-6** Passwords are checked in the app before they are sent (8 to 128 characters, a letter and a number, not a common
   or repeated one); the server applies the same rules and locks password sign-in for 15 minutes after five wrong tries (the
   emailed code still works). ALLIAPP-Current `AUTH-7` to `AUTH-9`.
@@ -252,7 +256,7 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
 - **ERR-1** The live builds (web and phone) report their own failures to the back office's Error Logs: a screen that
   fails to draw, an unhandled error, and a crash (a phone crash that cannot be sent is sent at the next launch). Sent:
   message, stack, the screen's route pattern, platform and app version; each problem once, ten at most per launch. Not
-  sent: the server's own refusals, lost signal, anything the member typed. The demo reports nothing
+  sent: the server's own refusals, lost signal, scripts other apps' browsers add to the page, anything the member typed. The demo reports nothing
   (`src/services/errorReport.ts`; ALLIAPP-Current `ADM-10`).
 - **ERR-2** On the live builds a signed-in member can **report a problem** from a button on every screen (not during a
   run, a game or the sign-up steps): what went wrong and an optional screenshot. The screen, platform, app version,
@@ -372,6 +376,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | 22 Dec 2026 | The app reports its errors to the back office (ERR-1) |
 | 22 Dec 2026 | The membership popup: join, and expired (ACC-6) |
 | 22 Dec 2026 | Members can report a problem from any screen (ERR-2) |
+| 23 Dec 2026 | A way out of the browsers inside LINE, Facebook, Messenger, Instagram and X, for Google sign-in (ONB-7) |
 
 ---
 
@@ -398,3 +403,4 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A9 | 22 Dec 2026 | Collect errors from the member app too | ERR-1 | Done (#92) |
 | CR-A10 | 22 Dec 2026 | Members report a problem from the page they are on | ERR-2 | Done (#93) |
 | CR-A11 | 22 Dec 2026 | A popup for people who are not members (benefits, price, link to buy) and for expired memberships (what they lose, link to renew) | ACC-6 | Done (#94); live with the next ALLIAPP-Current deploy |
+| CR-A12 | 23 Dec 2026 | Google sign-in for people who open links in LINE, Facebook, Instagram and X | ONB-7 | Done (this change); live with the next ALLIAPP-Current deploy |

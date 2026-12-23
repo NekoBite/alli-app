@@ -45,6 +45,13 @@ function isNoise(error: unknown, message: string): boolean {
   return /Failed to fetch|Network request failed|NetworkError|Load failed|^Script error\.?$|ResizeObserver loop/i.test(message);
 }
 
+/**
+ * Facebook, Instagram and Messenger run scripts of their own in every page opened inside them. Those fail when the
+ * window closes, and reach the page's handlers as if they were the app's.
+ */
+const isForeign = (error: unknown) =>
+  error instanceof Error && (/\biabjs:\/\//.test(error.stack ?? '') || /Java object is gone/.test(error.message));
+
 function describe(error: unknown, kind: ErrorKind): Report | null {
   const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
   if (isNoise(error, error instanceof Error ? error.message : message)) return null;
@@ -62,7 +69,7 @@ const send = (report: Report) => request<void>('/api/client-errors', { method: '
 
 export async function reportError(error: unknown, kind: ErrorKind = 'unhandled'): Promise<void> {
   try {
-    if (!isAllirun) return;
+    if (!isAllirun || isForeign(error)) return;
     // Server refusals are already noted by the client; everything else is noted here, noise or not.
     if (!(error instanceof ApiError)) noteError(`${screen}: ${error instanceof Error ? error.message : String(error)}`);
     const report = describe(error, kind);

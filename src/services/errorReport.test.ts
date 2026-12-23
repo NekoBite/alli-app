@@ -60,6 +60,14 @@ describe('error reporting', () => {
     expect(mockRequest).not.toHaveBeenCalled();
   });
 
+  it("leaves out the scripts Facebook's browser adds to the page", async () => {
+    const m = load('allirun');
+    const error = new Error('Error invoking postMessage: Java object is gone');
+    error.stack = `${String(error)}\n    at sendDataToNative (iabjs://navigation_performance_logger_android:1:11722)`;
+    await m.reportError(error);
+    expect(mockRequest).not.toHaveBeenCalled();
+  });
+
   it('keeps a crash it could not send', async () => {
     const m = load('allirun');
     mockRequest.mockRejectedValueOnce(new Error('offline'));
