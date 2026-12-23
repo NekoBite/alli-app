@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 import { orchardApi } from '@/services/api';
 import { setRewardDecimals } from '@/utils/format';
-import type { Orchard, PickUpResult, StakeResult, UnstakeResult } from './types';
+import type { Orchard, PickUpResult, Pool, PoolKey, StakeResult, UnstakeResult } from './types';
 import { newKey } from './rules';
 
 type OrchardState = {
@@ -13,7 +13,8 @@ type OrchardState = {
   error?: string;
 
   refresh: () => Promise<void>;
-  stake: (pool: 'members' | 'public' | 'owner' | 'usdt', seeds: number) => Promise<StakeResult>;
+  /** `currency` is the one the member saw and confirmed: the server refuses if staff have changed it since. */
+  stake: (pool: PoolKey, seeds: number, currency: Pool['currency']) => Promise<StakeResult>;
   unstake: (groveId: string, seeds: number | undefined) => Promise<UnstakeResult>;
   /** One planting (free), or every planting at once (the collect-all fee when more than one has fruit). */
   pickUp: (groveId?: string) => Promise<PickUpResult>;
@@ -62,8 +63,8 @@ export const useOrchardStore = create<OrchardState>((set, get) => {
         set({ loading: false, error: (error as Error).message });
       }
     },
-    stake: (pool, seeds) =>
-      run(`stake:${pool}:${seeds}`, 'stake', (key) => (pool === 'usdt' ? orchardApi.buyUsdtSeeds(seeds, key) : orchardApi.stake(pool, seeds, key))),
+    stake: (pool, seeds, currency) =>
+      run(`stake:${pool}:${seeds}`, 'stake', (key) => (currency === 'USDT' ? orchardApi.buyUsdtSeeds(pool, seeds, key) : orchardApi.stake(pool, seeds, key))),
     unstake: (groveId, seeds) => run(`unstake:${groveId}:${seeds ?? 'all'}`, groveId, (key) => orchardApi.unstake(groveId, seeds, key)),
     pickUp: (groveId) => run(`pick:${groveId ?? 'all'}:${Date.now()}`, groveId ? `pick:${groveId}` : 'pick', () => orchardApi.pickUp(groveId)),
     async dew() {

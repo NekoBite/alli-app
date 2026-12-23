@@ -217,7 +217,8 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
   🍊 Orange (pool 2, ALLI RUN members), 🥭 Mango (investors), 🍒 Cherry (the USDT tree). A page shows how full the pool is,
   the pool's share of each sale, the member's trees and share, what they get per membership sale, and their stakes with
   each one's lock.
-- **GAR-4** A member **stakes ALLI** from their in-app balance (pools 1 and 2) or **buys USDT-tree seeds** (`app/garden/stake`):
+- **GAR-4** A member **stakes ALLI** or **buys seeds with USDT** from their in-app balance, whichever staff set for that
+  pool (`currency`; USDT for the USDT tree and ALLI for the rest at the start) (`app/garden/stake`):
   a whole number of trees limited by balance and by room in the pool, the share after, a confirm sheet, and the lock and
   "taking it out returns ALLI" stated before they pay. Rewards are described as variable and not guaranteed.
 - **GAR-5** When a member **cannot** stake in a pool the page says why in one line (given by the ALLI team; not open; for OTC
@@ -404,3 +405,4 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A10 | 22 Dec 2026 | Members report a problem from the page they are on | ERR-2 | Done (#93) |
 | CR-A11 | 22 Dec 2026 | A popup for people who are not members (benefits, price, link to buy) and for expired memberships (what they lose, link to renew) | ACC-6 | Done (#94); live with the next ALLIAPP-Current deploy |
 | CR-A12 | 23 Dec 2026 | Google sign-in for people who open links in LINE, Facebook, Instagram and X | ONB-7 | Done (this change); live with the next ALLIAPP-Current deploy |
+| CR-A13 | 23 Dec 2026 | Staff choose whether each tree is sold for ALLI or USDT | GAR-4 | Done (this change); live with the next ALLIAPP-Current deploy |

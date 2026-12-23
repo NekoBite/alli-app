@@ -22,7 +22,7 @@ has been tried on a real phone**, and the art is a code placeholder.
 
 **The feature** (the client's staking sheet, "ALLI Garden Staking Model"):
 - **Five pools, each a tree.** A tree is one seed of the pool: **1,000,000 ALLI** (the USDT tree 100 USDT); a pool holds
-  1,000 trees.
+  1,000 trees. Staff choose per pool whether trees are sold for ALLI or USDT (`currency`); the table is the start.
 
   | Pool | Key | Tree | Who stakes themselves | Share of each sale |
   |---|---|---|---|---|
