@@ -7,13 +7,14 @@ import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/components';
 import { DRESSING, hourOf, orchardPicture } from '@/features/garden/art/orchard';
 import { Art } from '@/features/garden/art/TreeArt';
-import { BASKET, CANOPY, FRUIT, FRUIT_BOX, LOOSE, LOOSE_BOX, snowOn, spread, sproutLayers, TREE_BOX, treeParts, type TreeKind } from '@/features/garden/art/trees';
+import { BASKET, CANOPY, FRUIT, FRUIT_BOX, LOOSE, LOOSE_BOX, snowOn, sproutLayers, TREE_BOX, treeParts, type TreeKind } from '@/features/garden/art/trees';
 import { Particles } from '@/features/landing/Decor';
 import { hidden, loop, Scene, Sprite } from '@/features/landing/Scene';
 import type { SeasonTheme } from '@/features/landing/themes';
 import { useSeason } from '@/features/landing/useSeason';
 import { themed } from '@/theme';
-import { fruitSprites, MAX_FRUIT_SHOWN } from '../rules';
+import { fruitSpots, sceneSize } from '../flight';
+import { fruitSprites } from '../rules';
 import type { PoolKey } from '../types';
 
 type Props = {
@@ -33,7 +34,11 @@ type Props = {
   now?: Date;
 };
 
-const KIND: Record<PoolKey, Exclude<TreeKind, 'blossom'>> = { members: 'apple', public: 'orange', investors: 'mango', owner: 'diamond', usdt: 'cherry' };
+/** Each pool's tree, which is also the fruit it bears. */
+export const KIND: Record<PoolKey, Exclude<TreeKind, 'blossom'>> = { members: 'apple', public: 'orange', investors: 'mango', owner: 'diamond', usdt: 'cherry' };
+
+/** Cherries blossom in December to February, the months the wild Himalayan cherry blooms in northern Thailand. */
+export const treeKind = (pool: PoolKey, date: Date): TreeKind => (pool === 'usdt' && [11, 0, 1].includes(date.getMonth()) ? 'blossom' : KIND[pool]);
 
 const SPROUT_BOX = [-60, -100, 120, 118] as const;
 const BASKET_BOX = [0, 0, 90, 70] as const;
@@ -53,17 +58,12 @@ export function GroveScene({ pool, stage, fruit, width, onPickFruit, busy, activ
   const date = now ?? new Date();
   const hour = hourOf(date.getHours());
   const picture = useMemo(() => theme?.picture ?? orchardPicture(hour), [theme, hour]);
-  // Cherries blossom in December to February, the months the wild Himalayan cherry blooms in northern Thailand.
-  const kind: TreeKind = pool === 'usdt' && [11, 0, 1].includes(date.getMonth()) ? 'blossom' : KIND[pool];
+  const kind = treeKind(pool, date);
 
-  const height = Math.min(Math.round(width * 0.76), 380);
-  const treeHeight = height * 0.93;
-  const unit = treeHeight / TREE_BOX[3];
-  const treeWidth = TREE_BOX[2] * unit;
+  const { height, treeHeight, treeWidth, unit } = sceneSize(width);
   const place = (x: number, y: number) => ({ left: (x - TREE_BOX[0]) * unit, top: (y - TREE_BOX[1]) * unit });
   const fruitSize = Math.max(30, Math.round(treeHeight * 0.125));
-  // Fixed places, so a tree never reshuffles.
-  const spots = useMemo(() => spread(CANOPY[kind], MAX_FRUIT_SHOWN, 5, 34), [kind]);
+  const spots = useMemo(() => fruitSpots(kind), [kind]);
   const sprites = fruitSprites(fruit);
   const seed = stage === 'seed';
   const tree = treeParts(kind);
