@@ -213,7 +213,8 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
 - **GAR-2** The earlier tree-care game (water, sun, soil, minigames, weekly community quest) is in the code and passes its
   tests, but the Garden economy replaced it. Only the Today tab's Garden card still uses it (behind a cover).
 - **GAR-3** The Garden tab shows a **portfolio** (ALLI staked and the trees held, what one membership sale pays the member
-  across every pool, what they have picked up) and **one page per tree**, swiped sideways: 🍎 Apple (pool 1, OTC stakers),
+  across every pool, what they have picked up) and **one page per tree**, reached by its
+  name above the pages, by arrows at both sides (they go round) or by swiping: 🍎 Apple (pool 1, OTC stakers),
   🍊 Orange (pool 2, ALLI RUN members), 🥭 Mango (investors), 🍒 Cherry (the USDT tree). A page shows how full the pool is,
   the pool's share of each sale, the member's trees and share, what they get per membership sale, and their stakes with
   each one's lock.
@@ -254,6 +255,9 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
 - **UI-2** Layouts work from phone width to a wide desktop browser.
 - **UI-4** Every screen with a back arrow works when it is the first screen (a page reload, a shared link): with no history
   the arrow goes to the tabs root (`README.md`, "Web navigation").
+- **UI-5** Opened from an icon on a phone's home screen, the site has no browser bar. **Pulling down** from the top of a screen
+  reloads it, keeping the member signed in and on that screen (`src/features/refresh`). Not during a run, a game or the
+  sign-in steps, on a form, with a sheet open, or without a connection. An ordinary browser tab keeps its own.
 - **UI-3** `showAlert` works in a browser (React Native Web's `Alert` does nothing): one button is `alert`, a cancel plus
   one action is `confirm`.
 - **ERR-1** The live builds (web and phone) report their own failures to the back office's Error Logs: a screen that
@@ -381,6 +385,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | 22 Dec 2026 | Members can report a problem from any screen (ERR-2) |
 | 23 Dec 2026 | A way out of the browsers inside LINE, Facebook, Messenger, Instagram and X, for Google sign-in (ONB-7) |
 | 24 Dec 2026 | The number of trees can be typed, and a short balance is explained (GAR-4, CR-A16) |
+| 24 Dec 2026 | Arrows and names to move between trees (GAR-3, CR-A17); pull to refresh from the home screen (UI-5, CR-A18) |
 
 ---
 
@@ -412,3 +417,5 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A14 | 23 Dec 2026 | Trees paid for in one token can come out as another, at an amount staff set (Orange: 50 USDT in, 500,000 ALLI out) | GAR-4, GAR-8 | Done (this change); live with the next ALLIAPP-Current deploy |
 | CR-A15 | 23 Dec 2026 | Garden entries and transfers named in the USDT and ALLI history, so a buy-back refund is recognisable | GAR-8 | Done (this change); live with the next ALLIAPP-Current deploy |
 | CR-A16 | 24 Dec 2026 | Members could not tell why Orange could not be bought; the number of trees can be typed, keeping − and + | GAR-4, GAR-8 | Done (this change); live with the next ALLIAPP-Current deploy |
+| CR-A17 | 24 Dec 2026 | Members could not find the other trees: arrows and names to move between them | GAR-3 | Done (this change); live with the next ALLIAPP-Current deploy |
+| CR-A18 | 24 Dec 2026 | Pull down to refresh for members who open the site from their phone's home screen | UI-5 | Done (this change); live with the next ALLIAPP-Current deploy |
