@@ -118,10 +118,11 @@ export type AlliWithdrawalInfo = {
   walletAddress: string | null;
 };
 
-/** One change to the ALLI held in the ALLI APP balance. Amounts are unsigned decimal strings; the kind gives the direction. */
+/** One change to the ALLI held in the ALLI APP balance. Amounts are decimal strings; what goes out is negative, or a withdrawal. */
 export type AlliEntry = {
   id: string;
-  kind: 'swap' | 'legacy_import' | 'deposit' | 'withdrawal' | 'withdrawal_reversal';
+  kind: 'swap' | 'legacy_import' | 'deposit' | 'withdrawal' | 'withdrawal_reversal' | 'transfer_in' | 'transfer_out'
+    | 'garden_stake' | 'garden_unstake' | 'garden_buyback' | 'garden_commission' | 'garden_collect_fee' | 'garden_sellback';
   amount: string;
   balanceAfter: string;
   /** Stars given up, for a swap. */
@@ -137,7 +138,8 @@ export type AlliOwnWallet = { available: boolean; walletAddress: string | null; 
 export type UsdtTransaction = {
   id: string;
   amount: string;
-  kind: 'deposit' | 'membership_purchase' | 'extra_runs_purchase' | 'commission' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment' | 'legacy_import';
+  kind: 'deposit' | 'membership_purchase' | 'extra_runs_purchase' | 'commission' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment' | 'legacy_import'
+    | 'transfer_in' | 'transfer_out' | 'garden_plant' | 'garden_reward' | 'garden_commission' | 'garden_unstake' | 'garden_buyback';
   createdAt: string;
   generation: number | null;
   fromUsername: string | null;

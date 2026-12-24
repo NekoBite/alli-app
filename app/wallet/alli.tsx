@@ -29,6 +29,14 @@ const ENTRY_LABEL: Record<AlliEntry['kind'], string> = {
   deposit: 'Deposit',
   withdrawal: 'Withdrawal',
   withdrawal_reversal: 'Withdrawal refunded',
+  transfer_in: 'Transfer received',
+  transfer_out: 'Transfer sent',
+  garden_stake: 'Staked in the Garden',
+  garden_unstake: 'Garden trees taken out',
+  garden_buyback: 'Garden trees bought back',
+  garden_commission: 'Garden commission',
+  garden_collect_fee: 'Collect-all fee',
+  garden_sellback: 'Garden trees sold back',
 };
 const newKey = () => `alli-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -291,14 +299,14 @@ export default function AlliScreen() {
             <SectionHeader title="ALLI history" />
             <Card style={styles.list}>
               {history.map((e) => {
-                const out = e.kind === 'withdrawal';
+                const out = e.kind === 'withdrawal' || Number(e.amount) < 0;
                 return (
                   <ListRow
                     key={e.id}
                     icon={e.kind === 'deposit' ? 'download' : out ? 'upload' : e.kind === 'swap' ? 'starFill' : 'coins'}
                     title={e.kind === 'swap' && e.stars ? `${ENTRY_LABEL.swap} (${e.stars} ★)` : ENTRY_LABEL[e.kind]}
                     subtitle={`${new Date(e.createdAt).toLocaleDateString()}${e.txHash ? ` · ${shortAddress(e.txHash, 6, 4)}` : ''}`}
-                    value={`${out ? '−' : '+'}${alli(e.amount)}`}
+                    value={`${out ? '−' : '+'}${alli(Math.abs(Number(e.amount)))}`}
                     valueColor={out ? colors.text : colors.ok}
                     valueSub={`${alli(e.balanceAfter)} after`}
                   />

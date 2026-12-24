@@ -408,3 +408,4 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A12 | 23 Dec 2026 | Google sign-in for people who open links in LINE, Facebook, Instagram and X | ONB-7 | Done (this change); live with the next ALLIAPP-Current deploy |
 | CR-A13 | 23 Dec 2026 | Staff choose whether each tree is sold for ALLI or USDT | GAR-4 | Done (this change); live with the next ALLIAPP-Current deploy |
 | CR-A14 | 23 Dec 2026 | Trees paid for in one token can come out as another, at an amount staff set (Orange: 50 USDT in, 500,000 ALLI out) | GAR-4, GAR-8 | Done (this change); live with the next ALLIAPP-Current deploy |
+| CR-A15 | 23 Dec 2026 | Garden entries and transfers named in the USDT and ALLI history, so a buy-back refund is recognisable | GAR-8 | Done (this change); live with the next ALLIAPP-Current deploy |
