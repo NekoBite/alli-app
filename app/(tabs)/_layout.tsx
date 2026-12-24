@@ -3,7 +3,8 @@ import { type ComponentProps, useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, Text, type IconName } from '@/components';
+import { HeaderMark, Icon, Text, type IconName } from '@/components';
+import { SeasonMark } from '@/features/landing/SeasonMark';
 import { useReferralStore } from '@/features/referrals/store';
 import { colors, fonts, themed, type, useTheme } from '@/theme';
 
@@ -63,14 +64,16 @@ export default function TabsLayout() {
     void useReferralStore.getState().loadRates();
   }, []);
   return (
-    <Tabs
-      tabBar={(props) => <MenuBar {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
-    >
-      {TABS.map((tab) => (
-        <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
-      ))}
-    </Tabs>
+    <HeaderMark.Provider value={<SeasonMark size={28} />}>
+      <Tabs
+        tabBar={(props) => <MenuBar {...props} />}
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
+      >
+        {TABS.map((tab) => (
+          <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
+        ))}
+      </Tabs>
+    </HeaderMark.Provider>
   );
 }
 

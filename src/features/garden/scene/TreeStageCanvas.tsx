@@ -2,12 +2,13 @@
  * The Skia tree stage. Imported directly on iOS and Android (see TreeStage.tsx); on the web it is
  * loaded by TreeStage.web.tsx once CanvasKit is ready, so its default export is the component.
  */
-import { Canvas, Circle, Group, Path, Rect } from '@shopify/react-native-skia';
+import { Canvas, Circle, Group, LinearGradient, Path, RadialGradient, Rect, vec } from '@shopify/react-native-skia';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import {
   Easing,
   useDerivedValue,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withSequence,
@@ -18,6 +19,7 @@ import { Text } from '@/components';
 import { colors, radius, spacing, themed } from '@/theme';
 import { CONDITIONS } from '../rules';
 import type { ConditionId, PlotView } from '../types';
+import { mix } from '../art/trees';
 import { PALETTES, seasonFor, type Season } from './palette';
 import { grassPath } from './shapes';
 import { Sapling, Seedling, Sparkle, Sprout, Tree } from './sprites';
@@ -87,18 +89,22 @@ export function TreeStage({
   const pop = useSharedValue(0);
   const rustle = useSharedValue(0);
   const twinkle = useSharedValue(0);
+  const wind = useSharedValue(0);
+  const still = useReducedMotion();
 
   useEffect(() => {
     pop.value = withTiming(1, { duration: 700, easing: POP });
+    if (still) return;
     twinkle.value = withRepeat(withTiming(1, { duration: 900 }), -1, true);
-  }, [pop, twinkle]);
+    wind.value = withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true);
+  }, [pop, twinkle, wind, still]);
 
   const plantTransform = useDerivedValue(() => {
     const wobble = Math.sin(rustle.value * Math.PI);
     return [
       { translateX: layout.plant.x },
       { translateY: layout.plant.y },
-      { rotate: 0.03 * Math.sin(rustle.value * Math.PI * 2) },
+      { rotate: 0.03 * Math.sin(rustle.value * Math.PI * 2) + 0.022 * (wind.value - 0.5) },
       { scaleX: layout.plant.scale * pop.value * (1 + 0.04 * wobble) },
       { scaleY: layout.plant.scale * pop.value * (1 - 0.03 * wobble) },
     ];
@@ -136,8 +142,13 @@ export function TreeStage({
           style={StyleSheet.absoluteFill}
         >
           <Canvas style={{ width, height }} pointerEvents="none">
-            <Rect x={0} y={0} width={width} height={height} color={palette.sky} />
-            <Circle cx={layout.sun.x} cy={layout.sun.y} r={layout.sun.r} color={palette.sun} />
+            <Rect x={0} y={0} width={width} height={height}>
+              <LinearGradient start={vec(0, 0)} end={vec(0, layout.horizon)} colors={[palette.sky, mix(palette.sky, '#FFF6DC', 0.75)]} />
+            </Rect>
+            <Circle cx={layout.sun.x} cy={layout.sun.y} r={layout.sun.r * 2}>
+              <RadialGradient c={vec(layout.sun.x, layout.sun.y)} r={layout.sun.r * 2} colors={[palette.sun, 'rgba(255, 250, 200, 0)']} />
+            </Circle>
+            <Circle cx={layout.sun.x} cy={layout.sun.y} r={layout.sun.r * 0.8} color={palette.sun} />
             {layout.hills.map((hill, index) => (
               <Circle key={`hill-${index}`} cx={hill.cx} cy={hill.cy} r={hill.r} color={palette.hill} />
             ))}
@@ -146,8 +157,9 @@ export function TreeStage({
               y={layout.horizon}
               width={width}
               height={height - layout.horizon}
-              color={palette.ground}
-            />
+            >
+              <LinearGradient start={vec(0, layout.horizon)} end={vec(0, height)} colors={[mix(palette.ground, '#FFFFFF', 0.16), mix(palette.ground, '#0A2A18', 0.16)]} />
+            </Rect>
             {view.activeConditions.map((id) => {
               const overlay = OVERLAYS[id];
               return overlay ? (

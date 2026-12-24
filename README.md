@@ -168,7 +168,8 @@ src/
 
 The v1 Garden tab was a pager: one tree per page, swipe to the next. Each page is a `react-native-skia`
 stage (`src/features/garden/scene/`) showing the tree at the growth stage its age says and in the
-health its care says, with the sprites and season palettes ported from the open-source p5.js
+health its care says. The trees come from `src/features/garden/art/trees.ts`; the season palettes and
+small plants were ported from the open-source p5.js
 [Garden Project](https://github.com/squigglesdev/Garden-Project) sketch. Under it sit the three
 care meters, the tap meter and the actions.
 

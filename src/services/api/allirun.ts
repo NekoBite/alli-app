@@ -11,6 +11,7 @@
  * switches itself off until staff open it). Everything it does not do yet (the Market, the on-chain ALLI wallet, buying NFT shoes, the card) stays behind a
  * "Coming soon" cover in the screens and is refused here rather than faked.
  */
+import type { ServerSeason } from '@/features/landing/season';
 import { calculateReward } from '@/features/run/rewards';
 import { DEFAULT_SHOE_TIER, type ShoeTier } from '@/features/run/shoes';
 import type { StepRewardResult } from '@/features/run/stepRewards';
@@ -270,8 +271,8 @@ export type PublicInfo = {
   referralRequired: boolean;
   maintenance: boolean;
   maintenanceMessage: string | null;
-  /** The back office's seasonal theme (older servers do not send it). */
-  season?: { mode: string; skip?: string[] };
+  /** The back office's seasonal theme, its dates and its texts (older servers do not send them). */
+  season?: ServerSeason;
 };
 
 let infoCache: Promise<PublicInfo> | null = null;

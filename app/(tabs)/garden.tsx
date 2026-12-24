@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, useWindowDimensions, View, type ViewToken } from 'react-native';
+import { FlatList, ScrollView, useWindowDimensions, View, type ViewToken } from 'react-native';
 
 import { BottomSheet, Button, Card, ConfirmSheet, EmptyState, InviteBanner, Pill, Row, Screen, ScreenHeader, Text, toast } from '@/components';
 import { collectAllLabel, shareLabel, stakeBlock, treePoolKeys, visiblePools, TREES } from '@/features/garden/orchard/rules';
@@ -106,56 +106,60 @@ export default function GardenScreen() {
 
   return (
     <Screen inTabs scroll={false} style={styles.screen}>
-      <View style={styles.top}>
-        <ScreenHeader eyebrow="Stake to earn" title="Garden" right={<StatementButton onPress={() => router.push('/garden/statement')} />} />
-        <Card style={styles.portfolio}>
-          <View style={styles.between}>
-            <Text variant="captionStrong" color={colors.textDim}>
-              Your portfolio
-            </Text>
-            {!orchard.enabled ? <Pill label="Paused" color={colors.warn} /> : null}
-          </View>
-          <Row label="Your trees return" value={`${formatToken(p.alliStaked + p.usdtTreeAlli)} ALLI${p.usdtReturned > 0 ? ` + ${formatToken(p.usdtReturned)} USDT` : ''} · ${p.seeds} trees`} />
-          <Row label="You get per membership sale" value={`${formatToken(p.perMembership)} USDT`} valueColor={p.perMembership > 0 ? colors.ok : undefined} />
-          <Row label="Picked up so far" value={`${formatReward(p.pickedTotal)} USDT`} />
-          {withFruit.length > 0 ? <Button label={collect.label} onPress={collectAll} loading={busy === 'pick'} /> : null}
-          {withFruit.length > 1 && collect.fee > 0 ? (
-            <Text variant="caption" color={colors.textFaint}>
-              Or open a tree and pick up one planting at a time, free.
-            </Text>
-          ) : null}
-        </Card>
-        {ownsOwner && owner ? (
+      {/* The whole page scrolls, so the tree is never squeezed under the portfolio. */}
+      <ScrollView style={styles.flex} showsVerticalScrollIndicator={false}>
+        <View style={styles.top}>
+          <ScreenHeader eyebrow="Stake to earn" title="Garden" right={<StatementButton onPress={() => router.push('/garden/statement')} />} />
           <Card style={styles.portfolio}>
-            <Text variant="captionStrong" color={colors.textDim}>
-              Owner dividends
-            </Text>
-            <Row label="Your share of the owner's pool" value={shareLabel(owner.myShare)} />
-            <Row label="Per membership sale" value={`${formatReward(owner.myPerMembership)} USDT`} valueColor={colors.ok} />
-            <Button label="Open the dividend report" variant="secondary" onPress={() => router.push('/garden/dividends')} />
+            <View style={styles.between}>
+              <Text variant="captionStrong" color={colors.textDim}>
+                Your portfolio
+              </Text>
+              {!orchard.enabled ? <Pill label="Paused" color={colors.warn} /> : null}
+            </View>
+            <Row label="Your trees return" value={`${formatToken(p.alliStaked + p.usdtTreeAlli)} ALLI${p.usdtReturned > 0 ? ` + ${formatToken(p.usdtReturned)} USDT` : ''} · ${p.seeds} trees`} />
+            <Row label="You get per membership sale" value={`${formatToken(p.perMembership)} USDT`} valueColor={p.perMembership > 0 ? colors.ok : undefined} />
+            <Row label="Picked up so far" value={`${formatReward(p.pickedTotal)} USDT`} />
+            {withFruit.length > 0 ? <Button label={collect.label} onPress={collectAll} loading={busy === 'pick'} /> : null}
+            {withFruit.length > 1 && collect.fee > 0 ? (
+              <Text variant="caption" color={colors.textFaint}>
+                Or open a tree and pick up one planting at a time, free.
+              </Text>
+            ) : null}
           </Card>
-        ) : null}
-        {orchard.referralVisible ? <InviteBanner title="Invite gardeners" subtitle={youGetGarden} href="/referrals/garden" /> : null}
-      </View>
-      <View style={styles.tabs}>
-        {pools.map((pool, i) => (
-          <Text key={pool.pool} variant="captionStrong" color={i === index ? colors.accent : colors.textFaint}>
-            {TREES[pool.pool].icon}
-          </Text>
-        ))}
-      </View>
+          {ownsOwner && owner ? (
+            <Card style={styles.portfolio}>
+              <Text variant="captionStrong" color={colors.textDim}>
+                Owner dividends
+              </Text>
+              <Row label="Your share of the owner's pool" value={shareLabel(owner.myShare)} />
+              <Row label="Per membership sale" value={`${formatReward(owner.myPerMembership)} USDT`} valueColor={colors.ok} />
+              <Button label="Open the dividend report" variant="secondary" onPress={() => router.push('/garden/dividends')} />
+            </Card>
+          ) : null}
+          {orchard.referralVisible ? <InviteBanner title="Invite gardeners" subtitle={youGetGarden} href="/referrals/garden" /> : null}
+        </View>
+        <View style={styles.tabs}>
+          {pools.map((pool, i) => (
+            <Text key={pool.pool} variant="captionStrong" color={i === index ? colors.accent : colors.textFaint}>
+              {TREES[pool.pool].icon}
+            </Text>
+          ))}
+        </View>
 
-      <FlatList
-        data={pools}
-        keyExtractor={(pool) => pool.pool}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={VIEWABILITY}
-        renderItem={({ item }) => <PoolPage pool={item} orchard={orchard} width={width} now={now} onPickUp={(id) => void pick(id)} />}
-      />
+        <FlatList
+          data={pools}
+          keyExtractor={(pool) => pool.pool}
+          horizontal
+          extraData={index}
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={VIEWABILITY}
+          renderItem={({ item, index: i }) => <PoolPage active={i === index} pool={item} orchard={orchard} width={width} now={now} onPickUp={(id) => void pick(id)} />}
+        />
+      </ScrollView>
 
       {current && !stakeBlock(current, orchard.activeMember) ? (
         <View style={styles.cta}>
@@ -215,7 +219,7 @@ const styles = themed(() => ({
   portfolio: { gap: spacing.xs },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   tabs: { flexDirection: 'row', justifyContent: 'center', gap: spacing.lg, paddingVertical: spacing.xs },
-  cta: { paddingHorizontal: spacing.gutter },
+  cta: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textFaint },
   dotActive: { backgroundColor: colors.accent, width: 18 },

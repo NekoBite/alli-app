@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { type ReactNode } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/theme';
@@ -7,6 +7,9 @@ import { goBack } from '@/utils/back';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { Text } from './Text';
+
+/** The 28 pt ALLI mark on the tabs: their layout puts in the one that wears the season's hat. */
+export const HeaderMark = createContext<ReactNode>(<Logo size={28} />);
 
 type Props = {
   /** A short line over the title: a greeting, a date, a rate. */
@@ -29,10 +32,11 @@ type Props = {
  * a slot on the right.
  */
 export function ScreenHeader({ eyebrow, title, right, back, titleLines = 1 }: Props) {
+  const mark = useContext(HeaderMark);
   const onBack = typeof back === 'function' ? back : () => goBack(router);
   return (
     <View style={styles.root}>
-      {back ? <BackButton onPress={onBack} /> : <Logo size={28} />}
+      {back ? <BackButton onPress={onBack} /> : mark}
       <View style={styles.stack}>
         {eyebrow ? (
           <Text variant="label" color={colors.textFaint} numberOfLines={1} style={styles.eyebrow}>

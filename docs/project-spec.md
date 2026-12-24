@@ -24,7 +24,7 @@ ALLI is a walking game paid in ALLICOIN on BNB Smart Chain. The app has five tab
 
 | Tab | Purpose | Live on alliapp.io |
 |---|---|---|
-| **Today** | Greeting, the "Buy Run Membership" call to action, invite banner, step dial | Yes |
+| **Today** | Greeting, the "Buy Run Membership" call to action, invite banner, step dial (in a seasonal theme it stands in the theme's animated picture, with the greeting and message) | Yes |
 | **Run** | Record a run, see rewards, history and reports, buy run credits, exchange stars | Yes |
 | **Garden** | Staking trees that grow fruit (design only) | No: "Coming soon" |
 | **Market** | Physical goods for ALLI or USDT | No: "Coming soon" |

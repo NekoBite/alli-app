@@ -27,7 +27,7 @@ export { Radio } from './Radio';
 export { RoundButton } from './RoundButton';
 export { Row } from './Row';
 export { Screen } from './Screen';
-export { BackButton, ScreenHeader } from './ScreenHeader';
+export { BackButton, HeaderMark, ScreenHeader } from './ScreenHeader';
 export { SectionHeader } from './SectionHeader';
 export { Segmented } from './Segmented';
 export { StatTile } from './StatTile';
