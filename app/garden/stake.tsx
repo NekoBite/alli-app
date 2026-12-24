@@ -37,12 +37,15 @@ export default function StakeScreen() {
   const usdt = pool.currency === 'USDT';
   const balance = usdt ? orchard.usdtBalance : orchard.alliBalance;
   const limit = maxSeeds(balance, pool);
-  const count = limit > 0 ? Math.min(seeds, limit) : seeds;
+  // Any number the pool has room for can be chosen; when the balance is short, the page says by how much.
+  const count = Math.max(1, Math.min(seeds, pool.room));
+  const enough = count <= limit;
+  const trees = `${count.toLocaleString('en-US')} tree${count === 1 ? '' : 's'}`;
   const quote = stakeQuote(pool, count);
   const block = stakeBlock(pool, orchard.activeMember);
   const lockEnds = new Date(new Date().setMonth(new Date().getMonth() + orchard.lockMonths));
   const tree = TREES[key];
-  const gap = seedShortfall(balance, pool);
+  const gap = seedShortfall(balance, pool, count);
   const back = pool.returnPerSeed === null ? null : `${formatToken(pool.returnPerSeed * count)} ${pool.returnCurrency}`;
   const oneBack = pool.returnPerSeed === null ? pool.returnCurrency : `${formatToken(pool.returnPerSeed)} ${pool.returnCurrency}`;
 
@@ -50,7 +53,7 @@ export default function StakeScreen() {
     try {
       await stake(pool, count);
       setConfirm(false);
-      toast(`${count} ${tree.tree} tree${count === 1 ? '' : 's'} planted`, 'ok');
+      toast(`${count.toLocaleString('en-US')} ${tree.tree} tree${count === 1 ? '' : 's'} planted`, 'ok');
       router.replace('/(tabs)/garden');
     } catch (e) {
       setConfirm(false);
@@ -58,13 +61,22 @@ export default function StakeScreen() {
     }
   };
 
+  // A top-up can arrive while this page is open, so a short balance is read again before the member is told so.
+  const tryStake = async () => {
+    if (!enough) {
+      await refresh();
+      const now = useOrchardStore.getState().orchard;
+      const p = now?.pools.find((x) => x.pool === key);
+      if (!now || !p || count > maxSeeds(p.currency === 'USDT' ? now.usdtBalance : now.alliBalance, p)) return setNeedMore(true);
+    }
+    setConfirm(true);
+  };
+
   const footer = block ? (
     <Button label={block} disabled onPress={() => undefined} />
-  ) : limit >= 1 ? (
-    <Button label={`Stake ${count} tree${count === 1 ? '' : 's'} · ${formatToken(quote.cost)} ${pool.currency}`} onPress={() => setConfirm(true)} />
   ) : (
-    // Anyone may try: the button is the same, and the answer tells them what a seed takes.
-    <Button label={`Stake 1 tree · ${formatToken(pool.seedSize)} ${pool.currency}`} onPress={() => setNeedMore(true)} />
+    // Anyone may try: the button is the same, and the answer tells them what the trees take.
+    <Button label={`Stake ${trees} · ${formatToken(quote.cost)} ${pool.currency}`} onPress={() => void tryStake()} />
   );
 
   return (
@@ -72,21 +84,21 @@ export default function StakeScreen() {
       <ScreenHeader eyebrow={`${tree.icon} ${tree.tree} · ${poolWho(pool)}`} title={usdt ? 'Buy seeds' : 'Stake ALLI'} back />
       <Card style={styles.card}>
         <Row label="One tree" value={`${formatToken(pool.seedSize)} ${pool.currency}`} />
-        <Row label={`Your ${pool.currency} balance in ALLI APP`} value={`${formatToken(balance)} ${pool.currency}`} valueColor={limit >= 1 ? colors.text : colors.warn} />
+        <Row label={`Your ${pool.currency} balance in ALLI APP`} value={`${formatToken(balance)} ${pool.currency}`} valueColor={enough ? colors.text : colors.warn} />
         <Row label="Room in this pool" value={`${pool.room.toLocaleString('en-US')} trees`} />
         <View style={styles.stepper}>
           <Text variant="bodyStrong">Trees</Text>
-          <Stepper value={count} onChange={setSeeds} min={1} max={Math.max(1, limit)} label="Trees" />
+          <Stepper value={count} onChange={setSeeds} min={1} max={Math.max(1, pool.room)} label="Trees" typed />
         </View>
       </Card>
 
-      {limit < 1 && !block ? (
+      {!enough && !block ? (
         <Card style={styles.card}>
           <Text variant="bodyStrong" color={colors.warn}>
-            One tree takes {formatToken(gap.need)} {pool.currency}
+            {count === 1 ? 'One tree takes' : `${trees} take`} {formatToken(gap.need)} {pool.currency}
           </Text>
           <Text variant="caption" color={colors.textDim}>
-            You have {formatToken(balance)} {pool.currency} in ALLI APP, so you need {formatToken(gap.short)} more. {usdt ? 'Top up USDT, then buy.' : 'Deposit ALLI, then stake.'} It is locked for {orchard.lockMonths} months, then each tree comes out as {oneBack}.
+            You have {formatToken(balance)} {pool.currency} in ALLI APP, so you need {formatToken(gap.short)} more. {usdt ? 'USDT in another wallet or on an exchange does not count until you deposit it here.' : 'Deposit ALLI, then stake.'} It is locked for {orchard.lockMonths} months, then each tree comes out as {oneBack}.
           </Text>
         </Card>
       ) : null}
@@ -110,7 +122,7 @@ export default function StakeScreen() {
 
       <BottomSheet
         visible={needMore}
-        title={`You need ${formatToken(gap.need)} ${pool.currency} for a tree`}
+        title={`You need ${formatToken(gap.need)} ${pool.currency} for ${count === 1 ? 'a tree' : trees}`}
         onClose={() => setNeedMore(false)}
         actions={
           <Button
@@ -123,7 +135,7 @@ export default function StakeScreen() {
         }
       >
         <Text variant="body" color={colors.textDim}>
-          {`One tree is ${formatToken(gap.need)} ${pool.currency} and is locked for ${orchard.lockMonths} months. You have ${formatToken(balance)} ${pool.currency} in ALLI APP, ${formatToken(gap.short)} short. ${usdt ? 'Top up USDT, then buy.' : 'Add it to your ALLI APP wallet, then stake.'}`}
+          {`One tree is ${formatToken(pool.seedSize)} ${pool.currency} and is locked for ${orchard.lockMonths} months. You have ${formatToken(balance)} ${pool.currency} in ALLI APP, ${formatToken(gap.short)} short. ${usdt ? 'USDT in another wallet or on an exchange does not count until you deposit it here.' : 'Add it to your ALLI APP wallet, then stake.'}`}
         </Text>
       </BottomSheet>
 
@@ -133,7 +145,7 @@ export default function StakeScreen() {
         eyebrow="Garden"
         lines={[
           { label: 'Tree', value: `${tree.icon} ${tree.tree}` },
-          { label: 'Trees', value: String(count) },
+          { label: 'Trees', value: count.toLocaleString('en-US') },
           { label: 'Your share after this', value: shareLabel(quote.share) },
           { label: 'Locked until', value: lockEnds.toLocaleDateString() },
           ...(back ? [{ label: 'Then you take out', value: back }] : []),

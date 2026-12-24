@@ -219,7 +219,8 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
   each one's lock.
 - **GAR-4** A member **stakes ALLI** or **buys seeds with USDT** from their in-app balance, whichever staff set for that
   pool (`currency`; USDT for the USDT tree and ALLI for the rest at the start) (`app/garden/stake`):
-  a whole number of trees limited by balance and by room in the pool, the share after, a confirm sheet, and the lock and
+  a whole number of trees, typed or set with − and +, up to the room in the pool. When the balance is short the page says
+  by how much and that only money in ALLI APP counts, after reading the balance again. Then the share after, a confirm sheet, and the lock and
   what the trees come out as (`returnPerSeed` in `returnCurrency`, ALLI or USDT, set by staff per pool) stated before
   they pay. The app sends back the `terms` it showed, and the server refuses if they have changed. Rewards are described as variable and not guaranteed.
 - **GAR-5** When a member **cannot** stake in a pool the page says why in one line (given by the ALLI team; not open; for OTC
@@ -379,6 +380,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | 22 Dec 2026 | The membership popup: join, and expired (ACC-6) |
 | 22 Dec 2026 | Members can report a problem from any screen (ERR-2) |
 | 23 Dec 2026 | A way out of the browsers inside LINE, Facebook, Messenger, Instagram and X, for Google sign-in (ONB-7) |
+| 24 Dec 2026 | The number of trees can be typed, and a short balance is explained (GAR-4, CR-A16) |
 
 ---
 
@@ -409,3 +411,4 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A13 | 23 Dec 2026 | Staff choose whether each tree is sold for ALLI or USDT | GAR-4 | Done (this change); live with the next ALLIAPP-Current deploy |
 | CR-A14 | 23 Dec 2026 | Trees paid for in one token can come out as another, at an amount staff set (Orange: 50 USDT in, 500,000 ALLI out) | GAR-4, GAR-8 | Done (this change); live with the next ALLIAPP-Current deploy |
 | CR-A15 | 23 Dec 2026 | Garden entries and transfers named in the USDT and ALLI history, so a buy-back refund is recognisable | GAR-8 | Done (this change); live with the next ALLIAPP-Current deploy |
+| CR-A16 | 24 Dec 2026 | Members could not tell why Orange could not be bought; the number of trees can be typed, keeping − and + | GAR-4, GAR-8 | Done (this change); live with the next ALLIAPP-Current deploy |

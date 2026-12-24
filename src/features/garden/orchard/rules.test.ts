@@ -61,6 +61,7 @@ describe('orchard rules', () => {
   it('tells a member what one seed takes and what they are short', () => {
     expect(seedShortfall(250_000, pool())).toEqual({ need: 1_000_000, short: 750_000 });
     expect(seedShortfall(2_000_000, pool()).short).toBe(0);
+    expect(seedShortfall(60, pool({ seedSize: 50 }), 3)).toEqual({ need: 150, short: 90 });
   });
 
   it('says why a pool cannot be staked', () => {

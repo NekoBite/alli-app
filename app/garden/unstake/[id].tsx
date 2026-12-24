@@ -74,7 +74,7 @@ export default function UnstakeScreen() {
         <Text variant="bodyStrong">{groveTitle(grove)}</Text>
         <View style={styles.stepper}>
           <Text variant="bodyStrong">Trees to take out</Text>
-          <Stepper value={count} onChange={setSeeds} min={1} max={grove.seeds} label="Trees" />
+          <Stepper value={count} onChange={setSeeds} min={1} max={grove.seeds} label="Trees" typed />
         </View>
         <Row label="You receive" value={receive} emphasis />
         <Row label="Your share of the pool after" value={shareLabel(shareAfter)} />
