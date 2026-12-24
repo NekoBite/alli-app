@@ -29,6 +29,7 @@ import { isAllirun } from '@/config/env';
 import { leaveLine } from '@/features/auth/inAppBrowser';
 import { nextOnboardingRoute } from '@/features/auth/onboardingStep';
 import { useAuthStore } from '@/features/auth/store';
+import { PullToRefresh } from '@/features/refresh/PullToRefresh';
 import { resolveScheme, useSettingsStore } from '@/features/settings/store';
 import { ReportProblem } from '@/features/support/ReportProblem';
 import { installErrorReporting, reportError, setErrorScreen } from '@/services/errorReport';
@@ -194,6 +195,7 @@ export default function RootLayout() {
         <Stack.Screen name="r/[code]" />
       </Stack>
       {signedIn ? <ReportProblem /> : null}
+      <PullToRefresh />
       <ToastHost />
       <DemoRibbon />
     </SafeAreaProvider>
