@@ -18,6 +18,7 @@ import { Icon, Logo, Text } from '@/components';
 import { colors, radius, spacing, themed } from '@/theme';
 
 import { type Accessory } from './Decor';
+import { LogoAccessory } from './LogoAccessory';
 
 /**
  * The pieces of the front page's hero. Every loop here uses transform and opacity only, and every piece shows a still
@@ -26,8 +27,8 @@ import { type Accessory } from './Decor';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/** Slow drifting glows of brand green behind the hero. Decoration only. */
-export function Aurora({ width, height }: { width: number; height: number }) {
+/** Slow drifting glows behind the hero, in brand green or a theme's colours. Decoration only. */
+export function Aurora({ width, height, glow }: { width: number; height: number; glow?: readonly [string, string, string] }) {
   const still = useReducedMotion();
   const t = useSharedValue(0);
   useEffect(() => {
@@ -38,15 +39,21 @@ export function Aurora({ width, height }: { width: number; height: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: -40 + t.value * 80 }, { translateY: t.value * 30 }] }));
   const b = useAnimatedStyle(() => ({ transform: [{ translateX: 50 - t.value * 100 }, { translateY: 20 - t.value * 40 }] }));
   const blob = Math.max(width, height) * 0.9;
+  const [one, two, three] = glow ?? [colors.primary, colors.primaryLight, null];
 
   return (
     <View pointerEvents="none" style={[styles.fill, { overflow: 'hidden' }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.View style={[{ position: 'absolute', left: -blob * 0.35, top: -blob * 0.3 }, a]}>
-        <Glow id="aurora-a" size={blob} color={colors.primary} opacity={0.28} />
+        <Glow id="aurora-a" size={blob} color={one} opacity={0.28} />
       </Animated.View>
       <Animated.View style={[{ position: 'absolute', right: -blob * 0.4, top: height * 0.15 }, b]}>
-        <Glow id="aurora-b" size={blob * 0.8} color={colors.primaryLight} opacity={0.18} />
+        <Glow id="aurora-b" size={blob * 0.8} color={two} opacity={glow ? 0.26 : 0.18} />
       </Animated.View>
+      {three ? (
+        <Animated.View style={[{ position: 'absolute', left: width * 0.1, bottom: -blob * 0.35 }, b]}>
+          <Glow id="aurora-c" size={blob * 0.7} color={three} opacity={0.24} />
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -67,9 +74,9 @@ function Glow({ id, size, color, opacity }: { id: string; size: number; color: s
 
 /**
  * The logo in the middle of a running track: the track draws itself once, a runner dot laps it, and two rings pulse
- * out from the logo. A theme's `accessory` (a hat, a bow tie…) is placed on it.
+ * out from the logo. A theme's `accessory` (a hat, a bow tie…) is placed on it. `onPicture`: colours that show on any sky.
  */
-export function LogoHalo({ size, accessory }: { size: number; accessory?: Accessory }) {
+export function LogoHalo({ size, accessory, onPicture }: { size: number; accessory?: Accessory; onPicture?: boolean }) {
   const still = useReducedMotion();
   const box = size * 2;
   const r = box / 2 - 4;
@@ -95,13 +102,13 @@ export function LogoHalo({ size, accessory }: { size: number; accessory?: Access
     const p = (pulse.value + 0.5) % 1;
     return { opacity: 0.45 * (1 - p), transform: [{ scale: 1 + p * 0.7 }] };
   });
-  const ringStyle = { position: 'absolute' as const, width: size, height: size, borderRadius: size * 0.22, borderWidth: 2, borderColor: colors.primary };
+  const ringStyle = { position: 'absolute' as const, width: size, height: size, borderRadius: size * 0.22, borderWidth: 2, borderColor: onPicture ? '#FFFFFF' : colors.primary };
 
   return (
     <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
       <View pointerEvents="none" style={styles.fill} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Svg width={box} height={box}>
-          <Circle cx={box / 2} cy={box / 2} r={r} stroke={colors.border} strokeWidth={2} fill="none" />
+          <Circle cx={box / 2} cy={box / 2} r={r} stroke={onPicture ? 'rgba(255, 255, 255, 0.45)' : colors.border} strokeWidth={2} fill="none" />
           <AnimatedCircle
             cx={box / 2}
             cy={box / 2}
@@ -130,23 +137,7 @@ export function LogoHalo({ size, accessory }: { size: number; accessory?: Access
       <View style={styles.logoShadow}>
         <Logo size={size} />
       </View>
-      {accessory ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            width: size,
-            height: size,
-            alignItems: 'center',
-            justifyContent: 'center',
-            // Centred on: the top-right corner, the top edge's middle, or the bottom edge's middle.
-            left: box / 2 - size / 2 + (accessory.at === 'corner' ? size * 0.42 : 0),
-            top: box / 2 - size / 2 + (accessory.at === 'corner' ? -size * 0.52 : accessory.at === 'top' ? -size * 0.7 : size * 0.52),
-          }}
-        >
-          {accessory.draw(size)}
-        </View>
-      ) : null}
+      <LogoAccessory size={size} accessory={accessory} />
     </View>
   );
 }

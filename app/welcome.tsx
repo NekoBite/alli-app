@@ -1,21 +1,21 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, Icon, Logo, RankBadge, Text, type IconName } from '@/components';
 import { isAllirun } from '@/config/env';
-import { Particles, StringLights } from '@/features/landing/Decor';
+import { accessories, Particles, StringLights } from '@/features/landing/Decor';
 import { Aurora, LiveStats, LogoHalo, NewYearCountdown, RotatingLine, ScrollCue, Shimmer, type Stat } from '@/features/landing/Hero';
-import { currentSeason, type Season } from '@/features/landing/season';
-import { forScheme, THEMES } from '@/features/landing/themes';
-import { publicInfo, type PublicInfo } from '@/services/api/allirun';
+import { Hill, Scene } from '@/features/landing/Scene';
+import { linesFor } from '@/features/landing/themes';
+import { useSeason } from '@/features/landing/useSeason';
 import { colors, radius, spacing, themed, useTheme } from '@/theme';
 
 /**
  * The front page, for every signed-out visitor: the landing of the old member page (/classic) brought into the app.
  * An animated hero (the logo on a running track, a rotating line, "Run The Future. Earn The Glow.", live figures from the
- * server's settings), dressed for a holiday when one is on (see `features/landing/season.ts`), then what ALLI is, how it works, the
+ * server's settings), dressed for the season with its animated picture, words and colours (see `features/landing/season.ts`), then what ALLI is, how it works, the
  * membership and referral programme with the live price and commission levels, ALLICOIN, questions, and the way in:
  * Sign up (create an account, then onboarding) or Log in.
  */
@@ -61,36 +61,19 @@ export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const [info, setInfo] = useState<PublicInfo | null>(null);
-  const [infoFailed, setInfoFailed] = useState(false);
+  // `info`: the live price, run cycles and commission levels, so the page never promises what the system does not pay.
+  const { theme, info } = useSeason();
   const [open, setOpen] = useState<number | null>(null);
   const go = (mode: 'signup' | 'signin') => router.push({ pathname: '/sign-in', params: { mode } });
-
-  // The live price, run cycles and commission levels, so the page never promises what the system does not pay.
-  useEffect(() => {
-    if (!isAllirun) return;
-    let live = true;
-    publicInfo().then(
-      (i) => live && setInfo(i),
-      () => live && setInfoFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
 
   const content = Math.min(width, MAX) - spacing.gutter * 2;
   const cols = width >= 900 ? 4 : width >= 560 ? 2 : 1;
   const cardWidth = (content - spacing.md * (cols - 1)) / cols;
   const wide = width >= 700;
   const orb = wide ? 112 : 84;
-  // The live site waits for the back office's choice (in the public info) before decorating; without it, the calendar.
-  const season: Season = useMemo(() => {
-    if (isAllirun && !info && !infoFailed) return currentSeason({ server: { mode: 'off' } });
-    return currentSeason({ server: info?.season ?? null });
-  }, [info, infoFailed]);
-  const theme = THEMES[season];
-  const dark = scheme === 'dark';
+  const picture = theme?.picture;
+  const accent = picture?.accent[scheme === 'dark' ? 'dark' : 'light'] ?? colors.accent;
+  const pictureHeight = wide ? 340 : 222;
   const scroller = useRef<ScrollView>(null);
   const [hero, setHero] = useState({ w: 0, h: 0 });
   const [heroInView, setHeroInView] = useState(true);
@@ -120,7 +103,6 @@ export default function WelcomeScreen() {
           </View>
         </View>
       </View>
-      {theme.lights ? <StringLights width={width} bulbs={forScheme(theme.lights, dark)} /> : null}
 
       <ScrollView
         ref={scroller}
@@ -131,31 +113,35 @@ export default function WelcomeScreen() {
           if (inView !== heroInView) setHeroInView(inView);
         }}
       >
-        {/* Hero: full width, so the glow and the snow reach the edges. */}
+        {/* Hero: full width, so the picture, the glow and the particles reach the edges. */}
         <View style={styles.heroWrap} onLayout={(e) => setHero({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-          <Aurora width={hero.w} height={hero.h} />
-          {theme.particles ? (
-            <Particles
-              key={season}
-              spec={{ ...theme.particles, colors: forScheme(theme.particles.colors, dark) }}
-              width={hero.w}
-              height={hero.h}
-              active={heroInView}
-              count={wide ? 40 : 22}
-            />
+          {picture ? (
+            <>
+              <Scene key={theme.id} picture={picture} width={hero.w} height={pictureHeight} active={heroInView} style={styles.picture} />
+              <Hill width={hero.w} top={pictureHeight} color={colors.bg} />
+            </>
+          ) : null}
+          <Aurora width={hero.w} height={hero.h} glow={picture?.glow} />
+          {picture ? (
+            <>
+              <Particles key={theme.id} spec={picture.particles} width={hero.w} height={hero.h} active={heroInView} count={wide ? 40 : 22} />
+              <StringLights width={hero.w} bulbs={picture.lights} active={heroInView} />
+            </>
           ) : null}
           <View style={styles.hero}>
-            <LogoHalo size={orb} accessory={theme.accessory} />
+            <View style={picture ? [styles.onPicture, { height: pictureHeight - spacing.lg }] : undefined}>
+              <LogoHalo size={orb} accessory={theme ? accessories[theme.accessory] : undefined} onPicture={!!picture} />
+            </View>
             <View style={styles.badge}>
-              <Icon name={theme.badgeIcon} size={16} color={theme.badgeColor ?? colors.accent} />
-              <Text variant="label" color={colors.accent}>
-                {theme.badge}
+              <Icon name={theme?.icon ?? 'lightning'} size={16} color={theme?.iconColor ?? colors.accent} />
+              <Text variant="label" color={accent} center style={styles.badgeText}>
+                {theme ? `${theme.text.greeting} · Move-to-Earn` : 'Move-to-Earn · BNB Smart Chain'}
               </Text>
             </View>
-            {theme.countdown ? <NewYearCountdown /> : null}
-            <RotatingLine key={season} lines={theme.rotating} color={colors.textDim} />
+            {theme?.countdown ? <NewYearCountdown /> : null}
+            <RotatingLine key={theme?.id ?? 'plain'} lines={linesFor(theme)} color={colors.textDim} />
             <Text variant={wide ? 'hero' : 'titleLarge'} center style={styles.h1} accessibilityRole="header">
-              {theme.lead} <Text variant={wide ? 'hero' : 'titleLarge'} color={colors.accent}>Earn The Glow.</Text>
+              {theme?.text.headline ?? 'Run The Future.'} <Text variant={wide ? 'hero' : 'titleLarge'} color={accent}>Earn The Glow.</Text>
             </Text>
             <Text variant="subtitle" center color={colors.textDim} style={styles.lead}>
               Turn your daily run into real on-chain rewards, and grow with a transparent referral programme paid in ALLICOIN and USDT.
@@ -370,6 +356,9 @@ const styles = themed(() => ({
   page: { width: '100%', maxWidth: MAX, paddingHorizontal: spacing.gutter, alignSelf: 'center', gap: spacing.xxl },
   heroWrap: { width: '100%', overflow: 'hidden', marginBottom: spacing.xl },
   hero: { width: '100%', maxWidth: MAX, alignSelf: 'center', alignItems: 'center', gap: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md, paddingHorizontal: spacing.gutter },
+  picture: { position: 'absolute', left: 0, top: 0 },
+  onPicture: { justifyContent: 'center' },
+  badgeText: { flexShrink: 1 },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -85,8 +85,8 @@ export const DEAD_TINT = '#8A8F8C';
 /** Sparkles: the day's stars waiting to be collected. */
 export const SPARKLE = '#FFD84D';
 export const SPARKLE_GLOW = '#FFF2A8';
-/** Outline weight, in scene units, matching the sketch's strokeWeight(2). */
-export const OUTLINE = '#1B1B1B';
+/** The line around the small plants and sparkles: soft, so they sit well beside the painted trees. */
+export const OUTLINE = 'rgba(27, 27, 27, 0.35)';
 
 /** Meteorological seasons by month (0 = January). */
 export function seasonFor(date: Date = new Date()): Season {

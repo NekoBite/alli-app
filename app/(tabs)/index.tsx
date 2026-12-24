@@ -33,7 +33,7 @@ import { weekGoals } from '@/features/run/goals';
 import { REWARD_RULES } from '@/features/run/rewards';
 import { stepAllowance } from '@/features/run/stepRewards';
 import { useRunStore } from '@/features/run/store';
-import { StepRing } from '@/features/run/ui/StepRing';
+import { StepCard } from '@/features/run/ui/StepCard';
 import { WeekStrip } from '@/features/run/ui/WeekStrip';
 import { useWalletStore } from '@/features/wallet/store';
 import { accountApi, type Account } from '@/services/api';
@@ -138,15 +138,11 @@ export default function TodayScreen() {
         />
 
 
-        <Card style={styles.ringCard}>
-          <StepRing steps={run.profile.stepsToday} goal={allowance ?? REWARD_RULES.dailyStepGoal}>
-            <RoundButton
-              icon="play"
-              label="Start a run"
-              disabled={!canRun.ok}
-              onPress={() => router.push('/run/active')}
-            />
-          </StepRing>
+        <StepCard
+          steps={run.profile.stepsToday}
+          goal={allowance ?? REWARD_RULES.dailyStepGoal}
+          button={<RoundButton icon="play" label="Start a run" disabled={!canRun.ok} onPress={() => router.push('/run/active')} />}
+        >
           {allowance !== null ? (
             <Text variant="caption" color={colors.textDim} center>
               {run.entitlement.runsLeft === 1
@@ -159,7 +155,7 @@ export default function TodayScreen() {
               {canRun.reason}
             </Text>
           ) : null}
-        </Card>
+        </StepCard>
 
         <Metrics
           items={[
@@ -264,7 +260,6 @@ const styles = themed(() => ({
   stack: { gap: spacing.lg },
   membership: { marginHorizontal: 2 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  ringCard: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
   progress: { gap: spacing.lg },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   chip: {

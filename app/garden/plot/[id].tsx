@@ -39,8 +39,10 @@ function PlotScreen() {
   useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const view = useGardenStore((state) => state.views().find((plot) => plot.id === id));
+  // Subscribed to the garden itself: `views()` builds new objects every time, and a selector that does so never settles.
+  useGardenStore((state) => state.garden);
   const allViews = useGardenStore((state) => state.views);
+  const view = allViews().find((plot) => plot.id === id);
   const tap = useGardenStore((state) => state.tap);
   const claim = useGardenStore((state) => state.claim);
 

@@ -1,24 +1,28 @@
 import { Platform } from 'react-native';
 
 /**
- * Holiday themes for the front page. A theme changes the hero's words and adds its decoration (themes.tsx); outside
- * every theme the page is the plain one.
+ * Seasonal themes for the front page, the sign-in page and the member's home. A theme changes the words (themes.ts) and
+ * adds its animated picture (scenes.json, drawn by Scene.tsx); outside every theme the pages are the plain ones.
  *
  * The calendar is the same as the server's `src/services/season.js` (NekoBite/ALLIAPP-Current). Change both together.
  * Here the dates are the visitor's own calendar date.
  *
  * Which theme shows, first match wins:
  * 1. On the web, `?season=<id>` or `?season=none` in the address (a preview, for that visitor only).
- * 2. The back office's choice (Seasonal theme page), sent in /api/public/info: 'off', or a theme's id.
+ * 2. The back office's choice (Seasonal themes page), sent in /api/public/info: 'off', or a theme's id.
  * 3. `EXPO_PUBLIC_SEASON` at build time: `none` or a theme's id.
- * 4. The calendar, skipping the themes the back office unticked.
+ * 4. The calendar, skipping the themes the back office switched off and using the From and To dates it picked.
  */
-export const SEASON_IDS = ['newyear', 'christmas', 'valentines', 'lunarnewyear', 'easter', 'mothersday', 'fathersday', 'halloween', 'thanksgiving', 'summer', 'fall'] as const;
+export const SEASON_IDS = ['newyear', 'christmas', 'valentines', 'lunarnewyear', 'easter', 'mothersday', 'fathersday', 'halloween', 'thanksgiving', 'summer', 'fall', 'spring', 'winter'] as const;
 export type ThemeId = (typeof SEASON_IDS)[number];
 export type Season = 'none' | ThemeId;
 
-/** What the server sends: 'auto', 'off' or a theme's id, and the themes the calendar skips. */
-export type ServerSeason = { mode: string; skip?: string[] };
+/** Dates the back office picked in place of the calendar's: by theme, then by the year of the occurrence. */
+export type SeasonDates = Record<string, Record<string, { from: string; to: string }>>;
+/** The texts of a theme the back office can reword. */
+export type SeasonText = { greeting: string; headline: string; line: string; message: string };
+/** What the server sends: 'auto', 'off' or a theme's id, the themes the calendar skips, and the picked dates and edited texts. */
+export type ServerSeason = { mode: string; skip?: string[]; dates?: SeasonDates; messages?: Record<string, Partial<SeasonText>> };
 
 const DAY = 86_400_000;
 
@@ -51,8 +55,31 @@ function nthWeekday(y: number, m: number, weekday: number, n: number): number {
   return at(y, m, 1 + ((weekday - first + 7) % 7) + (n - 1) * 7);
 }
 
-/** Each theme's first and last day in a year. New Year is the one that starts in this year. */
-export function seasonWindows(y: number): Record<ThemeId, [number, number]> {
+/** A real 'YYYY-MM-DD' as a UTC timestamp, else null. */
+function parseDay(text: unknown): number | null {
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+  const ts = Date.parse(`${text}T00:00:00Z`);
+  return Number.isNaN(ts) || new Date(ts).toISOString().slice(0, 10) !== text ? null : ts;
+}
+
+/** A picked range for the occurrence of `year`, or null if it is missing or not usable (the server's rules). */
+function pickedWindow(range: { from?: string; to?: string } | undefined, year: number): [number, number] | null {
+  const from = parseDay(range?.from);
+  const to = parseDay(range?.to);
+  if (from === null || to === null || to < from || to - from > 365 * DAY) return null;
+  const near = (ts: number) => Math.abs(new Date(ts).getUTCFullYear() - year) <= 1;
+  return near(from) && near(to) ? [from, to] : null;
+}
+
+/** Each theme's first and last day in a year, with the back office's picked dates in place of the calendar's. */
+export function seasonWindows(y: number, dates: SeasonDates = {}): Record<ThemeId, [number, number]> {
+  const windows = presetWindows(y);
+  for (const id of SEASON_IDS) windows[id] = pickedWindow(dates[id]?.[y], y) ?? windows[id];
+  return windows;
+}
+
+/** The calendar's own dates. New Year and Winter are the ones that start in this year. */
+function presetWindows(y: number): Record<ThemeId, [number, number]> {
   const [em, ed] = easterSunday(y);
   const easter = at(y, em, ed);
   const mothers = nthWeekday(y, 5, 0, 2); // second Sunday of May
@@ -73,26 +100,27 @@ export function seasonWindows(y: number): Record<ThemeId, [number, number]> {
     thanksgiving: [thanks - 6 * DAY, thanks + 3 * DAY],
     summer: [at(y, 6, 1), at(y, 8, 31)],
     fall: [at(y, 9, 1), at(y, 11, 30)],
+    spring: [at(y, 3, 1), at(y, 5, 31)],
+    winter: [at(y, 12, 1), at(y + 1, 3, 1) - DAY], // to the last day of February
   };
 }
 
 const isTheme = (v: unknown): v is ThemeId => typeof v === 'string' && (SEASON_IDS as readonly string[]).includes(v);
 
 /**
- * The theme a calendar date falls in, by the calendar alone, skipping `skip`. Lunar New Year wins from its New Year's
+ * The theme a calendar date falls in, skipping `skip` and using the picked `dates`. Lunar New Year wins from its New Year's
  * Day to the 7th day; on the other days Valentine's Day wins its own week.
  */
-export function seasonOn(date: Date, skip: readonly string[] = []): Season {
+export function seasonOn(date: Date, skip: readonly string[] = [], dates: SeasonDates = {}): Season {
   const y = date.getFullYear();
   const t = at(y, date.getMonth() + 1, date.getDate());
-  const now = seasonWindows(y);
-  const last = seasonWindows(y - 1);
-  const lnyStart = now.lunarnewyear[0] + 3 * DAY;
-  if (!skip.includes('lunarnewyear') && now.lunarnewyear[0] <= now.lunarnewyear[1] && t >= lnyStart && t <= lnyStart + 7 * DAY) return 'lunarnewyear';
-  for (const id of SEASON_IDS) {
-    if (skip.includes(id)) continue;
-    if ((t >= now[id][0] && t <= now[id][1]) || (t >= last[id][0] && t <= last[id][1])) return id;
-  }
+  // Last year's New Year runs into January, and a picked range may start in the year before its occurrence.
+  const years = [y - 1, y, y + 1].map((year) => seasonWindows(year, dates));
+  const on = (id: ThemeId) => years.some((w) => t >= w[id][0] && t <= w[id][1]);
+  const lunar = LUNAR_NEW_YEAR[y];
+  const day = lunar ? at(y, lunar[0], lunar[1]) : null;
+  if (!skip.includes('lunarnewyear') && day !== null && t >= day && t <= day + 7 * DAY && on('lunarnewyear')) return 'lunarnewyear';
+  for (const id of SEASON_IDS) if (!skip.includes(id) && on(id)) return id;
   return 'none';
 }
 
@@ -115,5 +143,5 @@ export function currentSeason({
   const mode = server?.mode;
   if (mode === 'off') return 'none';
   if (isTheme(mode)) return mode;
-  return pick(build) ?? seasonOn(now, server?.skip ?? []);
+  return pick(build) ?? seasonOn(now, server?.skip ?? [], server?.dates ?? {});
 }

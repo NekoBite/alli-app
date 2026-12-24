@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button, Card, Pill, ProgressBar, Row, Text, toast } from '@/components';
 import { colors, spacing, themed } from '@/theme';
@@ -17,12 +17,14 @@ type Props = {
   orchard: Orchard;
   width: number;
   now: number;
+  /** The page in view: only its tree moves. */
+  active: boolean;
   /** Picks up one planting's fruit (free) and shows the popup (owned by the Garden screen). */
   onPickUp: (groveId: string) => void;
 };
 
 /** One pool: its tree with the member's fruit, how full it is, the member's share, and their stakes in it. */
-export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
+export function PoolPage({ pool, orchard, width, now, active, onPickUp }: Props) {
   const router = useRouter();
   const { dew, busy } = useOrchardStore();
   const groves = orchard.groves.filter((g) => g.pool === pool.pool && g.status !== 'sold');
@@ -44,10 +46,10 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
   };
 
   return (
-    <ScrollView style={{ width }} showsVerticalScrollIndicator={false}>
+    <View style={{ width }}>
       {/* No tree until the member has a seed in this pool (or one waiting for approval). */}
       {groves.length > 0 ? (
-        <GroveScene pool={pool.pool} stage={stage} fruit={fruit} width={width} onPickFruit={() => fullest && onPickUp(fullest.id)} busy={quiet} />
+        <GroveScene pool={pool.pool} stage={stage} fruit={fruit} width={width} onPickFruit={() => fullest && onPickUp(fullest.id)} busy={quiet} active={active} />
       ) : null}
       <View style={styles.body}>
         <View style={styles.plaqueRow}>
@@ -122,7 +124,7 @@ export function PoolPage({ pool, orchard, width, now, onPickUp }: Props) {
           <StakeCard key={g.id} grove={g} now={now} onPickUp={() => onPickUp(g.id)} busy={busy === `pick:${g.id}`} quiet={quiet} />
         ))}
       </View>
-    </ScrollView>
+    </View>
   );
 }
 

@@ -65,7 +65,10 @@ npm run web          # mock mode (the demo's sample orchard). The dev error over
 - **`src/features/garden/orchard/`:** `types.ts`, `rules.ts` (the trees and icons, `TREE_POOLS` (everything but the owner's),
   `stakeBlock` (why a member cannot stake), `stakeQuote`, `collectAllLabel`, lock and share maths), `store.ts` (zustand; keys
   for stake and unstake survive until the server answers), `ui/PoolPage.tsx` (a tree's page and its stakes),
-  `ui/GroveScene.tsx` (the placeholder scene: React Native views, no Skia, so nothing downloads CanvasKit).
+  `ui/GroveScene.tsx` (the animated tree in its landscape: SVG, no Skia, so nothing downloads CanvasKit).
+- **`src/features/garden/art/`:** `trees.ts` (every tree, fruit and young plant, drawn in code), `orchard.ts` (the landscape by
+  the member's clock, and what each seasonal theme hangs on the trees), `TreeArt.tsx` (draws them as SVG). The v1 stage
+  (`scene/sprites.tsx`) draws the same trees in Skia.
 - **`src/services/api/orchard.ts`:** `OrchardApi`, the **live adapter** (`/api/me/garden/*`, chosen when
   `EXPO_PUBLIC_DATA_SOURCE=allirun`) and the **mock** for the demo (a sample orchard with a collect-all fee of 10 ALLI).
   `orchard.test.ts` covers both.

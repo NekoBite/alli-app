@@ -1,4 +1,5 @@
-import { Circle, Group, Line, Oval, Paint, Path, Rect, RoundedRect } from '@shopify/react-native-skia';
+import { Circle, Group, Line, LinearGradient, Oval, Paint, Path, Rect, RoundedRect, Skia, vec } from '@shopify/react-native-skia';
+import { useMemo } from 'react';
 
 import type { Health } from '../types';
 import {
@@ -10,15 +11,15 @@ import {
   type Season,
   type SeasonPalette,
 } from './palette';
-import { grassPath, starPath, trianglePath, trunkPath } from './shapes';
+import { grassPath, starPath, trianglePath } from './shapes';
+import { bareTree, firTree, leafyTree, saplingLayers, sproutLayers, type Layer } from '../art/trees';
 
 /**
- * The plants, ported shape for shape from the Garden Project sketch. Each
- * sprite draws with its base at the origin in sketch units (a full tree is
- * 230 tall); the scene positions and scales them.
- *
- * Every shape gets the sketch's black 2px outline by drawing it twice — once
- * filled, once stroked — via the two Paint children in `<Outlined>`.
+ * The plants. Each sprite draws with its base at the origin in sketch units (a
+ * full tree is about 230 tall); the scene positions and scales them. The trees
+ * are the painted layers of `../art/trees.ts`; the flowers of the sprout stage
+ * and the ground come from the Garden Project sketch, with a soft outline
+ * (`<Outlined>`: filled, then stroked).
  */
 
 const STROKE = 2;
@@ -45,6 +46,32 @@ function Soft({ cx, cy, r, fill }: { cx: number; cy: number; r: number; fill: st
   return <Circle cx={cx} cy={cy} r={r} color={fill} />;
 }
 
+/** The painted layers of `art/trees.ts`. */
+function Layers({ layers }: { layers: readonly Layer[] }) {
+  const shapes = useMemo(
+    () => layers.flatMap((layer) => {
+      const path = Skia.Path.MakeFromSVGString(layer.d);
+      return path ? [{ layer, path, bounds: path.getBounds() }] : [];
+    }),
+    [layers],
+  );
+  return (
+    <>
+      {shapes.map(({ layer: { fill, stroke, width = 1, opacity = 1 }, path, bounds }, i) => (
+        <Group key={i} opacity={opacity}>
+          {typeof fill === 'string' ? <Path path={path} color={fill} /> : null}
+          {fill && typeof fill !== 'string' ? (
+            <Path path={path}>
+              <LinearGradient start={vec(0, bounds.y)} end={vec(0, bounds.y + bounds.height)} colors={[...fill]} />
+            </Path>
+          ) : null}
+          {stroke ? <Path path={path} color={stroke} style="stroke" strokeWidth={width} strokeCap="round" strokeJoin="round" /> : null}
+        </Group>
+      ))}
+    </>
+  );
+}
+
 type SpriteProps = { palette: SeasonPalette; season: Season };
 
 // --- ground -------------------------------------------------------------
@@ -67,15 +94,10 @@ export function GrassTuft({ palette, lean }: SpriteProps & { lean: 1 | -1 }) {
 
 // --- growth stages ------------------------------------------------------
 
-/** Just planted: a mound and the first shoot. */
-export function Seedling({ palette }: SpriteProps) {
-  return (
-    <Group>
-      <SoilMound palette={palette} season="spring" />
-      <Line p1={{ x: 0, y: 0 }} p2={{ x: 0, y: -14 }} color={OUTLINE} strokeWidth={STROKE} />
-      <Blob cx={0} cy={-18} r={6} fill={palette.leaf} />
-    </Group>
-  );
+/** Just planted: a mound and the first two leaves. */
+export function Seedling({ palette, season }: SpriteProps) {
+  // Winter's leaf is the fir's dark green and spring's the blossom's pink: a new shoot is fresh green in both.
+  return <Layers layers={sproutLayers(season === 'summer' || season === 'autumn' ? palette.leaf : undefined)} />;
 }
 
 /**
@@ -160,28 +182,9 @@ export function Sprout({ palette, season, petal }: SpriteProps & { petal: string
   );
 }
 
-/** `drawSapling()`: a stem topped with a tight cluster of leaves. */
+/** A young tree: a slim stem and a small crown. */
 export function Sapling({ palette }: SpriteProps) {
-  const s = 30;
-  const leaf = s / 2;
-  const spacing = leaf / 2;
-  const y = -s;
-  return (
-    <Group>
-      <SoilMound palette={palette} season="spring" />
-      <Line p1={{ x: 0, y: 0 }} p2={{ x: 0, y }} color={OUTLINE} strokeWidth={STROKE} />
-      <Rect x={-leaf / 2} y={y + spacing - leaf / 2} width={leaf} height={leaf}>
-        <Outlined fill={palette.leaf} />
-      </Rect>
-      <Blob cx={0} cy={y - spacing * 1.5} r={leaf / 2} fill={palette.leaf} />
-      <Blob cx={-spacing} cy={y - (spacing - 3)} r={leaf / 2} fill={palette.leaf} />
-      <Blob cx={spacing} cy={y - (spacing - 3)} r={leaf / 2} fill={palette.leaf} />
-      <Blob cx={-spacing} cy={y + spacing} r={leaf / 2} fill={palette.leaf} />
-      <Blob cx={spacing} cy={y + spacing} r={leaf / 2} fill={palette.leaf} />
-      <Soft cx={0} cy={y - 3} r={leaf / 2} fill={palette.leaf} />
-      <Rect x={-leaf / 2} y={y + spacing - 1 - leaf / 2} width={leaf} height={leaf} color={palette.leaf} />
-    </Group>
-  );
+  return <Layers layers={saplingLayers(palette.leaf, palette.trunk)} />;
 }
 
 type TreeProps = SpriteProps & {
@@ -191,67 +194,27 @@ type TreeProps = SpriteProps & {
 };
 
 /**
- * `drawTree()`: the full tree. Health changes what it wears: a wilting tree
- * yellows and sheds, a retired one stands bare in its own trunk colour, a dead
- * one goes grey.
+ * The full tree. Health changes what it wears: a wilting tree yellows and
+ * sheds, a retired one stands bare in its own trunk colour, a dead one goes
+ * grey. In winter it is a fir with snow on its boughs and a star on top.
  */
 export function Tree({ palette, season, health, premium, starPoints }: TreeProps) {
-  const g = 1;
   const dead = health === 'dead';
   const bare = dead || health === 'retired';
-  const leaf = dead ? DEAD_TINT : health === 'wilting' ? palette.leafWilting : palette.leaf;
-  const trunk = dead ? DEAD_TINT : palette.trunk;
+  const fir = season === 'winter';
+  const leaf = health === 'wilting' ? palette.leafWilting : palette.leaf;
+  const layers = bare ? bareTree(dead ? DEAD_TINT : palette.trunk) : fir ? firTree(leaf, palette.trunk) : leafyTree(leaf, palette.trunk);
 
   return (
     <Group>
+      <Layers layers={layers} />
       {health === 'wilting' ? <FallenLeaves color={palette.leafWilting} /> : null}
       {health === 'retired' ? <FallenLeaves color={palette.fruit} /> : null}
-
-      <Path path={trunkPath(0, 0, g)}>
-        <Outlined fill={trunk} />
-      </Path>
-
-      {bare ? (
-        <>
-          <Line p1={{ x: 0, y: -170 }} p2={{ x: -55, y: -215 }} color={trunk} strokeWidth={8} />
-          <Line p1={{ x: 0, y: -150 }} p2={{ x: 50, y: -205 }} color={trunk} strokeWidth={8} />
-          <Line p1={{ x: 0, y: -200 }} p2={{ x: 10, y: -240 }} color={trunk} strokeWidth={6} />
-        </>
-      ) : season === 'winter' ? (
-        <>
-          <Path path={trianglePath(0, -50, 75, 100)}>
-            <Outlined fill={leaf} />
-          </Path>
-          <Path path={trianglePath(0, -100, 75, 100)}>
-            <Outlined fill={leaf} />
-          </Path>
-          <Path path={trianglePath(0, -150, 60, 80)}>
-            <Outlined fill={leaf} />
-          </Path>
-          <Rect x={-30} y={-155} width={60} height={60} color={leaf} />
-          <Rect x={-25} y={-175} width={50} height={50} color={leaf} />
-          <Rect x={-20} y={-195} width={40} height={40} color={leaf} />
-          <Path path={starPath(0, -230, 10, 25, starPoints)}>
-            <Outlined fill={premium ? PREMIUM_ACCENT : '#E7CF50'} />
-          </Path>
-        </>
-      ) : (
-        <>
-          <Blob cx={15} cy={-155} r={50} fill={leaf} />
-          <Blob cx={-35} cy={-175} r={62.5} fill={leaf} />
-          <Blob cx={30} cy={-200} r={50} fill={leaf} />
-          <Blob cx={-14} cy={-220} r={47.5} fill={leaf} />
-          <Blob cx={14} cy={-165} r={45} fill={leaf} />
-          <Soft cx={-35} cy={-175} r={37.5} fill={leaf} />
-          <Soft cx={40} cy={-200} r={30} fill={leaf} />
-          <Soft cx={15} cy={-135} r={25} fill={leaf} />
-          {premium ? (
-            <Path path={starPath(-14, -258, 8, 17, 5)}>
-              <Outlined fill={PREMIUM_ACCENT} />
-            </Path>
-          ) : null}
-        </>
-      )}
+      {!bare && (fir || premium) ? (
+        <Path path={starPath(0, fir ? -214 : -246, 8, 19, fir ? starPoints : 5)}>
+          <Outlined fill={premium ? PREMIUM_ACCENT : '#F5C451'} />
+        </Path>
+      ) : null}
     </Group>
   );
 }

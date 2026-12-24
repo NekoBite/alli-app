@@ -11,6 +11,7 @@ import { primeStepCounter } from '@/features/run/pedometer';
 import { formatGap, useScreenOffWhileRunning } from '@/features/run/screenOff';
 import { useRunStore } from '@/features/run/store';
 import { liveStepReward, type StepRewardRules } from '@/features/run/stepRewards';
+import { RunnerStrip } from '@/features/landing/RunnerStrip';
 import type { RunSession } from '@/features/run/types';
 import { ActivityRings } from '@/features/run/ui/ActivityRings';
 import { RouteMap } from '@/features/run/ui/RouteMap';
@@ -184,6 +185,8 @@ export default function ActiveRunScreen() {
         />
         {live ? <Pill label="● Rec" color={colors.accent} filled /> : session.status === 'paused' ? <Pill label="Paused" color={colors.warn} /> : null}
       </View>
+
+      <RunnerStrip running={live} />
 
       {screenOff ? (
         <Card tone="warn" style={styles.notice}>

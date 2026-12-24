@@ -21,6 +21,7 @@ import {
   Icon,
 } from '@/components';
 import { isAllirun } from '@/config/env';
+import { SeasonCard } from '@/features/landing/SeasonCard';
 import { useYouGet } from '@/features/referrals/ui';
 import { weekGoals } from '@/features/run/goals';
 import { questProgress, REWARD_RULES, starsToAlli } from '@/features/run/rewards';
@@ -73,6 +74,7 @@ export default function RunScreen() {
       />
 
       <View style={styles.stack}>
+        <SeasonCard />
         <InviteBanner title="Invite runners" subtitle={youGetRun} href="/referrals/run" icon="addUser" />
 
         <Card style={styles.gap}>

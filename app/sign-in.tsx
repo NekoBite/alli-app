@@ -17,7 +17,6 @@ import {
   Divider,
   Field,
   Icon,
-  Logo,
   Pill,
   Screen,
   Text,
@@ -28,6 +27,7 @@ import { currentInAppBrowser } from '@/features/auth/inAppBrowser';
 import { useOAuth } from '@/features/auth/oauth';
 import { OpenInBrowser } from '@/features/auth/OpenInBrowser';
 import { useAuthStore } from '@/features/auth/store';
+import { SeasonLogo } from '@/features/landing/SeasonLogo';
 import { authApi, type OAuthCode } from '@/services/api';
 import { googleSignInUrl, publicInfo } from '@/services/api/allirun';
 import { colors, fonts, radius, spacing, themed, useTheme } from '@/theme';
@@ -112,7 +112,7 @@ function EnterEmail({ mode }: { mode: AuthMode }) {
           <BackButton onPress={leave} />
         </View>
         <View style={styles.top}>
-          <Logo size={72} />
+          <SeasonLogo size={72} />
           <Text variant="titleLarge" center>
             {withPassword ? 'Welcome back' : 'Create your account'}
           </Text>

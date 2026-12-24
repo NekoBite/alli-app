@@ -1,141 +1,76 @@
 import { type IconName } from '@/components';
 
-import { accessories, type Accessory, type ParticleSpec } from './Decor';
-import { type Season } from './season';
+import { PICTURES, type Picture } from './scenes';
+import { type Season, type SeasonText, type ThemeId } from './season';
 
 /**
- * What each seasonal theme changes on the front page. The words stay clear of promises: no theme offers a bonus or a
- * reward the system does not pay.
+ * What each seasonal theme says and shows. The words stay clear of promises: no theme offers a bonus or a reward the
+ * system does not pay. The pictures and colours are in scenes.json.
  */
-export type Theme = {
-  /** The pill above the headline. */
-  badge: string;
-  badgeIcon: IconName;
-  /** The icon's colour; the badge's text stays the brand colour. */
-  badgeColor?: string;
-  /** The headline's first sentence; "Earn The Glow." follows it. */
-  lead: string;
-  /** The line that changes every few seconds above the headline. */
-  rotating: readonly string[];
-  particles?: ParticleSpec;
-  /** Bulb colours for the string of lights under the top bar. */
-  lights?: readonly string[];
-  accessory?: Accessory;
-  /** A countdown to midnight on 1 January, then "Happy New Year". */
-  countdown?: boolean;
+
+/**
+ * The standard texts, the same as the framework's (`SEASON_TEXT` in seasonal-themes `src/season.js`). The back office can
+ * reword each one; what it sends wins over these.
+ */
+export const SEASON_TEXT: Record<ThemeId, SeasonText> = {
+  newyear: { greeting: 'Happy New Year', headline: 'New Year. New Stride.', line: 'Start the year on the right foot.', message: 'New year, fresh laces. Here is to twelve months of good miles.' },
+  christmas: { greeting: 'Merry Christmas', headline: 'Run Through the Snow.', line: 'Merry Christmas from ALLI.', message: 'May your days be merry, bright and full of happy steps.' },
+  valentines: { greeting: "Happy Valentine's Day", headline: 'Run With Heart.', line: 'Bring someone you love along.', message: 'Every step is sweeter side by side. Take someone you love for a walk.' },
+  lunarnewyear: { greeting: 'Happy Lunar New Year', headline: 'Lucky Steps Ahead.', line: 'Happy Lunar New Year from ALLI.', message: 'Wishing you health, happiness and a lucky path all year long.' },
+  easter: { greeting: 'Happy Easter', headline: 'Hop Into Spring.', line: 'Fresh starts, fresh steps.', message: 'Hop outside, breathe in and enjoy a bright, colourful day.' },
+  mothersday: { greeting: "Happy Mother's Day", headline: 'Every Step For Mom.', line: 'Take Mom for a walk today.', message: 'To the one who walked beside us first: thank you, Mom.' },
+  fathersday: { greeting: "Happy Father's Day", headline: 'Every Step For Dad.', line: 'Race Dad around the block.', message: 'To the one who taught us to keep going: thank you, Dad.' },
+  halloween: { greeting: 'Happy Halloween', headline: 'Run If You Dare.', line: 'Trick or treat? Treat your legs.', message: 'Something is following you. Do not worry, it is only your shadow.' },
+  thanksgiving: { greeting: 'Happy Thanksgiving', headline: 'Thankful For Every Step.', line: 'Walk off the feast.', message: 'Grateful for every step, and for everyone who takes them with us.' },
+  summer: { greeting: 'Hello Summer', headline: 'Run The Summer.', line: 'Beat the heat: run early.', message: 'Sun up, shades on. Drink some water and chase the sea breeze.' },
+  fall: { greeting: 'Hello Autumn', headline: 'Fall Into Stride.', line: 'Crisp air. Fresh miles.', message: 'Golden leaves, cool air and a path that crunches underfoot.' },
+  spring: { greeting: 'Hello Spring', headline: 'Bloom With Every Step.', line: 'New season. New path.', message: 'The flowers are out. Step outside and bloom along with them.' },
+  winter: { greeting: 'Hello Winter', headline: 'Glow Through The Cold.', line: 'Warm up. Head out.', message: 'Wrap up warm, step into the frost and leave the first footprints.' },
 };
 
-const BASE = ['Every step counts.', 'Every step pays.', 'Every step glows.'];
-const WHITE = '#F4F7FB';
+/** What the logo wears (drawn in Decor.tsx). */
+export type AccessoryName =
+  | 'santaHat' | 'partyHat' | 'heart' | 'lantern' | 'bunnyEars' | 'flower' | 'bowTie' | 'sun' | 'mapleLeaf' | 'witchHat' | 'pilgrimHat' | 'butterfly' | 'beanie';
 
-export const THEMES: Record<Season, Theme> = {
-  none: { badge: 'Move-to-Earn · BNB Smart Chain', badgeIcon: 'lightning', lead: 'Run The Future.', rotating: BASE },
-  christmas: {
-    badge: 'Merry Christmas · Move-to-Earn',
-    badgeIcon: 'gift',
-    badgeColor: '#E5484D',
-    lead: 'Run Through the Snow.',
-    rotating: [...BASE, 'Merry Christmas from ALLI.'],
-    particles: { shape: 'snow', colors: [WHITE], size: [2, 6] },
-    lights: ['#E5484D', '#F5C451', '#3FBE7A', WHITE],
-    accessory: accessories.santaHat,
-  },
-  newyear: {
-    badge: 'Happy New Year · Move-to-Earn',
-    badgeIcon: 'starFill',
-    badgeColor: '#F5C451',
-    lead: 'New Year. New Stride.',
-    rotating: [...BASE, 'Start the year on the right foot.'],
-    particles: { shape: ['confetti', 'sparkle'], colors: ['#F5C451', '#E2E8F0', '#A78BFA', '#F472B6', '#38BDF8'], spin: true, size: [6, 12] },
-    lights: ['#F5C451', '#E2E8F0'],
-    accessory: accessories.partyHat,
-    countdown: true,
-  },
-  valentines: {
-    badge: "Happy Valentine's Day · Move-to-Earn",
-    badgeIcon: 'heart',
-    badgeColor: '#F43F5E',
-    lead: 'Run With Heart.',
-    rotating: [...BASE, 'Bring someone you love along.'],
-    particles: { shape: 'heart', colors: ['#F43F5E', '#FB7185', '#F9A8D4'], rise: true, size: [8, 16] },
-    lights: ['#F43F5E', '#F9A8D4'],
-    accessory: accessories.heart,
-  },
-  lunarnewyear: {
-    badge: 'Happy Lunar New Year · Move-to-Earn',
-    badgeIcon: 'starFill',
-    badgeColor: '#DC2626',
-    lead: 'Lucky Steps Ahead.',
-    rotating: [...BASE, 'Happy Lunar New Year from ALLI.'],
-    particles: { shape: ['envelope', 'sparkle'], colors: ['#DC2626', '#F5C451'], spin: true, size: [9, 15] },
-    lights: ['#DC2626', '#F5C451'],
-    accessory: accessories.lantern,
-  },
-  easter: {
-    badge: 'Happy Easter · Move-to-Earn',
-    badgeIcon: 'plant',
-    badgeColor: '#A78BFA',
-    lead: 'Hop Into Spring.',
-    rotating: [...BASE, 'Fresh starts, fresh steps.'],
-    particles: { shape: ['egg', 'petal'], colors: ['#F9A8D4', '#A7F3D0', '#FDE68A', '#C4B5FD', '#BAE6FD'], spin: true, size: [9, 15] },
-    accessory: accessories.bunnyEars,
-  },
-  mothersday: {
-    badge: "Happy Mother's Day · Move-to-Earn",
-    badgeIcon: 'heart',
-    badgeColor: '#EC4899',
-    lead: 'Every Step For Mom.',
-    rotating: [...BASE, 'Take Mom for a walk today.'],
-    particles: { shape: 'petal', colors: ['#F9A8D4', '#FBCFE8', '#F472B6'], spin: true, size: [7, 12] },
-    accessory: accessories.flower,
-  },
-  fathersday: {
-    badge: "Happy Father's Day · Move-to-Earn",
-    badgeIcon: 'crown',
-    badgeColor: '#3B82F6',
-    lead: 'Every Step For Dad.',
-    rotating: [...BASE, 'Race Dad around the block.'],
-    particles: { shape: 'sparkle', colors: ['#60A5FA', '#F5C451'], rise: true, size: [7, 12] },
-    accessory: accessories.bowTie,
-  },
-  summer: {
-    badge: 'Summer · Move-to-Earn',
-    badgeIcon: 'sun',
-    badgeColor: '#F59E0B',
-    lead: 'Run The Summer.',
-    rotating: [...BASE, 'Beat the heat: run early.'],
-    particles: { shape: 'sparkle', colors: ['#FCD34D', '#5EEAD4', '#FDBA74'], rise: true, size: [6, 11] },
-    accessory: accessories.sun,
-  },
-  fall: {
-    badge: 'Autumn · Move-to-Earn',
-    badgeIcon: 'wind',
-    badgeColor: '#EA580C',
-    lead: 'Fall Into Stride.',
-    rotating: [...BASE, 'Crisp air. Fresh miles.'],
-    particles: { shape: 'leaf', colors: ['#EA580C', '#D97706', '#B91C1C', '#CA8A04'], spin: true, size: [9, 16] },
-    accessory: accessories.mapleLeaf,
-  },
-  halloween: {
-    badge: 'Happy Halloween · Move-to-Earn',
-    badgeIcon: 'moon',
-    badgeColor: '#F97316',
-    lead: 'Run If You Dare.',
-    rotating: [...BASE, 'Trick or treat? Treat your legs.'],
-    particles: { shape: ['bat', 'bat', 'sparkle'], colors: ['#8B5CF6', '#F97316', '#7C3AED'], size: [16, 28] },
-    lights: ['#F97316', '#8B5CF6', '#84CC16'],
-    accessory: accessories.witchHat,
-  },
-  thanksgiving: {
-    badge: 'Happy Thanksgiving · Move-to-Earn',
-    badgeIcon: 'heart',
-    badgeColor: '#D97706',
-    lead: 'Thankful For Every Step.',
-    rotating: [...BASE, 'Walk off the feast.'],
-    particles: { shape: 'leaf', colors: ['#B45309', '#D97706', '#92400E', '#CA8A04'], spin: true, size: [9, 16] },
-    accessory: accessories.pilgrimHat,
-  },
+type Look = { icon: IconName; iconColor: string; accessory: AccessoryName; /** A countdown to midnight on 1 January, then "Happy New Year". */ countdown?: boolean };
+
+const LOOKS: Record<ThemeId, Look> = {
+  newyear: { icon: 'starFill', iconColor: '#F5C451', accessory: 'partyHat', countdown: true },
+  christmas: { icon: 'gift', iconColor: '#E5484D', accessory: 'santaHat' },
+  valentines: { icon: 'heart', iconColor: '#F43F5E', accessory: 'heart' },
+  lunarnewyear: { icon: 'starFill', iconColor: '#DC2626', accessory: 'lantern' },
+  easter: { icon: 'plant', iconColor: '#A78BFA', accessory: 'bunnyEars' },
+  mothersday: { icon: 'heart', iconColor: '#EC4899', accessory: 'flower' },
+  fathersday: { icon: 'crown', iconColor: '#3B82F6', accessory: 'bowTie' },
+  halloween: { icon: 'moon', iconColor: '#F97316', accessory: 'witchHat' },
+  thanksgiving: { icon: 'heart', iconColor: '#D97706', accessory: 'pilgrimHat' },
+  summer: { icon: 'sun', iconColor: '#F59E0B', accessory: 'sun' },
+  fall: { icon: 'wind', iconColor: '#EA580C', accessory: 'mapleLeaf' },
+  spring: { icon: 'plant', iconColor: '#22C55E', accessory: 'butterfly' },
+  winter: { icon: 'wind', iconColor: '#38BDF8', accessory: 'beanie' },
 };
 
-/** On a light page a white particle or bulb vanishes: it turns a cool silver there. */
-export const forScheme = (list: readonly string[], dark: boolean) => (dark ? list : list.map((c) => (c === WHITE || c === '#E2E8F0' ? '#A9BCD0' : c)));
+export type SeasonTheme = Look & { id: ThemeId; text: SeasonText; picture: Picture };
+
+/** The theme's look with its texts, the back office's in place of the standard ones. Null outside every theme. */
+export function themeFor(season: Season, messages: Record<string, Partial<SeasonText>> = {}): SeasonTheme | null {
+  if (season === 'none') return null;
+  const text = { ...SEASON_TEXT[season] };
+  for (const field of ['greeting', 'headline', 'line', 'message'] as const) {
+    const edited = messages[season]?.[field];
+    if (typeof edited === 'string' && edited.trim()) text[field] = edited.trim();
+  }
+  return { ...LOOKS[season], id: season, text, picture: PICTURES[season] };
+}
+
+/** The front page's rotating lines, with the theme's own line last. */
+export const linesFor = (theme: SeasonTheme | null): readonly string[] => {
+  const base = ['Every step counts.', 'Every step pays.', 'Every step glows.'];
+  return theme ? [...base, theme.text.line] : base;
+};
+
+/** The ALLI shoe that runs along the step counter, dressed for the season; a runner's cap outside one. */
+export const SHOE: Record<ThemeId | 'plain', string> = {
+  plain: 'shoe-cap', christmas: 'shoe-santa', newyear: 'shoe-party', valentines: 'shoe-heart', lunarnewyear: 'shoe-bun', easter: 'shoe-bunny',
+  mothersday: 'shoe-flower', fathersday: 'shoe-cap', halloween: 'shoe-witch', thanksgiving: 'shoe-pilgrim', summer: 'shoe-shades', fall: 'shoe-acorn', spring: 'shoe-flower', winter: 'shoe-beanie',
+};

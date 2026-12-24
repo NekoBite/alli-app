@@ -1,17 +1,17 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
-import { colors } from '@/theme';
+import { hidden, loop, Sprite } from './Scene';
+import { type Picture } from './scenes';
+import { type AccessoryName } from './themes';
 
 /**
- * The front page's seasonal decoration: particles over the hero, a string of lights under the top bar, and an
- * accessory for the logo. Which theme uses which is in themes.tsx. All of it is decoration: hidden from screen
- * readers and never in the way of a tap. Reduced motion: no particles; lights and accessories stay, still.
+ * The rest of a theme's decoration, around its picture (Scene.tsx): particles, a string of lights, and an accessory for
+ * the logo. All of it is decoration: hidden from screen readers and never in the way of a tap. Reduced motion: no
+ * particles; lights and accessories stay, still.
  */
-
-const hidden = { 'aria-hidden': true, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
 
 /** A seeded random, so the particles sit in the same places on every render. */
 function seeded(seed: number) {
@@ -22,159 +22,80 @@ function seeded(seed: number) {
   };
 }
 
-export type ParticleShape = 'snow' | 'confetti' | 'heart' | 'leaf' | 'petal' | 'egg' | 'bat' | 'sparkle' | 'envelope';
-
-export type ParticleSpec = {
-  /** One shape, or several taken in turn. */
-  shape: ParticleShape | readonly ParticleShape[];
-  colors: readonly string[];
-  /** Float up instead of falling. */
-  rise?: boolean;
-  /** Turn as they go. */
-  spin?: boolean;
-  /** Size range in px. */
-  size?: [number, number];
-};
-
-/** Particles drifting over a box. `active` false (the hero scrolled away) or reduced motion: none. */
-export function Particles({ spec, width, height, active, count }: { spec: ParticleSpec; width: number; height: number; active: boolean; count: number }) {
+/** The theme's small drawings (snowflakes, petals, bats…) drifting over a box. `active` false or reduced motion: none. */
+export function Particles({ spec, width, height, active, count }: { spec: Picture['particles']; width: number; height: number; active: boolean; count: number }) {
   const still = useReducedMotion();
   const items = useMemo(() => {
     const r = seeded(11);
-    const [lo, hi] = spec.size ?? [6, 14];
-    return Array.from({ length: count }, (_, i) => ({
-      x: r() * width,
-      size: lo + r() * (hi - lo),
-      duration: 8000 + r() * 8000,
-      start: r(),
-      sway: 8 + r() * 22,
-      waves: 1 + r() * 2,
-      turns: (r() > 0.5 ? 1 : -1) * (0.5 + r() * 1.5),
-      opacity: 0.55 + r() * 0.45,
-      color: spec.colors[i % spec.colors.length] ?? '#FFFFFF',
-      shape: typeof spec.shape === 'string' ? spec.shape : (spec.shape[i % spec.shape.length] ?? 'snow'),
-    }));
-  }, [count, width, spec]);
+    const [lo, hi] = spec.size;
+    return Array.from({ length: count }, (_, i) => {
+      const size = lo + r() * (hi - lo);
+      const ms = 8000 + r() * 8000;
+      const sway = 8 + r() * 22;
+      const turn = (r() > 0.5 ? 1 : -1) * (spec.spin ? 40 + r() * 130 : 8);
+      const [from, to] = spec.rise ? [height + size, -size * 2] : [-size * 2, height + size];
+      return {
+        size,
+        left: r() * width,
+        opacity: 0.6 + r() * 0.4,
+        sprite: spec.sprites[i % spec.sprites.length] ?? '',
+        travel: { frames: { from: { transform: [{ translateY: from }] }, to: { transform: [{ translateY: to }] } }, ms, gone: r() * ms },
+        flutter: {
+          frames: {
+            from: { transform: [{ translateX: -sway }, { rotate: `${-turn}deg` }] },
+            to: { transform: [{ translateX: sway }, { rotate: `${turn}deg` }] },
+          },
+          ms: 1800 + r() * 2600,
+          gone: r() * 2000,
+          back: true,
+          ease: 'ease-in-out' as const,
+        },
+      };
+    });
+  }, [count, width, height, spec]);
 
   if (still || !active || !width || !height) return null;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height, overflow: 'hidden' }} {...hidden}>
       {items.map((p, i) => (
-        <Particle key={i} {...p} height={height} rise={!!spec.rise} spin={!!spec.spin} />
+        <Animated.View key={i} style={[{ position: 'absolute', left: p.left, top: 0, opacity: p.opacity }, loop(p.travel, true)]}>
+          <Animated.View style={loop(p.flutter, true)}>
+            <Sprite name={p.sprite} height={p.size} />
+          </Animated.View>
+        </Animated.View>
       ))}
     </View>
   );
 }
 
-type ParticleProps = {
-  x: number;
-  size: number;
-  duration: number;
-  start: number;
-  sway: number;
-  waves: number;
-  turns: number;
-  opacity: number;
-  color: string;
-  height: number;
-  shape: ParticleShape;
-  rise: boolean;
-  spin: boolean;
-};
-
-function Particle({ x, size, duration, start, sway, waves, turns, opacity, color, height, shape, rise, spin }: ParticleProps) {
-  const p = useSharedValue(start);
-  useEffect(() => {
-    p.value = withSequence(
-      withTiming(1, { duration: (1 - start) * duration, easing: Easing.linear }),
-      withRepeat(withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration, easing: Easing.linear })), -1),
-    );
-  }, [p, start, duration]);
-  const travel = height + size * 2;
-  const style = useAnimatedStyle(() => {
-    const y = rise ? height + size - p.value * travel : -size + p.value * travel;
-    return {
-      transform: [{ translateY: y }, { translateX: Math.sin(p.value * Math.PI * 2 * waves) * sway }, { rotate: spin ? `${p.value * 360 * turns}deg` : '0deg' }],
-    };
-  });
-  return (
-    <Animated.View style={[{ position: 'absolute', left: x, top: 0, width: size, height: size, opacity }, style]}>
-      <Shape shape={shape} size={size} color={color} />
-    </Animated.View>
-  );
-}
-
-function Shape({ shape, size, color }: { shape: ParticleShape; size: number; color: string }) {
-  if (shape === 'snow') return <View style={{ width: size, height: size, borderRadius: size, backgroundColor: color }} />;
-  if (shape === 'confetti') return <View style={{ width: size, height: size * 0.45, marginTop: size * 0.27, borderRadius: 1, backgroundColor: color }} />;
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      {shape === 'heart' ? (
-        <Path fill={color} d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-      ) : shape === 'leaf' ? (
-        <G>
-          <Path fill={color} d="M12 2c4 3 7 7 7 11a7 7 0 0 1-14 0c0-4 3-8 7-11z" />
-          <Path d="M12 5v17" stroke="rgba(0,0,0,0.25)" strokeWidth={1.2} />
-        </G>
-      ) : shape === 'petal' ? (
-        <Ellipse cx={12} cy={12} rx={6} ry={10} fill={color} />
-      ) : shape === 'egg' ? (
-        <G>
-          <Ellipse cx={12} cy={13} rx={8} ry={10} fill={color} />
-          <Path d="M4.5 12 Q8 9.5 12 12 T19.5 12" stroke="#FFFFFF" strokeWidth={2} fill="none" opacity={0.8} />
-          <Path d="M4.8 16 Q8 13.5 12 16 T19.2 16" stroke="#FFFFFF" strokeWidth={1.4} fill="none" opacity={0.6} />
-        </G>
-      ) : shape === 'envelope' ? (
-        <G>
-          <Rect x={5} y={2} width={14} height={20} rx={2} fill={color} />
-          <Path d="M5 8 L12 12 L19 8" stroke="#F5C451" strokeWidth={1.4} fill="none" />
-          <Circle cx={12} cy={12} r={2.2} fill="#F5C451" />
-        </G>
-      ) : shape === 'bat' ? (
-        <Path fill={color} d="M12 9c-.9 0-1.4.8-1.8 1.4C8.3 9 5.3 8 2 10c2 0 3.2 1 3.6 2.6C7 12 8.6 12.9 9.2 14.6 10.2 13.6 11 13.4 12 13.4s1.8.2 2.8 1.2c.6-1.7 2.2-2.6 3.6-2 .4-1.6 1.6-2.6 3.6-2.6-3.3-2-6.3-1-8.2.4C13.4 9.8 12.9 9 12 9z" />
-      ) : (
-        <Path fill={color} d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" />
-      )}
-    </Svg>
-  );
-}
-
-/** A wire of twinkling bulbs across the page, hung under the top bar. Still: lit, not twinkling. */
-export function StringLights({ width, bulbs }: { width: number; bulbs: readonly string[] }) {
+/** A wire of twinkling bulbs, hung from the top of a picture. Still: lit, not twinkling. */
+export function StringLights({ width, bulbs, active = true }: { width: number; bulbs: readonly string[]; active?: boolean }) {
+  const still = useReducedMotion();
   const n = Math.max(6, Math.floor(width / 34));
   const gap = width / n;
   return (
-    <View pointerEvents="none" style={{ height: 20, width, overflow: 'hidden' }} {...hidden}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, height: 24, width, overflow: 'hidden' }} {...hidden}>
       <Svg width={width} height={12} style={{ position: 'absolute', top: 0 }}>
         <Path
-          d={Array.from({ length: n }, (_, i) => `${i === 0 ? 'M0 2' : ''} Q${i * gap + gap / 2} 10 ${(i + 1) * gap} 2`).join(' ')}
-          stroke={colors.borderStrong}
-          strokeWidth={1}
+          d={Array.from({ length: n }, (_, i) => `${i === 0 ? 'M0 1' : ''} Q${i * gap + gap / 2} 10 ${(i + 1) * gap} 1`).join(' ')}
+          stroke="rgba(15, 23, 42, 0.45)"
+          strokeWidth={1.4}
           fill="none"
         />
       </Svg>
-      {Array.from({ length: n }, (_, i) => (
-        <Bulb key={i} left={i * gap + gap / 2 - 3.5} color={bulbs[i % bulbs.length] ?? '#F5C451'} delay={(i * 370) % 1500} />
-      ))}
+      {Array.from({ length: n }, (_, i) => {
+        const color = bulbs[i % bulbs.length] ?? '#F5C451';
+        return (
+          <Animated.View
+            key={i}
+            style={[
+              { position: 'absolute', top: 5, left: i * gap + gap / 2 - 4, width: 8, height: 12, borderRadius: 4, backgroundColor: color, boxShadow: `0 0 8px ${color}` },
+              still ? null : loop({ frames: { from: { opacity: 1 }, to: { opacity: 0.35 } }, ms: 900, gone: (i * 370) % 1800, back: true, ease: 'ease-in-out' }, active),
+            ]}
+          />
+        );
+      })}
     </View>
-  );
-}
-
-function Bulb({ left, color, delay }: { left: number; color: string; delay: number }) {
-  const still = useReducedMotion();
-  const glow = useSharedValue(1);
-  useEffect(() => {
-    if (still) return;
-    glow.value = withDelay(delay, withRepeat(withSequence(withTiming(0.35, { duration: 900 }), withTiming(1, { duration: 900 })), -1));
-  }, [still, glow, delay]);
-  const style = useAnimatedStyle(() => ({ opacity: glow.value }));
-  return (
-    <Animated.View
-      style={[
-        { position: 'absolute', top: 6, left, width: 7, height: 11, borderRadius: 4, backgroundColor: color, shadowColor: color, shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
-        style,
-      ]}
-    />
   );
 }
 
@@ -188,7 +109,7 @@ const WHITE = '#F4F7FB';
 
 const tilt = (deg: number, node: React.ReactNode) => <View style={{ transform: [{ rotate: `${deg}deg` }] }}>{node}</View>;
 
-export const accessories = {
+export const accessories: Record<AccessoryName, Accessory> = {
   santaHat: {
     at: 'corner',
     draw: (size) =>
@@ -328,4 +249,19 @@ export const accessories = {
         </Svg>,
       ),
   },
-} satisfies Record<string, Accessory>;
+  butterfly: { at: 'corner', draw: (size) => tilt(18, <Sprite name="butterflyA" height={size * 0.42} />) },
+  beanie: {
+    at: 'corner',
+    draw: (size) =>
+      tilt(
+        18,
+        <Svg width={size * 0.66} height={size * 0.6} viewBox="0 0 88 80">
+          <Path d="M12 58 C 10 24, 28 12, 44 12 C 60 12, 78 24, 76 58 Z" fill="#0EA5E9" />
+          <Path d="M13 44 L22 34 L31 44 L40 34 L49 44 L58 34 L67 44 L75 36" stroke={WHITE} strokeWidth={4} fill="none" strokeLinejoin="round" />
+          <Rect x={6} y={54} width={76} height={18} rx={8} fill={WHITE} />
+          <Path d="M18 57 V69 M30 57 V69 M42 57 V69 M54 57 V69 M66 57 V69" stroke="#BAE6FD" strokeWidth={3} />
+          <Circle cx={44} cy={10} r={9} fill="#F472B6" />
+        </Svg>,
+      ),
+  },
+};
