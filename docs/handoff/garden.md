@@ -52,9 +52,9 @@ npm run web          # mock mode (the demo's sample orchard). The dev error over
 ## The map
 
 **The app** (alli-app)
-- **`app/(tabs)/garden.tsx`:** the Garden tab: the portfolio card (ALLI staked, what one membership sale pays the member,
-  picked up so far), **Collect all fruit**, an "Owner dividends" card for whoever holds the owner's pool, one page per tree
-  (swipe), and the pick-up popup. It shows "Garden is almost ready" when the server has the Garden off and the member
+- **`app/(tabs)/garden.tsx`:** the Garden tab: one page per tree (swipe), the invite banner and the pick-up popup. It
+  hands every page the portfolio card to show under its tree (picked up so far, **Collect all fruit**, ALLI staked, what one
+  membership sale pays the member) and an "Owner dividends" card for whoever holds the owner's pool. It shows "Garden is almost ready" when the server has the Garden off and the member
   holds nothing.
 - **`app/garden/stake.tsx`:** stake ALLI (pools 1 and 2) or buy USDT-tree seeds: a stepper by balance and room, the share
   after, what one sale pays, the lock, a confirm sheet. **`app/garden/unstake/[id].tsx`:** take any number of trees out of
@@ -65,7 +65,8 @@ npm run web          # mock mode (the demo's sample orchard). The dev error over
 - **`src/features/garden/orchard/`:** `types.ts`, `rules.ts` (the trees and icons, `TREE_POOLS` (everything but the owner's),
   `stakeBlock` (why a member cannot stake), `stakeQuote`, `collectAllLabel`, lock and share maths), `store.ts` (zustand; keys
   for stake and unstake survive until the server answers), `ui/PoolPage.tsx` (a tree's page and its stakes),
-  `ui/GroveScene.tsx` (the animated tree in its landscape: SVG, no Skia, so nothing downloads CanvasKit).
+  `ui/GroveScene.tsx` (the animated tree in its landscape: SVG, no Skia, so nothing downloads CanvasKit), `flight.ts` and
+  `ui/FruitFlight.tsx` (picked fruit flying into the total before the popup).
 - **`src/features/garden/art/`:** `trees.ts` (every tree, fruit and young plant, drawn in code), `orchard.ts` (the landscape by
   the member's clock, and what each seasonal theme hangs on the trees), `TreeArt.tsx` (draws them as SVG). The v1 stage
   (`scene/sprites.tsx`) draws the same trees in Skia.

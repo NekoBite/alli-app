@@ -212,9 +212,10 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
   **Retired 2 Dec 2026:** replaced by GAR-3 to GAR-12 (the client's five-pool staking sheet).
 - **GAR-2** The earlier tree-care game (water, sun, soil, minigames, weekly community quest) is in the code and passes its
   tests, but the Garden economy replaced it. Only the Today tab's Garden card still uses it (behind a cover).
-- **GAR-3** The Garden tab shows a **portfolio** (ALLI staked and the trees held, what one membership sale pays the member
-  across every pool, what they have picked up) and **one page per tree**, reached by its
-  name above the pages, by arrows at both sides (they go round) or by swiping: 🍎 Apple (pool 1, OTC stakers),
+- **GAR-3** The Garden tab shows **one page per tree**, reached by its name in one row above the pages, by arrows at both
+  sides (they go round) or by swiping. The member's **tree comes first**; right under it the **portfolio** (what they have
+  picked up and the collect button, then ALLI staked, the trees held and what one membership sale pays across every pool),
+  then the pool. The invite banner is at the bottom. The trees: 🍎 Apple (pool 1, OTC stakers),
   🍊 Orange (pool 2, ALLI RUN members), 🥭 Mango (investors), 🍒 Cherry (the USDT tree). A page shows how full the pool is,
   the pool's share of each sale, the member's trees and share, what they get per membership sale, and their stakes with
   each one's lock.
@@ -229,7 +230,9 @@ screens are shown blurred behind a "Coming soon" cover with nothing tappable (`S
   pool full). The server is authoritative.
 - **GAR-6** What a sale paid a staker is already in their wallet. **Pick up your fruit** shows it in a popup (the amount per
   tree and in total, and the balance) and moves no money; the statement lists every pick-up (CSV on the web). The app
-  never has an amount before it is picked up, only fruit counts.
+  never has an amount before it is picked up, only fruit counts. From the tree or the collect button, up to five fruit first
+  fly into **Picked up so far**, which counts up to the new total; the popup follows within two seconds. With reduced
+  motion, or no fruit on the tree in view, the popup opens at once.
 - **GAR-7** **Collect all fruit** on the portfolio picks up every planting at once. When more than one has fruit and the
   admin-set fee is above 0, the button states the fee in ALLI and a confirm sheet shows it first; the popup shows it taken.
   Each planting also has its own free pick-up, and a tap on a tree picks up its fullest planting.
@@ -386,6 +389,7 @@ referrals. Model any change against the tier mix, not the head count (`architect
 | 23 Dec 2026 | A way out of the browsers inside LINE, Facebook, Messenger, Instagram and X, for Google sign-in (ONB-7) |
 | 24 Dec 2026 | The number of trees can be typed, and a short balance is explained (GAR-4, CR-A16) |
 | 24 Dec 2026 | Arrows and names to move between trees (GAR-3, CR-A17); pull to refresh from the home screen (UI-5, CR-A18) |
+| 25 Dec 2026 | The Garden opens on the tree; picked fruit fly into the total (GAR-3, GAR-6, CR-A19) |
 
 ---
 
@@ -419,3 +423,4 @@ The client changes requirements often. The rule is the same as in ALLIAPP-Curren
 | CR-A16 | 24 Dec 2026 | Members could not tell why Orange could not be bought; the number of trees can be typed, keeping − and + | GAR-4, GAR-8 | Done (this change); live with the next ALLIAPP-Current deploy |
 | CR-A17 | 24 Dec 2026 | Members could not find the other trees: arrows and names to move between them | GAR-3 | Done (this change); live with the next ALLIAPP-Current deploy |
 | CR-A18 | 24 Dec 2026 | Pull down to refresh for members who open the site from their phone's home screen | UI-5 | Done (this change); live with the next ALLIAPP-Current deploy |
+| CR-A19 | 25 Dec 2026 | Show the tree first in the Garden, and animate collecting fruit | GAR-3, GAR-6 | Done (this change); live with the next ALLIAPP-Current deploy |

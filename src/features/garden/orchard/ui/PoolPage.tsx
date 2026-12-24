@@ -1,13 +1,16 @@
 import { useRouter } from 'expo-router';
+import { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, Pill, ProgressBar, Row, Text, toast } from '@/components';
 import { colors, spacing, themed } from '@/theme';
 import { formatReward, formatToken } from '@/utils/format';
+import { flightStarts, sceneSize } from '../flight';
 import { groveTitle, lockLabel, lockProgress, needsMembership, plaqueTier, poolWho, shareLabel, stakeBlock, TREES } from '../rules';
 import { useOrchardStore } from '../store';
 import type { Grove, Orchard, Pool } from '../types';
-import { GroveScene } from './GroveScene';
+import { FruitFlight } from './FruitFlight';
+import { GroveScene, KIND, treeKind } from './GroveScene';
 
 const TIER_COLOR = { bronze: '#B87333', silver: '#A8B0B8', gold: '#D4AF37' } as const;
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -19,12 +22,21 @@ type Props = {
   now: number;
   /** The page in view: only its tree moves. */
   active: boolean;
-  /** Picks up one planting's fruit (free) and shows the popup (owned by the Garden screen). */
-  onPickUp: (groveId: string) => void;
+  /** The member's numbers across every pool. They stand right under the tree. */
+  portfolio: ReactNode;
+  /** Last on the page. In the page, not under the pager: the pager is as tall as its longest page. */
+  footer?: ReactNode;
+  /** Fruit just picked up from this tree, on their way into the portfolio's first line. */
+  flight?: Flight;
+  /** Picks up one planting's fruit (free) and shows the popup (owned by the Garden screen). `tree`: tapped on the tree itself. */
+  onPickUp: (groveId: string, tree?: boolean) => void;
 };
 
+/** `count`: how many fruit fly. `amount`: what they were worth. */
+export type Flight = { pool: Pool['pool']; count: number; amount: number };
+
 /** One pool: its tree with the member's fruit, how full it is, the member's share, and their stakes in it. */
-export function PoolPage({ pool, orchard, width, now, active, onPickUp }: Props) {
+export function PoolPage({ pool, orchard, width, now, active, portfolio, footer, flight, onPickUp }: Props) {
   const router = useRouter();
   const { dew, busy } = useOrchardStore();
   const groves = orchard.groves.filter((g) => g.pool === pool.pool && g.status !== 'sold');
@@ -49,8 +61,10 @@ export function PoolPage({ pool, orchard, width, now, active, onPickUp }: Props)
     <View style={{ width }}>
       {/* No tree until the member has a seed in this pool (or one waiting for approval). */}
       {groves.length > 0 ? (
-        <GroveScene pool={pool.pool} stage={stage} fruit={fruit} width={width} onPickFruit={() => fullest && onPickUp(fullest.id)} busy={quiet} active={active} />
+        <GroveScene pool={pool.pool} stage={stage} fruit={fruit} width={width} onPickFruit={() => fullest && onPickUp(fullest.id, true)} busy={quiet} active={active} />
       ) : null}
+      <View style={styles.portfolio}>{portfolio}</View>
+      {flight ? <Flying key={flight.amount} flight={flight} seed={stage === 'seed'} width={width} /> : null}
       <View style={styles.body}>
         <View style={styles.plaqueRow}>
           <View style={[styles.plaque, { borderColor: TIER_COLOR[tier] }]}>
@@ -123,9 +137,19 @@ export function PoolPage({ pool, orchard, width, now, active, onPickUp }: Props)
         {groves.map((g) => (
           <StakeCard key={g.id} grove={g} now={now} onPickUp={() => onPickUp(g.id)} busy={busy === `pick:${g.id}`} quiet={quiet} />
         ))}
+        {footer}
       </View>
     </View>
   );
+}
+
+/** The portfolio's first line is the total: its middle is this far under the scene, and this far in from the right. */
+const TOTAL = { down: spacing.md + spacing.lg + 16, in: spacing.gutter + spacing.lg + 34 };
+
+function Flying({ flight, seed, width }: { flight: Flight; seed: boolean; width: number }) {
+  const from = useMemo(() => flightStarts(treeKind(flight.pool, new Date()), seed, width, flight.count), [flight, seed, width]);
+  const to = useMemo(() => ({ x: width - TOTAL.in, y: sceneSize(width).height + TOTAL.down }), [width]);
+  return <FruitFlight fruit={KIND[flight.pool]} from={from} to={to} amount={flight.amount} />;
 }
 
 function StakeCard({ grove, now, onPickUp, busy, quiet }: { grove: Grove; now: number; onPickUp: () => void; busy: boolean; quiet: boolean }) {
@@ -160,6 +184,7 @@ function StakeCard({ grove, now, onPickUp, busy, quiet }: { grove: Grove; now: n
 }
 
 const styles = themed(() => ({
+  portfolio: { paddingHorizontal: spacing.gutter, paddingTop: spacing.md, gap: spacing.sm },
   body: { padding: spacing.gutter, gap: spacing.md },
   plaqueRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   plaque: { borderWidth: 3, borderRadius: 12, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.surface },
