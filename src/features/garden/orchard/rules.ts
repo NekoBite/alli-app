@@ -35,8 +35,9 @@ export function visiblePools<T extends Pick<Pool, 'pool' | 'open' | 'mySeeds'> &
 }
 
 /** What a member must hold to stake one seed, and what they are short: any member may try, this tells them why they cannot yet. */
-export function seedShortfall(balance: number, pool: Pick<Pool, 'seedSize'>): { need: number; short: number } {
-  return { need: pool.seedSize, short: Math.max(0, pool.seedSize - balance) };
+export function seedShortfall(balance: number, pool: Pick<Pool, 'seedSize'>, seeds = 1): { need: number; short: number } {
+  const need = pool.seedSize * seeds;
+  return { need, short: Math.max(0, need - balance) };
 }
 
 /** Most fruit drawn on a tree; the rest are counted beside it. */
