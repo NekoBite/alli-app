@@ -31,7 +31,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx expo export --platform android --no-bytecode --output-dir dist-walk
+      - run: npx expo export --platform android --platform ios --no-bytecode --output-dir dist-walk
       - run: node walk/check-bundle.mjs dist-walk
 
   apk:
@@ -55,7 +55,7 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: walk-gradle-${{ matrix.abi }}-${{ hashFiles('package-lock.json') }}
-      - run: node walk/prepare-android.mjs
+      - run: node walk/prepare.mjs android
 
       - name: Build
         working-directory: android

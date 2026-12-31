@@ -1,4 +1,4 @@
-import { addReading, flameDays, history, NO_STEPS, readDailySteps, type DailySteps } from './steps';
+import { addReading, flameDays, history, NO_STEPS, readDailySteps, type DailySteps, addFelt, fillFrom, recordPeriods } from './steps';
 import type { SavedWalk } from './walks';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2027, 0, day, hour, minute).getTime();
@@ -47,5 +47,46 @@ it('keeps the flame for days with enough steps, recorded or not', () => {
 
 it('drops damaged entries and keeps the rest', () => {
   expect(readDailySteps(null)).toEqual(NO_STEPS);
-  expect(readDailySteps({ last: { steps: 'x' }, days: { '2027-01-10': 5, nonsense: 3, '2027-01-09': null } })).toEqual({ last: null, days: { '2027-01-10': 5 } });
+  expect(readDailySteps({ last: { steps: 'x' }, days: { '2027-01-10': 5, nonsense: 3, '2027-01-09': null } })).toEqual({ ...NO_STEPS, days: { '2027-01-10': 5 } });
+});
+
+describe('steps the phone has not counted yet', () => {
+  const noon = new Date(2027, 0, 10, 12).getTime();
+  const day = '2027-01-10';
+  const start = { ...NO_STEPS, last: { steps: 100, boot: 1, at: noon } };
+
+  it('shows felt steps at once and does not add them again when the count follows', () => {
+    let s = addFelt(start, 6, noon + 4_000);
+    s = addFelt(s, 1, noon + 5_000);
+    expect(s.days[day]).toBe(7);
+    s = addReading(s, { steps: 105, boot: 1, at: noon + 9_000 });
+    expect(s.days[day]).toBe(7);
+    s = addReading(s, { steps: 112, boot: 1, at: noon + 12_000 });
+    expect(s.days[day]).toBe(12);
+  });
+
+  it('keeps felt steps the sensor never reported, without taking them off a later walk', () => {
+    let s = addFelt(start, 8, noon + 4_000);
+    s = addReading(s, { steps: 200, boot: 1, at: noon + 60_000 });
+    expect(s.days[day]).toBe(108);
+  });
+
+  it('fills a day up from the phone’s own record, once', () => {
+    let s: typeof NO_STEPS = { ...start, since: { at: noon - 3_600_000, steps: 300 }, days: { [day]: 350 } };
+    s = fillFrom(s, [{ day, steps: 500 }]);
+    expect(s.days[day]).toBe(800);
+    expect(fillFrom(s, [{ day, steps: 500 }])).toBe(s);
+    // The sensor went on as well, and now reports those same 450 with 20 new ones.
+    expect(addReading(s, { steps: 570, boot: 1, at: noon + 1_000 }).days[day]).toBe(820);
+    expect(fillFrom(s, [{ day, steps: 100 }]).days[day]).toBe(800);
+  });
+
+  it('asks the record about each day since counting began, a week at most', () => {
+    expect(recordPeriods(NO_STEPS, noon)).toEqual([]);
+    const yesterday = recordPeriods({ ...start, since: { at: noon - 86_400_000, steps: 0 } }, noon);
+    expect(yesterday.map((p) => p.day)).toEqual(['2027-01-09', day]);
+    expect(yesterday[0]).toMatchObject({ from: noon - 86_400_000, to: yesterday[1]!.from });
+    expect(yesterday[1]!.to).toBe(noon);
+    expect(recordPeriods({ ...start, since: { at: noon - 30 * 86_400_000, steps: 0 } }, noon)).toHaveLength(7);
+  });
 });

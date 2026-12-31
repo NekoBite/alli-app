@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { forgetDailySteps, loadDailySteps, setAllDay, startCounting, stopCounting, useDailySteps } from './daily';
+import { forgetDailySteps, loadDailySteps, setAllDay, startCounting, stopCounting, useDailySteps, useSources } from './daily';
 import type { Count, Reading } from './stepCounter';
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
-const mockPhone = { available: true, allowed: true, answer: null as null | Promise<void>, listeners: new Set<(count: Count) => void>(), allDay: null as null | boolean, missed: [] as Reading[] };
+const mockPhone = { available: true, allowed: true, answer: null as null | Promise<void>, listeners: new Set<(count: Count) => void>(), allDay: null as null | boolean, missed: [] as Reading[], begun: 0, record: 0 as number | Error, feel: null as null | ((steps: number) => void) };
 jest.mock('./stepCounter', () => ({
   stepCounter: {
     isAvailable: async () => mockPhone.available,
@@ -19,15 +19,26 @@ jest.mock('./stepCounter', () => ({
     },
     keepCounting: (on: boolean) => void (mockPhone.allDay = on),
     takeMissed: () => mockPhone.missed.splice(0),
+    feel: (fn: (steps: number) => void) => {
+      mockPhone.feel = fn;
+      return { remove: () => (mockPhone.feel = null) };
+    },
+    beginRecord: async () => {
+      if (mockPhone.record instanceof Error) throw mockPhone.record;
+      mockPhone.begun += 1;
+    },
+    readRecord: async (periods: number[]) => periods.flatMap((_, i) => (i % 2 ? [] : [i + 2 === periods.length ? (mockPhone.record as number) : 0])),
     forget: () => void Object.assign(mockPhone, { allDay: null, missed: [] }),
   },
 }));
+const settle = () => new Promise((done) => setTimeout(done, 20));
+afterEach(stopCounting);
 const phoneCounts = (steps: number) => mockPhone.listeners.forEach((fn) => fn({ steps, boot: 1 }));
 const total = () => Object.values(useDailySteps.getState().days).reduce((a, b) => a + b, 0);
 
 beforeEach(async () => {
   forgetDailySteps();
-  Object.assign(mockPhone, { available: true, allowed: true, answer: null });
+  Object.assign(mockPhone, { available: true, allowed: true, answer: null, begun: 0, record: 0 });
   await AsyncStorage.clear();
 });
 
@@ -134,4 +145,37 @@ it('adds the days that ended and the restart of the phone while the app was clos
   stopCounting();
   await startCounting(true);
   expect(total()).toBe(5_250);
+});
+
+it('shows steps as they are felt, and takes what it missed from the phone’s own record', async () => {
+  await loadDailySteps([]);
+  await startCounting(true);
+  await settle();
+  expect(mockPhone.begun).toBe(1);
+  phoneCounts(1_000);
+  mockPhone.feel!(6);
+  expect(total()).toBe(6);
+  phoneCounts(1_006);
+  expect(total()).toBe(6);
+
+  // The phone closed the app, and the sensor stood still. Its record went on.
+  stopCounting();
+  await loadDailySteps([]);
+  mockPhone.record = 240;
+  await startCounting(true);
+  await settle();
+  expect(mockPhone.begun).toBe(1);
+  expect(total()).toBe(240);
+  expect(useSources.getState().record).toBe(240);
+});
+
+it('counts without the phone’s record when there is none', async () => {
+  mockPhone.record = new Error('SERVICE_MISSING');
+  await loadDailySteps([]);
+  await startCounting(true);
+  await settle();
+  phoneCounts(10);
+  phoneCounts(30);
+  expect(total()).toBe(20);
+  expect(useSources.getState().record).toBe('SERVICE_MISSING');
 });

@@ -27,12 +27,20 @@ internal object StepSource {
 
   fun exists(context: Context) = sensor(context) != null
 
+  fun name(context: Context) = sensor(context)?.let { "${it.name} (${it.vendor})" }
+
   fun listen(context: Context, listener: SensorEventListener) {
     sensors(context).unregisterListener(listener)
     sensor(context)?.let { sensors(context).registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL) }
   }
 
   fun ignore(context: Context, listener: SensorEventListener) = sensors(context).unregisterListener(listener)
+
+  /** The movement of the phone, fifty times a second: enough to see each step. */
+  fun listenToMotion(context: Context, listener: SensorEventListener) {
+    sensors(context).unregisterListener(listener)
+    sensors(context).getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors(context).registerListener(listener, it, 20_000) }
+  }
 
   fun read(context: Context, event: SensorEvent): Reading {
     val boot = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)

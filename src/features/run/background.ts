@@ -88,8 +88,9 @@ export async function startBackgroundLocation(): Promise<BackgroundStatus> {
   if (!SUPPORTED) return 'unsupported';
 
   // Android needs no background permission here: the foreground service is started from the open app,
-  // which the permission to use location while in use covers.
-  if (Platform.OS === 'ios') {
+  // which the permission to use location while in use covers. So does an iPhone for a recording that starts
+  // while the app is open, with a mark at the top of the screen; ALLI Walk asks for no more than that.
+  if (Platform.OS === 'ios' && !isWalkEdition) {
     const { granted } = await Location.requestBackgroundPermissionsAsync();
     if (!granted) return 'denied';
   }

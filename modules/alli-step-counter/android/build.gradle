@@ -18,3 +18,8 @@ android {
     buildConfigField 'boolean', 'MADE_UP_STEPS', "${findProperty('alliMadeUpSteps') == 'true'}"
   }
 }
+
+dependencies {
+  // The step record Google Play services keeps on the phone itself (PhoneRecord.kt).
+  implementation 'com.google.android.gms:play-services-fitness:21.2.0'
+}

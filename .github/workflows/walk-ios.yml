@@ -1,0 +1,117 @@
+name: ALLI Walk for iPhone
+
+# The same app for the App Store: builds it for a real iPhone, unsigned until there is an Apple developer account,
+# and takes a walk with it on a simulator. A simulator has a GPS but no step counter, so its steps are made up.
+
+on:
+  pull_request:
+    paths: ['walk/**', 'src/**', 'package-lock.json', 'app.config.js', 'metro.config.js', 'react-native.config.js', '.github/workflows/walk-ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: walk-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+  EXPO_PUBLIC_EDITION: walk
+  NODE_ENV: production
+
+jobs:
+  build:
+    name: Build (${{ matrix.for }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { for: iPhone, sdk: iphoneos, destination: 'generic/platform=iOS', steps: '' }
+          - { for: simulator, sdk: iphonesimulator, destination: 'generic/platform=iOS Simulator', steps: steps }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Not with NODE_ENV=production, which would leave out the build tools.
+      - run: npm ci --include=dev
+      - run: node walk/prepare.mjs ios
+      - run: pod install
+        working-directory: ios
+
+      - name: Build
+        env:
+          EXPO_PUBLIC_MOCK_SENSORS: ${{ matrix.steps }}
+        run: |
+          workspace="$(ls -d ios/*.xcworkspace)"
+          scheme="$(basename "$workspace" .xcworkspace)"
+          set -o pipefail
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk ${{ matrix.sdk }} \
+            -destination '${{ matrix.destination }}' -derivedDataPath build ONLY_ACTIVE_ARCH=NO ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > xcodebuild.log 2>&1 \
+            || { grep -E 'error:|fatal|FAILED' xcodebuild.log | sort -u | head -40; tail -60 xcodebuild.log; exit 1; }
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-${{ matrix.sdk }}/*.app out/Payload/
+          du -sh out/Payload/*.app
+
+      - name: What Apple will read
+        run: |
+          app="$(ls -d out/Payload/*.app)"
+          plutil -convert json -o plist.json "$app/Info.plist"
+          node -e '
+            const p = require("./plist.json");
+            const asks = Object.keys(p).filter((k) => /UsageDescription$/.test(k)).sort();
+            console.log(p.CFBundleDisplayName, p.CFBundleIdentifier, p.CFBundleShortVersionString, p.CFBundleVersion, "iOS", p.MinimumOSVersion);
+            console.log(asks.map((k) => k + ": " + p[k]).join("\n"), "\nIn the background:", p.UIBackgroundModes);
+            const allowed = ["NSLocationAlwaysAndWhenInUseUsageDescription", "NSLocationWhenInUseUsageDescription", "NSMotionUsageDescription"];
+            if (asks.join() !== allowed.join() || p.UIBackgroundModes.join() !== "location") throw new Error("ALLI Walk must not ask for more than this.");
+          '
+          ls "$app"/*.xcprivacy "$app"/PrivacyInfo* 2>/dev/null || { echo 'No privacy manifest.'; exit 1; }
+          cd out && zip -qry ../alli-walk.zip Payload && ls -lh ../alli-walk.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alli-walk-${{ matrix.sdk }}
+          path: alli-walk.zip
+          compression-level: 0
+
+  walk:
+    name: A walk on an iPhone simulator
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: alli-walk-iphonesimulator
+
+      - name: Get what taps the screen
+        run: |
+          curl -fsSLo maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/checksums_sha256.txt | grep ' \*\?maestro.zip$' | shasum -a 256 -c -
+          unzip -q maestro.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_17_arm64" >> "$GITHUB_ENV"
+
+      - name: Take a walk
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000'
+        run: |
+          unzip -q alli-walk.zip
+          node walk/iphone-check.mjs Payload/*.app pictures
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alli-walk-iphone-pictures
+          path: pictures

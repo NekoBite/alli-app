@@ -137,16 +137,35 @@ async function check() {
   if (running()) throw new Error('The service goes on although it was turned off.');
   shell('input keyevent KEYCODE_BACK');
   await find('Counting');
-  const still = await steps();
+  const alone = await steps();
   close();
   await sleep(30_000);
   const fourth = await reopen();
-  say(`${still} steps, then ${fourth} after 30 s closed`);
-  if (fourth - still > 20) throw new Error('The steps went on. Then this does not show what keeps them going.');
+  say(`${alone} steps, then ${fourth} after 30 s closed`);
+  if (fourth - alone > 20) throw new Error('The steps went on. Then this does not show what keeps them going.');
   await tap('Settings');
   await tap('All day');
   await sleep(1000);
   if (!running()) throw new Error('The service did not come back.');
+
+  say('Steps felt in the movement of the phone');
+  await tap('Step check');
+  const felt = async () => {
+    await find('Felt');
+    const seen = onScreen().map((n) => n.text);
+    return Number(seen[seen.indexOf('Felt') + 1]);
+  };
+  const still = await felt();
+  // Up and down with each step, as fast as adb can.
+  for (const until = Date.now() + 15_000; Date.now() < until; ) for (const g of [14, 6]) adb('emu', 'sensor', 'set', 'acceleration', `0:${g}:0`);
+  adb('emu', 'sensor', 'set', 'acceleration', '0:9.8:0');
+  await sleep(3500);
+  const moved = await felt();
+  picture('1e-step-check');
+  say(`${still} felt lying still, ${moved} after shaking it. On screen: ${onScreen().map((n) => n.text).join(' | ')}`);
+  if (still !== 0 || moved < 6) throw new Error('Steps are not felt, or felt when there are none.');
+  shell('input keyevent KEYCODE_BACK');
+  await find('Step check');
   shell('input keyevent KEYCODE_BACK');
 
   await tap('Record a route');

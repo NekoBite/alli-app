@@ -45,6 +45,7 @@ class StepCounterService : Service(), SensorEventListener {
       return START_NOT_STICKY
     }
     StepSource.listen(this, this)
+    since = since ?: System.currentTimeMillis()
     return START_STICKY
   }
 
@@ -53,6 +54,7 @@ class StepCounterService : Service(), SensorEventListener {
   override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
   override fun onDestroy() {
+    since = null
     StepSource.ignore(this, this)
     if (log.isOn) log.save()
     super.onDestroy()
@@ -79,6 +81,11 @@ class StepCounterService : Service(), SensorEventListener {
     private const val TAG = "AlliStepCounter"
     private const val NOTICE = 6001
     private const val CHANNEL = "alli.steps"
+
+    /** When it began to count, or null while it does not run. */
+    @Volatile
+    var since: Long? = null
+      private set
 
     fun start(context: Context) {
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !StepSource.exists(context) || !isAllowed(context)) return

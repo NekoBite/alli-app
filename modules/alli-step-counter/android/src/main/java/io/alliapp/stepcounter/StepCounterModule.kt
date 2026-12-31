@@ -4,6 +4,8 @@ import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -17,11 +19,27 @@ class StepCounterModule : Module(), SensorEventListener {
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
   private var observing = false
+  private var feeling = false
+
+  /** Hands the movement of the phone over ten readings at a time: time in ms, x, y, z. */
+  private val motion = object : SensorEventListener {
+    private val readings = ArrayList<Double>(40)
+
+    override fun onSensorChanged(event: SensorEvent) {
+      readings.add(event.timestamp / 1e6)
+      for (i in 0..2) readings.add(event.values[i].toDouble())
+      if (readings.size < 40) return
+      sendEvent("onMotion", mapOf("readings" to readings.toList()))
+      readings.clear()
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+  }
 
   override fun definition() = ModuleDefinition {
     Name("AlliStepCounter")
 
-    Events("onReading")
+    Events("onReading", "onMotion")
 
     Function("isAvailable") { StepSource.exists(context) }
 
@@ -39,14 +57,36 @@ class StepCounterModule : Module(), SensorEventListener {
     Function("forget") {
       StepLog(context).forget()
       StepCounterService.stop(context)
+      if (PhoneRecord.missing(context) == 0) PhoneRecord.end(context)
     }
 
-    OnStartObserving {
+    Function("condition") { condition(context) }
+
+    AsyncFunction("beginRecord") { promise: Promise ->
+      PhoneRecord.begin(context).settle(promise) { null }
+    }
+
+    /** `periods`: from, to, from, to, in milliseconds. */
+    AsyncFunction("readRecord") { periods: List<Double>, promise: Promise ->
+      PhoneRecord.read(context, periods.chunked(2) { (from, to) -> from.toLong() to to.toLong() }).settle(promise) { it }
+    }
+
+    OnStartObserving("onMotion") {
+      feeling = true
+      StepSource.listenToMotion(context, motion)
+    }
+
+    OnStopObserving("onMotion") {
+      feeling = false
+      StepSource.ignore(context, motion)
+    }
+
+    OnStartObserving("onReading") {
       observing = true
       StepSource.listen(context, this@StepCounterModule)
     }
 
-    OnStopObserving {
+    OnStopObserving("onReading") {
       observing = false
       StepSource.ignore(context, this@StepCounterModule)
     }
@@ -54,10 +94,19 @@ class StepCounterModule : Module(), SensorEventListener {
     // Listening anew brings the present count at once, without waiting for a step.
     OnActivityEntersForeground {
       if (observing) StepSource.listen(context, this@StepCounterModule)
+      if (feeling) StepSource.listenToMotion(context, motion)
+    }
+
+    // Fifty readings a second are only worth it while somebody looks at the number.
+    OnActivityEntersBackground {
+      StepSource.ignore(context, motion)
     }
 
     OnDestroy {
-      appContext.reactContext?.let { StepSource.ignore(it, this@StepCounterModule) }
+      appContext.reactContext?.let {
+        StepSource.ignore(it, this@StepCounterModule)
+        StepSource.ignore(it, motion)
+      }
     }
   }
 
@@ -67,4 +116,9 @@ class StepCounterModule : Module(), SensorEventListener {
   }
 
   override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+  private fun <T> com.google.android.gms.tasks.Task<T>.settle(promise: Promise, answer: (T) -> Any?) {
+    addOnSuccessListener { promise.resolve(answer(it)) }
+    addOnFailureListener { promise.reject(CodedException("ERR_STEP_RECORD", it.message, it)) }
+  }
 }

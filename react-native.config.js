@@ -1,4 +1,4 @@
-/** ALLI Walk leaves out native libraries it never calls (the Expo ones are listed in walk/prepare-android.mjs). */
+/** ALLI Walk leaves out native libraries it never calls (the Expo ones are listed in walk/prepare.mjs). */
 const unused = { platforms: { android: null, ios: null } };
 
 module.exports =

@@ -1,3 +1,5 @@
+const LOCATION = 'ALLI Walk uses your location only while you record a route, to draw it and measure its distance.';
+
 /**
  * ALLI Walk: its own app, with its own id, icon and permissions. It has no INTERNET permission, so
  * Android itself guarantees that a walk never leaves the phone.
@@ -10,10 +12,23 @@ module.exports = (config) => ({
   experiments: { ...config.experiments, typedRoutes: false },
   icon: './walk/assets/icon.png',
   splash: { image: './walk/assets/splash.png', resizeMode: 'contain', backgroundColor: '#22C55E' },
-  ios: { ...config.ios, bundleIdentifier: 'io.alliapp.walk' },
+  version: '0.4.0',
+  ios: {
+    ...config.ios,
+    bundleIdentifier: 'io.alliapp.walk',
+    buildNumber: '4',
+    infoPlist: {
+      UIBackgroundModes: ['location'],
+      NSMotionUsageDescription: 'ALLI Walk counts your steps.',
+      NSLocationWhenInUseUsageDescription: LOCATION,
+      // Apple wants this text because the library could ask for "Always". ALLI Walk never does.
+      NSLocationAlwaysAndWhenInUseUsageDescription: LOCATION,
+    },
+    privacyManifests: { NSPrivacyTracking: false, NSPrivacyTrackingDomains: [], NSPrivacyCollectedDataTypes: [] },
+  },
   android: {
     package: 'io.alliapp.walk',
-    versionCode: 1,
+    versionCode: 4,
     allowBackup: false,
     adaptiveIcon: { foregroundImage: './walk/assets/adaptive.png', backgroundColor: '#22C55E' },
     permissions: [
@@ -43,12 +58,17 @@ module.exports = (config) => ({
     ],
   },
   plugins: [
+    './walk/with-lean-plist',
     ['expo-router', { root: './walk/app' }],
     ['expo-sensors', { motionPermission: 'ALLI Walk counts your steps.' }],
     [
       'expo-location',
       {
-        locationWhenInUsePermission: 'ALLI Walk uses your location to draw your route and measure its distance.',
+        locationWhenInUsePermission: LOCATION,
+        locationAlwaysAndWhenInUsePermission: LOCATION,
+        locationAlwaysPermission: false,
+        motionUsagePermission: 'ALLI Walk counts your steps.',
+        isIosBackgroundLocationEnabled: true,
         isAndroidBackgroundLocationEnabled: false,
         isAndroidForegroundServiceEnabled: true,
       },

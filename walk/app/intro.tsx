@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { SeasonLogo } from '@/features/landing/SeasonLogo';
 import { useSettingsStore } from '@/features/settings/store';
@@ -15,10 +15,10 @@ const POINTS: { icon: IconName; tint: string; title: string; body: string }[] = 
     title: 'Your location',
     body: 'Only when you record a route. ALLI Walk then records your location to draw it and measure its distance, also while the screen is off, from Start until Finish.',
   },
-  { icon: 'password', tint: palette.blue, title: 'Only on this phone', body: 'No account and no internet access. You can erase everything at any time.' },
+  { icon: 'password', tint: palette.blue, title: 'Only on this phone', body: `No account${Platform.OS === 'android' ? ' and no internet access' : ', and nothing is sent anywhere'}. You can erase everything at any time.` },
 ];
 
-/** The first screen: says what is recorded, before Android asks for any of it. */
+/** The first screen: says what is recorded, before the phone asks for any of it. */
 export default function IntroScreen() {
   useTheme();
   const router = useRouter();

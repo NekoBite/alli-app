@@ -9,6 +9,8 @@ export const env: Pick<typeof Member.env, 'demo'> = { demo: false };
 
 export const isWalkEdition: typeof Member.isWalkEdition = true;
 export const useMockSensors: typeof Member.useMockSensors = process.env.EXPO_PUBLIC_MOCK_SENSORS === 'on';
+/** `steps`: real location and made-up steps, for an iPhone simulator, which has a GPS but no step counter. */
+export const useMadeUpSteps = useMockSensors || process.env.EXPO_PUBLIC_MOCK_SENSORS === 'steps';
 export const isAllirun: typeof Member.isAllirun = false;
 export const isAllirunApp: typeof Member.isAllirunApp = false;
 export const isMock: typeof Member.isMock = false;

@@ -56,6 +56,7 @@ export default function RootLayout() {
           <Stack.Screen name="walk/[id]" />
           <Stack.Screen name="report" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="check" />
         </Stack.Protected>
         <Stack.Protected guard={!walkthroughSeen}>
           <Stack.Screen name="intro" options={{ animation: 'fade' }} />

@@ -6,6 +6,7 @@ import { colors, spacing, themed, useTheme } from '@/theme';
 import { showAlert } from '@/utils/alert';
 
 import { setAllDay, useDailySteps } from '../src/daily';
+import { stepCounter } from '../src/stepCounter';
 import { useWalkStore } from '../src/store';
 import { Button, Card, Chips, Screen, ScreenHeader, Text } from '../src/ui';
 
@@ -45,11 +46,16 @@ export default function SettingsScreen() {
         </Card>
         <Card style={styles.card}>
           <Text variant="heading">Count my steps</Text>
-          <Chips options={COUNTING} value={allDay ? 'all-day' : 'open'} onChange={(v) => void setAllDay(v === 'all-day')} />
+          {stepCounter.keepCounting ? <Chips options={COUNTING} value={allDay ? 'all-day' : 'open'} onChange={(v) => void setAllDay(v === 'all-day')} /> : null}
           <Text variant="caption" color={colors.textDim}>
-            {allDay ? 'Also while the screen is off or the app is closed. Android shows a small notice.' : 'Steps you take while ALLI Walk is closed may be missed.'}
+            {!stepCounter.keepCounting
+              ? 'Your phone counts them by itself, also while ALLI Walk is closed.'
+              : allDay
+                ? 'Also while the screen is off or the app is closed. Android shows a small notice.'
+                : 'Steps you take while ALLI Walk is closed may be missed.'}
             {last ? ` Last heard from your phone at ${new Date(last.at).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}.` : ''}
           </Text>
+          <Button label="Step check" variant="secondary" onPress={() => router.push('/check')} />
         </Card>
         <Card style={styles.card}>
           <Text variant="heading">Your data</Text>
