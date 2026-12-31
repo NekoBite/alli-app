@@ -74,7 +74,9 @@ export default function WalkScreen() {
       <Card tone="hero" style={styles.hero}>
         {reachedNow ? (
           <View style={styles.burst} pointerEvents="none">
-            <RingBurst size={160} from={36} />
+            <View style={styles.burstBox}>
+              <RingBurst size={160} from={44} />
+            </View>
           </View>
         ) : null}
         <Text style={styles.big} center>
@@ -97,7 +99,8 @@ export default function WalkScreen() {
 
 const styles = themed(() => ({
   hero: { alignItems: 'center', paddingVertical: spacing.xl, marginBottom: 14, overflow: 'hidden' },
-  burst: { position: 'absolute', top: -10, left: 0, right: 0, alignItems: 'center', height: 160, width: 160, alignSelf: 'center' },
+  burst: { position: 'absolute', top: -20, left: 0, right: 0, alignItems: 'center' },
+  burstBox: { width: 160, height: 160 },
   big: { fontFamily: fonts.bold, fontSize: 60, lineHeight: 72, color: colors.text, letterSpacing: -1.2 },
   stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: 14 },
 }));
