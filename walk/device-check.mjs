@@ -4,8 +4,8 @@
  *   node walk/device-check.mjs <app.apk> <folder for pictures>
  *
  * First run, a recorded walk that goes on with the screen off, its route, the same walk still there after
- * the app was killed, and a walk the app was killed on. Every position is made up. An emulator has no step sensor, so steps are the
- * one thing this cannot check.
+ * the app was killed, and a walk the app was killed on. Every position is made up. An emulator has no step
+ * sensor, so steps are the one thing this cannot check.
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -21,14 +21,20 @@ const shell = (command) => adb('shell', command);
 const picture = (name) => writeFileSync(join(out, `${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }));
 const say = (line) => console.warn(`• ${line}`);
 
-/** What is on the screen: every text and label with the middle of its box. */
+/**
+ * What is on the screen: every text and label with the middle of its box. Android only reads a screen that
+ * holds still for a second, so never one with the clock of a walk running: pause the walk first.
+ */
 function onScreen() {
+  let xml;
   try {
-    shell('uiautomator dump /sdcard/ui.xml');
+    // The last reading goes first, or a failed one would return it again.
+    shell('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml');
+    xml = shell('cat /sdcard/ui.xml');
   } catch {
     return [];
   }
-  return [...shell('cat /sdcard/ui.xml').matchAll(/<node [^>]*>/g)].flatMap(([node]) => {
+  return [...xml.matchAll(/<node [^>]*>/g)].flatMap(([node]) => {
     const [x0, y0, x1, y1] = (node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/) ?? []).slice(1).map(Number);
     return [node.match(/ text="([^"]*)"/)?.[1], node.match(/content-desc="([^"]*)"/)?.[1]]
       .filter(Boolean)
@@ -46,9 +52,11 @@ async function find(text, seconds = 40) {
   picture('failed');
   throw new Error(`"${text}" never appeared. On screen: ${seen.map((n) => n.text).join(' | ') || 'nothing'}`);
 }
+const press = ({ x, y }) => shell(`input tap ${Math.round(x)} ${Math.round(y)}`);
 async function tap(text) {
-  const { x, y } = await find(text);
-  shell(`input tap ${Math.round(x)} ${Math.round(y)}`);
+  const at = await find(text);
+  press(at);
+  return at;
 }
 
 let step = 0;
@@ -84,14 +92,21 @@ async function check() {
   picture('1b-today');
   await tap('Record a walk');
   await find('Start');
+  // Pause, and later Resume, take the place of Back.
+  const pause = onScreen().filter((n) => n.text === 'Back').at(-1);
   await tap('Start');
-  await find(/^Finish$/);
+  await sleep(5000);
 
   say('Walk with the screen on');
   await walk(20);
-  const before = await km();
   picture('2-recording');
+  press(pause);
+  await find('Resume');
+  const before = await km();
   say(`${before} km`);
+  if (before < 0.03) throw new Error(`Only ${before} km were recorded with the screen on; about 0.06 were walked.`);
+  await tap('Resume');
+  await sleep(3000);
 
   say('Walk with the screen off');
   shell('input keyevent KEYCODE_SLEEP');
@@ -100,8 +115,10 @@ async function check() {
   shell('input keyevent KEYCODE_WAKEUP');
   shell('wm dismiss-keyguard');
   await sleep(3000);
-  const after = await km();
   picture('3-after-screen-off');
+  press(pause);
+  await find('Resume');
+  const after = await km();
   say(`${after} km`);
   if (!service.includes('isForeground=true')) throw new Error('No foreground service while the screen was off.');
   if (after - before < 0.06) throw new Error(`Only ${(after - before).toFixed(2)} km were added while the screen was off; about 0.12 were walked.`);
@@ -127,7 +144,7 @@ async function check() {
   launch();
   await tap('Record a walk');
   await tap('Start');
-  await find('Finish');
+  await sleep(5000);
   await walk(18);
   shell(`am force-stop ${APP}`);
   launch();
@@ -144,11 +161,11 @@ async function check() {
   shell(`am force-stop ${APP}`);
   launch();
   await sleep(6000);
-  shell(`input tap ${Math.round(tab.x)} ${Math.round(tab.y)}`);
+  press(tab);
   await sleep(2000);
   const film = spawn('adb', ['shell', 'screenrecord --time-limit 7 --size 720x1600 /sdcard/replay.mp4']);
   await sleep(1500);
-  shell(`input tap ${Math.round(line.x)} ${Math.round(line.y)}`);
+  press(line);
   await new Promise((done) => film.on('exit', done));
   adb('pull', '/sdcard/replay.mp4', join(out, '8-replay.mp4'));
 }
