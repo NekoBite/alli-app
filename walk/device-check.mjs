@@ -66,58 +66,65 @@ const position = { latitude: 13.7306, longitude: 100.5418 };
 const km = async () => Number((await find(/^\d+\.\d\d$/)).text);
 const launch = () => shell(`am start -W -n ${APP}/.MainActivity`);
 
-say('Install');
-adb('install', '-r', '-g', apk);
-// Still pictures: the reader of the screen waits for it to stop moving.
-for (const scale of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${scale} 0`);
-shell('settings put secure location_mode 3');
-adb('logcat', '-c');
-adb('emu', 'geo', 'fix', position.longitude.toFixed(6), position.latitude.toFixed(6));
+async function check() {
+  say('Install');
+  adb('install', '-r', '-g', apk);
+  // Still pictures: the reader of the screen waits for it to stop moving.
+  for (const scale of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${scale} 0`);
+  shell('settings put secure location_mode 3');
+  adb('logcat', '-c');
+  adb('emu', 'geo', 'fix', position.longitude.toFixed(6), position.latitude.toFixed(6));
 
-say('First run');
-launch();
-await find('Get started', 90);
-picture('1-intro');
-await tap('Get started');
-await tap('Record a walk');
-await find('Start');
-await tap('Start');
-await find(/^Finish$/);
+  say('First run');
+  launch();
+  await find('Get started', 90);
+  picture('1-intro');
+  await tap('Get started');
+  await tap('Record a walk');
+  await find('Start');
+  await tap('Start');
+  await find(/^Finish$/);
 
-say('Walk with the screen on');
-await walk(20);
-const before = await km();
-picture('2-recording');
-say(`${before} km`);
+  say('Walk with the screen on');
+  await walk(20);
+  const before = await km();
+  picture('2-recording');
+  say(`${before} km`);
 
-say('Walk with the screen off');
-shell('input keyevent KEYCODE_SLEEP');
-await walk(40);
-const service = shell(`dumpsys activity services ${APP}`);
-shell('input keyevent KEYCODE_WAKEUP');
-shell('wm dismiss-keyguard');
-await sleep(3000);
-const after = await km();
-picture('3-after-screen-off');
-say(`${after} km`);
-if (!service.includes('isForeground=true')) throw new Error('No foreground service while the screen was off.');
-if (after - before < 0.06) throw new Error(`Only ${(after - before).toFixed(2)} km were added while the screen was off; about 0.12 were walked.`);
+  say('Walk with the screen off');
+  shell('input keyevent KEYCODE_SLEEP');
+  await walk(40);
+  const service = shell(`dumpsys activity services ${APP}`);
+  shell('input keyevent KEYCODE_WAKEUP');
+  shell('wm dismiss-keyguard');
+  await sleep(3000);
+  const after = await km();
+  picture('3-after-screen-off');
+  say(`${after} km`);
+  if (!service.includes('isForeground=true')) throw new Error('No foreground service while the screen was off.');
+  if (after - before < 0.06) throw new Error(`Only ${(after - before).toFixed(2)} km were added while the screen was off; about 0.12 were walked.`);
 
-say('Finish');
-await tap('Finish');
-await find('Nice walk');
-await sleep(1000);
-picture('4-summary');
+  say('Finish');
+  await tap('Finish');
+  await find('Nice walk');
+  await sleep(1000);
+  picture('4-summary');
 
-say('Kill the app, and open it again');
-shell(`am force-stop ${APP}`);
-launch();
-await tap('Walks');
-await find('Today', 20);
-picture('5-walks');
+  say('Kill the app, and open it again');
+  shell(`am force-stop ${APP}`);
+  launch();
+  await tap('Walks');
+  await find('Today', 20);
+  picture('5-walks');
+}
+
+try {
+  await check();
+} finally {
+  writeFileSync(join(out, 'logcat.txt'), adb('logcat', '-d'));
+}
 
 const log = adb('logcat', '-d');
-writeFileSync(join(out, 'logcat.txt'), log);
 const crash = log.split('\n').findIndex((l) => l.includes('FATAL EXCEPTION') || l.includes('ReactNativeJS: Error'));
 if (crash >= 0) throw new Error(`The app logged a crash:\n${log.split('\n').slice(crash, crash + 12).join('\n')}`);
 say('Everything worked.');

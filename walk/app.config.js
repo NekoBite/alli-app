@@ -36,6 +36,8 @@ module.exports = (config) => ({
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.USE_BIOMETRIC',
       'android.permission.USE_FINGERPRINT',
+      // Where an install came from: Expo can read it, ALLI Walk never does.
+      'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
     ],
   },
   plugins: [
