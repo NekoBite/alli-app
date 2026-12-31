@@ -34,6 +34,7 @@ import { REWARD_RULES } from '@/features/run/rewards';
 import { stepAllowance } from '@/features/run/stepRewards';
 import { useRunStore } from '@/features/run/store';
 import { StepCard } from '@/features/run/ui/StepCard';
+import { StreakCard } from '@/features/run/ui/StreakCard';
 import { WeekStrip } from '@/features/run/ui/WeekStrip';
 import { useWalletStore } from '@/features/wallet/store';
 import { accountApi, type Account } from '@/services/api';
@@ -167,9 +168,10 @@ export default function TodayScreen() {
               label: 'runs left',
               color: noRunsLeft ? colors.warn : undefined,
             },
-            { icon: 'fire', tint: palette.red, value: String(run.profile.streakDays), label: 'day streak' },
           ]}
         />
+
+        <StreakCard days={run.profile.streakDays} />
 
         <Card style={styles.progress}>
           <View style={styles.rowBetween}>

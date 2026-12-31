@@ -18,7 +18,10 @@ import { isAllirun } from '@/config/env';
 import { averageSpeed } from '@/features/run/geo';
 import { explainFlag } from '@/features/run/rewards';
 import { explainEnd } from '@/features/run/stepRewards';
+import { trackOf } from '@/features/run/lastTrack';
 import { useRunStore } from '@/features/run/store';
+import { RouteReplay } from '@/features/run/ui/RouteReplay';
+import { useCountUp } from '@/features/run/ui/useCountUp';
 import { colors, fonts, spacing, themed, useTheme } from '@/theme';
 import { formatDistance, formatDuration, formatPace, formatPoints, formatStars } from '@/utils/format';
 
@@ -29,6 +32,7 @@ export default function RunSummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const run = useRunStore((state) => state.history.find((item) => item.id === id));
   const shoeTier = useRunStore((state) => state.profile.shoeTier);
+  const steps = useCountUp(run?.reward.eligibleSteps ?? 0);
   const toToday = () => router.replace('/(tabs)');
 
   if (!run) {
@@ -76,7 +80,7 @@ export default function RunSummaryScreen() {
           {reward.questPaid ? 'Stars awarded' : 'Steps counted'}
         </Text>
         <Text style={styles.big} center>
-          {reward.questPaid ? `+${formatStars(reward.stars)} ★` : formatPoints(reward.eligibleSteps)}
+          {reward.questPaid ? `+${formatStars(reward.stars)} ★` : formatPoints(steps)}
         </Text>
         <Pill
           label={paid ? `${paid.rewards} run cycle${paid.rewards === 1 ? '' : 's'} used` : isAllirun ? 'Run cycle used' : run.confirmed ? 'Server confirmed' : 'Awaiting server'}
@@ -84,6 +88,8 @@ export default function RunSummaryScreen() {
           style={styles.badge}
         />
       </Card>
+
+      <RouteReplay track={trackOf(run.id)} />
 
       <View style={styles.stats}>
         <StatTile label="Distance" value={`${formatDistance(run.distanceMetres)} km`} />

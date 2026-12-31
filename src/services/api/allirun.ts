@@ -14,6 +14,7 @@
 import type { ServerSeason } from '@/features/landing/season';
 import { calculateReward } from '@/features/run/rewards';
 import { DEFAULT_SHOE_TIER, type ShoeTier } from '@/features/run/shoes';
+import { streakDays } from '@/features/run/streak';
 import type { StepRewardResult } from '@/features/run/stepRewards';
 import { creditStepSamples } from '@/features/run/steps';
 import type { RunEntitlement, RunSummary } from '@/features/run/types';
@@ -544,7 +545,7 @@ export const allirunRun: RunApi = {
       starsBalance: Number(me.stars) || 0,
       starsEarnedToday: me.starsToday ?? 0,
       stepsToday: stepsOn(day, runs),
-      streakDays: 0,
+      streakDays: streakDays(runs),
       shoeTier: tierOf(me),
       stepRewards: me.rewards
         ? { stepsPerReward: me.rewards.stepsPerReward, starsPerReward: me.rewards.starsPerReward, stepCarry: me.rewards.stepCarry }

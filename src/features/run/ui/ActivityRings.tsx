@@ -1,9 +1,22 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Text } from '@/components';
 import { colors, fonts, palette, themed } from '@/theme';
 import { formatPoints } from '@/utils/format';
+
+import { RingBurst } from './RingBurst';
 
 type Props = {
   steps: number;
@@ -13,10 +26,13 @@ type Props = {
   size?: number;
 };
 
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
 /**
- * The live-run rings (2.3): outer = steps toward the daily quest (brand green), inner = active
+ * The live-run rings (2.3): outer = steps toward the daily goal (brand green), inner = active
  * minutes toward the day's target (the kit's orange). A dot marks each ring's start; the head sits
- * at the live position. Past 100% a ring stays full.
+ * at the live position. Past 100% a ring stays full. A ring that closes while it is being watched
+ * throws sparks, once; one that was already full when the screen opened does not.
  */
 export function ActivityRings({ steps, stepGoal, activeMinutes, minuteGoal, size = 260 }: Props) {
   const outerW = 18;
@@ -27,48 +43,24 @@ export function ActivityRings({ steps, stepGoal, activeMinutes, minuteGoal, size
   const outer = Math.min(1, steps / stepGoal);
   const inner = Math.min(1, activeMinutes / minuteGoal);
 
-  const ring = (r: number, width: number, frac: number, stroke: string, track: string, head: string) => {
-    const circ = 2 * Math.PI * r;
-    const angle = frac * 2 * Math.PI - Math.PI / 2;
-    return (
-      <>
-        <Circle cx={c} cy={c} r={r} stroke={track} strokeWidth={width} fill="none" />
-        {frac > 0 ? (
-          <Circle
-            cx={c}
-            cy={c}
-            r={r}
-            stroke={stroke}
-            strokeWidth={width}
-            fill="none"
-            strokeLinecap="round"
-            strokeDasharray={`${circ * frac} ${circ}`}
-            transform={`rotate(-90 ${c} ${c})`}
-          />
-        ) : null}
-        <Circle cx={c} cy={c - r} r={width / 4} fill={colors.surface} opacity={0.7} />
-        {frac > 0 ? (
-          <Circle
-            cx={c + r * Math.cos(angle)}
-            cy={c + r * Math.sin(angle)}
-            r={width / 2 - 1}
-            fill={head}
-            stroke={colors.surface}
-            strokeWidth={2}
-          />
-        ) : null}
-      </>
-    );
-  };
+  const still = useReducedMotion();
+  const pop = useSharedValue(1);
+  const outerBursts = useClosings(outer >= 1);
+  const innerBursts = useClosings(inner >= 1);
+  const bursts = outerBursts + innerBursts;
+  useEffect(() => {
+    if (bursts > 0 && !still) pop.value = withSequence(withTiming(1.06, { duration: 160 }), withSpring(1, { damping: 7, stiffness: 140 }));
+  }, [bursts, pop, still]);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
 
   return (
-    <View
-      style={{ width: size, height: size }}
+    <Animated.View
+      style={[{ width: size, height: size }, popStyle]}
       accessibilityLabel={`${formatPoints(steps)} of ${formatPoints(stepGoal)} steps, ${Math.round(activeMinutes)} of ${minuteGoal} active minutes`}
     >
       <Svg width={size} height={size}>
-        {ring(rOuter, outerW, outer, colors.primary, colors.track, colors.primary)}
-        {ring(rInner, innerW, inner, palette.orange, colors.track, palette.orange)}
+        <Ring c={c} r={rOuter} width={outerW} fraction={outer} stroke={colors.primary} still={still} />
+        <Ring c={c} r={rInner} width={innerW} fraction={inner} stroke={palette.orange} still={still} />
       </Svg>
       <View style={[StyleSheet.absoluteFill, styles.center]}>
         <Text style={styles.steps}>{formatPoints(steps)}</Text>
@@ -82,7 +74,50 @@ export function ActivityRings({ steps, stepGoal, activeMinutes, minuteGoal, size
           ● {Math.round(activeMinutes)} / {minuteGoal} min
         </Text>
       </View>
-    </View>
+      {still || outerBursts === 0 ? null : <RingBurst key={`o${outerBursts}`} size={size} from={rOuter} />}
+      {still || innerBursts === 0 ? null : <RingBurst key={`i${innerBursts}`} size={size} from={rInner} />}
+    </Animated.View>
+  );
+}
+
+/** How many times `closed` has turned true since the first render. */
+function useClosings(closed: boolean): number {
+  const [seen, setSeen] = useState({ closed, count: 0 });
+  if (seen.closed !== closed) setSeen({ closed, count: seen.count + (closed ? 1 : 0) });
+  return seen.count;
+}
+
+function Ring({ c, r, width, fraction, stroke, still }: { c: number; r: number; width: number; fraction: number; stroke: string; still: boolean }) {
+  const length = 2 * Math.PI * r;
+  const p = useSharedValue(fraction);
+  useEffect(() => {
+    p.value = still ? fraction : withTiming(fraction, { duration: 500, easing: Easing.out(Easing.quad) });
+  }, [p, fraction, still]);
+  const arc = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - p.value) }));
+  const head = useAnimatedProps(() => {
+    const angle = p.value * 2 * Math.PI - Math.PI / 2;
+    return { cx: c + r * Math.cos(angle), cy: c + r * Math.sin(angle) };
+  });
+  return (
+    <>
+      <Circle cx={c} cy={c} r={r} stroke={colors.track} strokeWidth={width} fill="none" />
+      {fraction > 0 ? (
+        <AnimatedCircle
+          cx={c}
+          cy={c}
+          r={r}
+          stroke={stroke}
+          strokeWidth={width}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${length} ${length}`}
+          transform={`rotate(-90 ${c} ${c})`}
+          animatedProps={arc}
+        />
+      ) : null}
+      <Circle cx={c} cy={c - r} r={width / 4} fill={colors.surface} opacity={0.7} />
+      {fraction > 0 ? <AnimatedCircle r={width / 2 - 1} fill={stroke} stroke={colors.surface} strokeWidth={2} animatedProps={head} /> : null}
+    </>
   );
 }
 

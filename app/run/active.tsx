@@ -9,6 +9,7 @@ import { GOAL_RULES, weekGoals } from '@/features/run/goals';
 import { REWARD_RULES } from '@/features/run/rewards';
 import { primeStepCounter } from '@/features/run/pedometer';
 import { formatGap, useScreenOffWhileRunning } from '@/features/run/screenOff';
+import { rememberTrack } from '@/features/run/lastTrack';
 import { useRunStore } from '@/features/run/store';
 import { liveStepReward, type StepRewardRules } from '@/features/run/stepRewards';
 import { RunnerStrip } from '@/features/landing/RunnerStrip';
@@ -26,25 +27,30 @@ export default function ActiveRunScreen() {
   const router = useRouter();
   const session = useRunSession();
   const { previewReward, submitRun, beginRun, history, liveRun, checkpoint } = useRunStore();
-  const [submitting, setSubmitting] = useState(false);
+  /** The rings as they stood at Finish, while the run is being saved: once it is, the day's total holds its steps too. */
+  const [held, setHeld] = useState<{ steps: number; minutes: number } | null>(null);
+  const submitting = held !== null;
   const [starting, setStarting] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const screenOff = useScreenOffWhileRunning(session.status === 'running');
 
   const preview = previewReward({ distanceMetres: session.distanceMetres, steps: session.steps });
   const todayMoving = weekGoals(history).find((d) => d.isToday)?.movingSeconds ?? 0;
-  const activeMinutes = (todayMoving + session.movingSeconds) / 60;
+  const { steps: stepsToday, minutes: activeMinutes } = held ?? {
+    steps: preview.stepsToday,
+    minutes: (todayMoving + session.movingSeconds) / 60,
+  };
 
   // A ring completing pulses the phone once.
-  const done = useRef({ steps: preview.stepsToday >= REWARD_RULES.dailyStepGoal, minutes: activeMinutes >= GOAL_RULES.activeMinutesGoal });
+  const done = useRef({ steps: stepsToday >= REWARD_RULES.dailyStepGoal, minutes: activeMinutes >= GOAL_RULES.activeMinutesGoal });
   useEffect(() => {
-    const steps = preview.stepsToday >= REWARD_RULES.dailyStepGoal;
+    const steps = stepsToday >= REWARD_RULES.dailyStepGoal;
     const minutes = activeMinutes >= GOAL_RULES.activeMinutesGoal;
     if ((steps && !done.current.steps) || (minutes && !done.current.minutes)) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     }
     done.current = { steps, minutes };
-  }, [preview.stepsToday, activeMinutes]);
+  }, [stepsToday, activeMinutes]);
 
   // Stars per 200 steps, counted live where the back end pays them (the live ALLI APP site).
   const stars = liveRun ? liveStepReward(liveRun, session.steps) : null;
@@ -54,7 +60,7 @@ export default function ActiveRunScreen() {
     // Once only: the auto-stop and a tap on Finish can arrive together.
     if (finishing.current) return;
     finishing.current = true;
-    setSubmitting(true);
+    setHeld({ steps: stepsToday, minutes: activeMinutes });
     // Finishing collects whatever the background task buffered, so the run is
     // built from the snapshot it hands back rather than from this render.
     const final = await session.finish();
@@ -72,13 +78,14 @@ export default function ActiveRunScreen() {
 
     try {
       const summary = await submitRun(record);
+      rememberTrack(summary.id, record.track);
       router.replace({ pathname: '/run/summary', params: { id: summary.id } });
     } catch (error) {
       finishing.current = false;
-      setSubmitting(false);
+      setHeld(null);
       showAlert('Could not save run', (error as Error).message);
     }
-  }, [router, session, submitRun]);
+  }, [router, session, submitRun, stepsToday, activeMinutes]);
 
   // The run stops by itself once it cannot pay more stars: no run cycles left, or today's star limit reached.
   const live = session.status === 'running';
@@ -183,7 +190,7 @@ export default function ActiveRunScreen() {
           color={session.track.length > 0 ? colors.ok : colors.warn}
           label={session.track.length > 0 ? `GPS locked · ${session.track.length} fixes` : 'Waiting for GPS'}
         />
-        {live ? <Pill label="● Rec" color={colors.accent} filled /> : session.status === 'paused' ? <Pill label="Paused" color={colors.warn} /> : null}
+        {live ? <Pill label="● Rec" color={colors.primary} filled /> : session.status === 'paused' ? <Pill label="Paused" color={colors.warn} /> : null}
       </View>
 
       <RunnerStrip running={live} />
@@ -211,7 +218,7 @@ export default function ActiveRunScreen() {
 
       <View style={styles.rings}>
         <ActivityRings
-          steps={preview.stepsToday}
+          steps={stepsToday}
           stepGoal={REWARD_RULES.dailyStepGoal}
           activeMinutes={activeMinutes}
           minuteGoal={GOAL_RULES.activeMinutesGoal}
