@@ -23,6 +23,8 @@ module.exports = (config) => ({
       'FOREGROUND_SERVICE',
       'FOREGROUND_SERVICE_LOCATION',
       'POST_NOTIFICATIONS',
+      // expo-task-manager hands each position over as a job that Android refuses, with a crash, without this.
+      'RECEIVE_BOOT_COMPLETED',
     ],
     blockedPermissions: [
       'android.permission.INTERNET',

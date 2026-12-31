@@ -291,9 +291,11 @@ export function useRunSession() {
     if (fixes.length === 0 && !backfilled) return;
 
     setState((prev) => {
-      if (prev.status !== 'running') return prev;
+      // A run the app was closed on comes back paused, with the route recorded since then still to be added.
+      const reopened = prev.status === 'paused' && prev.resumedFromDraft;
+      if (prev.status !== 'running' && !reopened) return prev;
       const track = mergeFixes(prev.track, fixes);
-      const stepSamples = backfilled
+      const stepSamples = backfilled && !reopened
         ? appendBackfill(prev.stepSamples, backfilled)
         : prev.stepSamples;
       const stats = summarizeTrack(track);

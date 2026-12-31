@@ -3,8 +3,8 @@
  *
  *   node walk/device-check.mjs <app.apk> <folder for pictures>
  *
- * First run, a recorded walk that goes on with the screen off, its route, and the same walk still there
- * after the app was killed. Every position is made up. An emulator has no step sensor, so steps are the
+ * First run, a recorded walk that goes on with the screen off, its route, the same walk still there after
+ * the app was killed, and a walk the app was killed on. Every position is made up. An emulator has no step sensor, so steps are the
  * one thing this cannot check.
  */
 import { execFileSync, spawn } from 'node:child_process';
@@ -107,6 +107,7 @@ async function check() {
   if (after - before < 0.06) throw new Error(`Only ${(after - before).toFixed(2)} km were added while the screen was off; about 0.12 were walked.`);
 
   say('Finish');
+  shell('input keyevent KEYCODE_BACK');
   await tap('Finish');
   await find('Nice walk');
   await sleep(1000);
@@ -121,6 +122,23 @@ async function check() {
   picture('5-walks');
   say(`Still there: ${line.text}`);
 
+  say('Kill the app in the middle of a walk');
+  shell(`am force-stop ${APP}`);
+  launch();
+  await tap('Record a walk');
+  await tap('Start');
+  await find('Finish');
+  await walk(18);
+  shell(`am force-stop ${APP}`);
+  launch();
+  await find('Open it', 60);
+  picture('6-unfinished');
+  await tap('Open it');
+  await find('Resume');
+  picture('7-paused');
+  await tap('Finish');
+  await find('Nice walk');
+
   say('Film the route drawing itself');
   for (const scale of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${scale} 1`);
   shell(`am force-stop ${APP}`);
@@ -132,7 +150,7 @@ async function check() {
   await sleep(1500);
   shell(`input tap ${Math.round(line.x)} ${Math.round(line.y)}`);
   await new Promise((done) => film.on('exit', done));
-  adb('pull', '/sdcard/replay.mp4', join(out, '6-replay.mp4'));
+  adb('pull', '/sdcard/replay.mp4', join(out, '8-replay.mp4'));
 }
 
 try {

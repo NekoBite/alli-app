@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { PermissionsAndroid, Platform, View } from 'react-native';
+import { BackHandler, PermissionsAndroid, Platform, View } from 'react-native';
 
 import { RunnerStrip } from '@/features/landing/RunnerStrip';
 import { GOAL_RULES, weekGoals } from '@/features/run/goals';
@@ -46,6 +46,14 @@ export default function RecordScreen() {
     if (closed > wasClosed.current) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     wasClosed.current = closed;
   }, [closed]);
+
+  // The phone's back button would leave a walk that goes on recording. Finish and Discard are the ways out.
+  const underway = session.status !== 'idle';
+  useEffect(() => {
+    if (!underway) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => listener.remove();
+  }, [underway]);
 
   const start = async () => {
     // First, before anything is awaited: a browser asks for motion access only from a tap.

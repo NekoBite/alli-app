@@ -1,5 +1,5 @@
 // Registers the location task. The OS can wake it into a process with no React tree, so it is defined at import time.
-import '@/features/run/background';
+import { stopBackgroundLocation } from '@/features/run/background';
 
 import { JetBrainsMono_400Regular } from '@expo-google-fonts/jetbrains-mono';
 import { Urbanist_400Regular, Urbanist_500Medium, Urbanist_600SemiBold, Urbanist_700Bold } from '@expo-google-fonts/urbanist';
@@ -31,6 +31,9 @@ export default function RootLayout() {
   useEffect(() => {
     void load();
     void loadWalks();
+    // Android brings the location task back with an app that was closed on a walk. That walk returns paused,
+    // and nothing is recorded until Resume.
+    void stopBackgroundLocation();
   }, [load, loadWalks]);
   useLayoutEffect(() => {
     setScheme(resolveScheme(themePreference, systemScheme));

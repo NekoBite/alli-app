@@ -1,6 +1,8 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { runDraft } from '@/features/run/draft';
 import { weekGoals } from '@/features/run/goals';
 import { DAILY_STEP_GOAL } from '@/features/run/stepGoal';
 import { streakDays } from '@/features/run/streak';
@@ -11,7 +13,7 @@ import { colors, radius, spacing, themed, useTheme } from '@/theme';
 import { dayKey } from '@/utils/time';
 
 import { useWalkStore } from '../../src/store';
-import { Card, Divider, Icon, RoundButton, Screen, ScreenHeader, Text } from '../../src/ui';
+import { Button, Card, Divider, Icon, RoundButton, Screen, ScreenHeader, Text } from '../../src/ui';
 import { stepsOn, toSummary } from '../../src/walks';
 
 function greeting(hour = new Date().getHours()): string {
@@ -24,6 +26,12 @@ export default function TodayScreen() {
   useTheme();
   const router = useRouter();
   const walks = useWalkStore((s) => s.walks);
+  const [unfinished, setUnfinished] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      void runDraft.load().then((draft) => setUnfinished(draft !== null), () => setUnfinished(false));
+    }, []),
+  );
   return (
     <Screen inTabs>
       <ScreenHeader
@@ -35,6 +43,12 @@ export default function TodayScreen() {
         }
       />
       <View style={styles.stack}>
+        {unfinished ? (
+          <Card style={styles.week}>
+            <Text variant="heading">You have an unfinished walk</Text>
+            <Button label="Open it" onPress={() => router.push('/record')} />
+          </Card>
+        ) : null}
         <StepCard
           steps={stepsOn(walks, dayKey())}
           goal={DAILY_STEP_GOAL}
