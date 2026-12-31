@@ -1,6 +1,6 @@
 # ALLI Walk
 
-The edition of ALLI for an app store: record a walk, see its route, keep a streak. It has no account, no
+The edition of ALLI for an app store: it counts your steps, records a route when you want one, and keeps a streak. It has no account, no
 server, no stars, no ALLI and no money, and the live app at alliapp.io does not change because of it.
 
 Set `EXPO_PUBLIC_EDITION=walk` and every Expo command works on this edition instead:
@@ -20,9 +20,20 @@ Set `EXPO_PUBLIC_EDITION=walk` and every Expo command works on this edition inst
 - `check-bundle.mjs` reads the finished bundle for words like USDT or withdraw.
 - The Android app has no permission to use the internet, and does not ask for location "all the time".
 
+## Counting steps
+
+Nothing has to be started. Android phones count steps by themselves from the moment they are switched on, and
+`modules/alli-step-counter` reads that number. `src/steps.ts` adds what was walked since the last reading, so
+steps taken while the app was closed appear when it is opened again. Two limits:
+
+- A phone may stop counting when no app at all listens to its step sensor. Most have something that always does; try it on real ones.
+- Steps between the last reading of one day and the first of the next are divided over both by time.
+
+A recorded walk's steps are part of the day's count and are not added again. The flame needs 1,000 steps a day.
+
 ## Data
 
-Walks and routes are stored on the phone only. Settings › Erase everything removes them all. There is no
+Steps, walks and routes are stored on the phone only. Settings › Erase everything removes them all. There is no
 account, so there is none to delete, and nothing moves to a new phone.
 
 ## Before the first upload to a store

@@ -1,0 +1,83 @@
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
+import { create } from 'zustand';
+
+import { kv } from '@/services/storage/kv';
+
+import { stepCounter } from './stepCounter';
+import { addReading, NO_STEPS, readDailySteps, type DailySteps } from './steps';
+
+const DAYS = 'alli.walk.days';
+/** The next reading makes up for one that was not saved, so there is no need to write at every step. */
+const SAVE_EVERY_MS = 5_000;
+
+type Status = 'starting' | 'counting' | 'refused' | 'no-sensor';
+
+/** The steps of each day, counted whenever the app is open and made up for when it was not. */
+export const useDailySteps = create<DailySteps & { ready: boolean; status: Status }>(() => ({ ...NO_STEPS, ready: false, status: 'starting' }));
+
+let listener: { remove: () => void } | null = null;
+/** A start that was overtaken by a stop while it waited for the permission gives up. */
+let turn = 0;
+let savedAt = 0;
+
+export async function loadDailySteps(): Promise<void> {
+  useDailySteps.setState({ ...readDailySteps(await kv.get<unknown>(DAYS).catch(() => null)), ready: true });
+}
+
+function save(): void {
+  const { last, days } = useDailySteps.getState();
+  if (!last) return;
+  savedAt = Date.now();
+  void kv.set<DailySteps>(DAYS, { last, days }).catch(() => undefined);
+}
+
+export async function startCounting(ask: boolean): Promise<void> {
+  const mine = (turn += 1);
+  listener?.remove();
+  listener = null;
+  const is = (status: Status) => mine === turn && useDailySteps.setState({ status });
+  try {
+    if (!(await stepCounter.isAvailable())) return void is('no-sensor');
+    if (!(await stepCounter.isAllowed(ask))) return void is('refused');
+    if (mine !== turn) return;
+    listener = stepCounter.listen((count) => {
+      const at = Date.now();
+      useDailySteps.setState((s) => addReading(s, { ...count, at }));
+      if (at - savedAt >= SAVE_EVERY_MS) save();
+    });
+    is('counting');
+  } catch {
+    is('no-sensor');
+  }
+}
+
+export function stopCounting(): void {
+  turn += 1;
+  listener?.remove();
+  listener = null;
+  save();
+}
+
+/** Stops, and forgets every day. Counting begins again at zero. */
+export function forgetDailySteps(): void {
+  useDailySteps.setState({ ...NO_STEPS, status: 'starting' });
+  stopCounting();
+}
+
+/** Counts for as long as `on`, with nothing to press. */
+export function useStepCounting(on: boolean): void {
+  useEffect(() => {
+    if (!on) return;
+    void startCounting(true);
+    const app = AppState.addEventListener('change', (next) => {
+      if (next !== 'active') save();
+      // Back from the phone's settings, perhaps with the permission given there.
+      else if (useDailySteps.getState().status === 'refused') void startCounting(false);
+    });
+    return () => {
+      app.remove();
+      stopCounting();
+    };
+  }, [on]);
+}

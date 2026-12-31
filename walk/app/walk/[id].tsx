@@ -5,7 +5,6 @@ import { View } from 'react-native';
 import { averageSpeed } from '@/features/run/geo';
 import type { RoutePoint } from '@/features/run/route';
 import { DAILY_STEP_GOAL } from '@/features/run/stepGoal';
-import { streakDays } from '@/features/run/streak';
 import { RingBurst } from '@/features/run/ui/RingBurst';
 import { RouteReplay } from '@/features/run/ui/RouteReplay';
 import { StreakCard } from '@/features/run/ui/StreakCard';
@@ -16,7 +15,8 @@ import { goBack } from '@/utils/back';
 import { formatDistance, formatDuration, formatPace, formatPoints } from '@/utils/format';
 import { dayKey } from '@/utils/time';
 
-import { loadRoute, useWalkStore } from '../../src/store';
+import { flameDays, FLAME_STEPS } from '../../src/steps';
+import { loadRoute, useHistory, useWalkStore } from '../../src/store';
 import { Button, Card, EmptyState, Screen, ScreenHeader, StatTile, Text } from '../../src/ui';
 import { stepsOn } from '../../src/walks';
 
@@ -29,6 +29,7 @@ export default function WalkScreen() {
   const { id, done } = useLocalSearchParams<{ id: string; done?: string }>();
   const walks = useWalkStore((s) => s.walks);
   const remove = useWalkStore((s) => s.remove);
+  const all = useHistory();
   const walk = walks.find((w) => w.id === id);
   const [route, setRoute] = useState<RoutePoint[]>([]);
   useEffect(() => {
@@ -51,7 +52,7 @@ export default function WalkScreen() {
     );
   }
 
-  const today = stepsOn(walks, dayKey());
+  const today = stepsOn(all, dayKey());
   const reachedNow = fresh && today >= DAILY_STEP_GOAL && today - walk.steps < DAILY_STEP_GOAL;
   const confirmDelete = () =>
     showAlert('Delete this walk?', 'It is removed from this phone and cannot be brought back.', [
@@ -92,7 +93,7 @@ export default function WalkScreen() {
         <StatTile label="Moving" value={formatDuration(walk.movingSeconds)} />
         <StatTile label="Pace" value={formatPace(averageSpeed(walk.distanceMetres, walk.movingSeconds))} />
       </View>
-      {fresh ? <StreakCard days={streakDays(walks)} /> : null}
+      {fresh ? <StreakCard days={flameDays(all)} start={`Walk ${FLAME_STEPS.toLocaleString('en')} steps today to start your streak.`} /> : null}
     </Screen>
   );
 }

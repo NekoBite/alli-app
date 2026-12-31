@@ -8,12 +8,12 @@ import { colors, palette, spacing, themed, useTheme } from '@/theme';
 import { Button, Icon, Screen, Text, type IconName } from '../src/ui';
 
 const POINTS: { icon: IconName; tint: string; title: string; body: string }[] = [
-  { icon: 'footprints', tint: palette.leaf, title: 'Your steps', body: 'Counted by your phone while you record a walk.' },
+  { icon: 'footprints', tint: palette.leaf, title: 'Your steps', body: 'Counted by themselves from now on, also while the screen is off. There is nothing to start.' },
   {
     icon: 'location',
     tint: palette.orange,
     title: 'Your location',
-    body: 'ALLI Walk records your location to draw your route and measure its distance, also while the screen is off, from Start until Finish.',
+    body: 'Only when you record a route. ALLI Walk then records your location to draw it and measure its distance, also while the screen is off, from Start until Finish.',
   },
   { icon: 'password', tint: palette.blue, title: 'Only on this phone', body: 'No account and no internet access. You can erase everything at any time.' },
 ];
@@ -39,7 +39,7 @@ export default function IntroScreen() {
           Every step counts.
         </Text>
         <Text variant="body" color={colors.textDim} center>
-          Record a walk, watch your route draw itself, and keep your flame burning.
+          Just walk. Your steps add up, your ring fills and your flame keeps burning.
         </Text>
       </View>
       <View style={styles.points}>

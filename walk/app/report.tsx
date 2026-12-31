@@ -6,7 +6,7 @@ import { MonthRings } from '@/features/run/ui/MonthRings';
 import { colors, palette, spacing, themed, useTheme } from '@/theme';
 import { formatDistance, formatDuration, formatPoints } from '@/utils/format';
 
-import { useWalkStore } from '../src/store';
+import { useHistory } from '../src/store';
 import { BarChart, Card, Chips, Divider, Metrics, Screen, ScreenHeader, Text } from '../src/ui';
 import { toSummary } from '../src/walks';
 
@@ -24,7 +24,7 @@ const READ: Record<Measure, { of: (day: DayGoal) => number; format: (value: numb
 
 export default function ReportScreen() {
   useTheme();
-  const history = useWalkStore((s) => s.walks).map(toSummary);
+  const history = useHistory().map(toSummary);
   const [measure, setMeasure] = useState<Measure>('steps');
   const week = weekGoals(history);
   const [day, setDay] = useState(week.length - 1);
@@ -81,7 +81,7 @@ export default function ReportScreen() {
           />
         </Card>
         <Text variant="caption" color={colors.textFaint} center>
-          Counts the walks you recorded, not every step of the day.
+          Steps are counted from the day you installed ALLI Walk. Time and distance come from the routes you record.
         </Text>
       </View>
     </Screen>

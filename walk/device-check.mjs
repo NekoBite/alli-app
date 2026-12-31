@@ -88,9 +88,9 @@ async function check() {
   await find('Get started', 90);
   picture('1-intro');
   await tap('Get started');
-  await find('Record a walk');
+  await find('Record a route');
   picture('1b-today');
-  await tap('Record a walk');
+  await tap('Record a route');
   await find('Start');
   // Pause, and later Resume, take the place of Back.
   const pause = onScreen().filter((n) => n.text === 'Back').at(-1);
@@ -142,7 +142,7 @@ async function check() {
   say('Kill the app in the middle of a walk');
   shell(`am force-stop ${APP}`);
   launch();
-  await tap('Record a walk');
+  await tap('Record a route');
   await tap('Start');
   await sleep(5000);
   await walk(18);

@@ -1,10 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useMemo } from 'react';
 import { create } from 'zustand';
 
 import { thinTrack, type RoutePoint } from '@/features/run/route';
 import type { RunSession } from '@/features/run/types';
 import { kv } from '@/services/storage/kv';
 
+import { forgetDailySteps, useDailySteps } from './daily';
+import { history } from './steps';
 import { readWalks, toSaved, type SavedWalk } from './walks';
 
 const WALKS = 'alli.walk.walks';
@@ -50,10 +53,18 @@ export const useWalkStore = create<WalkState>((set, get) => ({
   },
 
   async eraseAll() {
+    forgetDailySteps();
     await AsyncStorage.clear();
     set({ walks: [] });
   },
 }));
+
+/** Every step there is to show: the recorded walks, and each day's steps outside them. */
+export function useHistory(): SavedWalk[] {
+  const walks = useWalkStore((s) => s.walks);
+  const days = useDailySteps((s) => s.days);
+  return useMemo(() => history(walks, days), [walks, days]);
+}
 
 export async function loadRoute(id: string): Promise<RoutePoint[]> {
   return (await kv.get<RoutePoint[]>(routeKey(id)).catch(() => null)) ?? [];

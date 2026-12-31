@@ -14,7 +14,7 @@ export default function WalksScreen() {
     <Screen inTabs>
       <ScreenHeader title="Walks" />
       {walks.length === 0 ? (
-        <EmptyState icon="run" title="No walks yet" body="Each walk you finish is kept here, with its route." actionLabel="Record a walk" onAction={() => router.push('/record')} />
+        <EmptyState icon="run" title="No walks yet" body="Each route you record is kept here. Your steps count without it." actionLabel="Record a route" onAction={() => router.push('/record')} />
       ) : (
         <WalkList walks={walks} />
       )}

@@ -44,7 +44,7 @@ module.exports = (config) => ({
   },
   plugins: [
     ['expo-router', { root: './walk/app' }],
-    ['expo-sensors', { motionPermission: 'ALLI Walk counts your steps while you record a walk.' }],
+    ['expo-sensors', { motionPermission: 'ALLI Walk counts your steps.' }],
     [
       'expo-location',
       {

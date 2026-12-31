@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { resolveScheme, useSettingsStore } from '@/features/settings/store';
 import { colors, setScheme, useTheme } from '@/theme';
 
+import { loadDailySteps, useDailySteps, useStepCounting } from '../src/daily';
 import { useWalkStore } from '../src/store';
 import { ToastHost } from '../src/ui';
 
@@ -24,6 +25,7 @@ export default function RootLayout() {
   const { ready, themePreference, walkthroughSeen, load } = useSettingsStore();
   const walksReady = useWalkStore((s) => s.ready);
   const loadWalks = useWalkStore((s) => s.load);
+  const stepsReady = useDailySteps((s) => s.ready);
   const systemScheme = useColorScheme();
   const { scheme } = useTheme();
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
@@ -31,15 +33,18 @@ export default function RootLayout() {
   useEffect(() => {
     void load();
     void loadWalks();
+    void loadDailySteps();
     // Android brings the location task back with an app that was closed on a walk. That walk returns paused,
     // and nothing is recorded until Resume.
     void stopBackgroundLocation();
   }, [load, loadWalks]);
+  // From the moment the first screen has said what is counted.
+  useStepCounting(ready && walkthroughSeen && stepsReady);
   useLayoutEffect(() => {
     setScheme(resolveScheme(themePreference, systemScheme));
   }, [themePreference, systemScheme]);
 
-  if ((!fontsLoaded && !fontError) || !ready || !walksReady) {
+  if ((!fontsLoaded && !fontError) || !ready || !walksReady || !stepsReady) {
     return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
   return (

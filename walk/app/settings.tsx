@@ -16,7 +16,7 @@ export default function SettingsScreen() {
   const count = useWalkStore((s) => s.walks.length);
 
   const erase = () =>
-    showAlert('Erase everything?', 'Every walk, route and setting is removed from this phone. There is no copy anywhere else, so they cannot be brought back.', [
+    showAlert('Erase everything?', 'Every step, walk, route and setting is removed from this phone. There is no copy anywhere else, so they cannot be brought back.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Erase',

@@ -16,7 +16,7 @@ import { goBack } from '@/utils/back';
 import { formatDistance, formatDuration, formatPace } from '@/utils/format';
 import { dayKey } from '@/utils/time';
 
-import { useWalkStore } from '../src/store';
+import { useHistory, useWalkStore } from '../src/store';
 import { Button, Pill, Screen, StatTile, Text } from '../src/ui';
 import { stepsOn, toSummary } from '../src/walks';
 
@@ -32,12 +32,14 @@ export default function RecordScreen() {
   const session = useRunSession();
   const walks = useWalkStore((s) => s.walks);
   const save = useWalkStore((s) => s.save);
+  const all = useHistory();
   const [busy, setBusy] = useState(false);
 
   const live = session.status === 'running';
   // Without this walk, which is in the list from the moment it is saved.
   const earlier = walks.filter((w) => w.id !== session.id);
-  const steps = stepsOn(earlier, dayKey()) + session.steps;
+  // The day's count has this walk's steps in it. The other sum is for a phone that only counts while recording.
+  const steps = Math.max(stepsOn(all, dayKey()), stepsOn(earlier, dayKey()) + session.steps);
   const minutes = ((weekGoals(earlier.map(toSummary)).find((d) => d.isToday)?.movingSeconds ?? 0) + session.movingSeconds) / 60;
 
   const closed = Number(steps >= DAILY_STEP_GOAL) + Number(minutes >= GOAL_RULES.activeMinutesGoal);
