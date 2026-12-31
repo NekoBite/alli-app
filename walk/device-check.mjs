@@ -7,7 +7,7 @@
  * after the app was killed. Every position is made up. An emulator has no step sensor, so steps are the
  * one thing this cannot check.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -80,6 +80,8 @@ async function check() {
   await find('Get started', 90);
   picture('1-intro');
   await tap('Get started');
+  await find('Record a walk');
+  picture('1b-today');
   await tap('Record a walk');
   await find('Start');
   await tap('Start');
@@ -113,9 +115,24 @@ async function check() {
   say('Kill the app, and open it again');
   shell(`am force-stop ${APP}`);
   launch();
+  const tab = await find('Walks', 60);
   await tap('Walks');
-  await find('Today', 20);
+  const line = await find(/kilometres\. Open$/, 20);
   picture('5-walks');
+  say(`Still there: ${line.text}`);
+
+  say('Film the route drawing itself');
+  for (const scale of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${scale} 1`);
+  shell(`am force-stop ${APP}`);
+  launch();
+  await sleep(6000);
+  shell(`input tap ${Math.round(tab.x)} ${Math.round(tab.y)}`);
+  await sleep(2000);
+  const film = spawn('adb', ['shell', 'screenrecord --time-limit 7 --size 720x1600 /sdcard/replay.mp4']);
+  await sleep(1500);
+  shell(`input tap ${Math.round(line.x)} ${Math.round(line.y)}`);
+  await new Promise((done) => film.on('exit', done));
+  adb('pull', '/sdcard/replay.mp4', join(out, '6-replay.mp4'));
 }
 
 try {

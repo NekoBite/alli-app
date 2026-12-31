@@ -379,7 +379,10 @@ export function useRunSession() {
 
     if (withLocation) {
       try {
-        subscription.current = await Location.watchPositionAsync(LOCATION_OPTIONS, (loc) => {
+        // Android would also offer to switch on Google's Location Accuracy, which shares sensor data with Google.
+        // GPS alone is enough outdoors, so its dialog is only for a phone whose location is off altogether.
+        const mayShowUserSettingsDialog = !(await Location.hasServicesEnabledAsync());
+        subscription.current = await Location.watchPositionAsync({ ...LOCATION_OPTIONS, mayShowUserSettingsDialog }, (loc) => {
           addPoint({
             latitude: loc.coords.latitude,
             longitude: loc.coords.longitude,
