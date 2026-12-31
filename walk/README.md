@@ -9,7 +9,8 @@ Set `EXPO_PUBLIC_EDITION=walk` and every Expo command works on this edition inst
 |---|---|
 | Try it in a browser, with a made-up walk | `EXPO_PUBLIC_EDITION=walk EXPO_PUBLIC_MOCK_SENSORS=on npx expo start --web` |
 | Check that nothing about money is in it | `EXPO_PUBLIC_EDITION=walk npx expo export --platform android --no-bytecode --output-dir dist-walk`, then `node walk/check-bundle.mjs dist-walk` |
-| Build an APK (needs the Android SDK) | `EXPO_PUBLIC_EDITION=walk node walk/prepare-android.mjs`, then `./gradlew assembleRelease` in `android/` |
+| Get an APK | Every pull request that touches it builds one and takes a walk with it: Actions › ALLI Walk › `alli-walk-apk` |
+| Build one yourself (needs the Android SDK) | `EXPO_PUBLIC_EDITION=walk node walk/prepare-android.mjs`, then `./gradlew assembleRelease` in `android/` |
 | Take a test walk with it, on an emulator or a phone connected to adb | `node walk/device-check.mjs <app.apk> <folder for pictures>` |
 
 ## How it stays clean

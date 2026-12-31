@@ -1,0 +1,107 @@
+name: ALLI Walk
+
+# The store edition (walk/README.md): checks that nothing about money is in it, builds an APK that can be
+# installed for a look, and takes a walk with it on an emulator. The APK is signed with the public debug
+# key, so it can be tried on a phone but never uploaded to a store.
+
+on:
+  pull_request:
+    paths: ['walk/**', 'src/**', 'package-lock.json', 'app.config.js', 'metro.config.js', 'react-native.config.js', '.github/workflows/walk-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: walk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+  EXPO_PUBLIC_EDITION: walk
+
+jobs:
+  clean:
+    name: Nothing about money
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo export --platform android --no-bytecode --output-dir dist-walk
+      - run: node walk/check-bundle.mjs dist-walk
+
+  apk:
+    name: APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node walk/prepare-android.mjs
+
+      - name: Build
+        working-directory: android
+        env:
+          NODE_ENV: production
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64
+          mv app/build/outputs/apk/release/app-release.apk ../alli-walk.apk
+
+      - name: Permissions
+        run: |
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
+          "$aapt2" dump badging alli-walk.apk | grep -E "^package|targetSdk|^application-label:"
+          "$aapt2" dump permissions alli-walk.apk | tee permissions.txt
+          ls -lh alli-walk.apk
+          if grep -E 'INTERNET|BACKGROUND_LOCATION|CAMERA|RECORD_AUDIO|READ_MEDIA|EXTERNAL_STORAGE|BIOMETRIC|AD_ID' permissions.txt; then
+            echo 'ALLI Walk must not ask for these.'; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alli-walk-apk
+          path: alli-walk.apk
+
+  walk:
+    name: A walk on Android
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: alli-walk-apk
+
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-36;google_apis;x86_64'
+          yes | "$tools/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd -n walk -k "$image" -d pixel_7
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { cat emulator.log; exit 1; }
+
+      - name: Take a walk
+        run: node walk/device-check.mjs alli-walk.apk pictures
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alli-walk-pictures
+          path: pictures
