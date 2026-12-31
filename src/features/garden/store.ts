@@ -3,10 +3,13 @@ import { create } from 'zustand';
 import { useQuestStore } from '@/features/quests/store';
 import { useRunStore } from '@/features/run/store';
 import { gardenApi } from '@/services/api';
-import { kv, KEYS } from '@/services/storage/kv';
+import { kv } from '@/services/storage/kv';
 import { dayKey } from '@/utils/time';
 import { carbonMultiplier, carbonScore, plotView, runMultiplier, type GardenContext } from './care';
 import type { FertiliserId, Garden, MinigameId, Plot, PlotView, Seed } from './types';
+
+/** Taps on each tree today, so closing the app mid-way keeps the count. */
+const TAPS_KEY = 'alli.garden.taps';
 
 /** Taps on each tree today. Client-side only: the server accepts one fill a day. */
 type TapLog = { day: string; counts: Record<string, number> };
@@ -64,7 +67,7 @@ export const useGardenStore = create<GardenState>((set, get) => ({
     try {
       const [garden, stored] = await Promise.all([
         gardenApi.getGarden(),
-        kv.get<TapLog>(KEYS.gardenTaps),
+        kv.get<TapLog>(TAPS_KEY),
       ]);
       const taps = stored && stored.day === dayKey() ? stored : freshTaps();
       set({ garden, taps, loading: false });
@@ -95,7 +98,7 @@ export const useGardenStore = create<GardenState>((set, get) => ({
     const count = (log.counts[plotId] ?? 0) + 1;
     const taps: TapLog = { day: today, counts: { ...log.counts, [plotId]: count } };
     set({ taps });
-    void kv.set(KEYS.gardenTaps, taps);
+    void kv.set(TAPS_KEY, taps);
 
     const view = get()
       .views()

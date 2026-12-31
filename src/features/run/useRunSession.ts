@@ -156,6 +156,8 @@ export function useRunSession() {
   /** Cumulative steps already consumed from the current pedometer subscription. */
   const consumedSteps = useRef(0);
   const lastSavedAt = useRef(0);
+  /** Up to when the elapsed time has been counted. */
+  const countedUntil = useRef(0);
   /** The last committed state, for callbacks that need it without re-binding. */
   const latest = useRef(state);
 
@@ -336,15 +338,21 @@ export function useRunSession() {
       let index = 0;
       // Resuming continues the synthesised clock rather than jumping back to
       // now, which would put the new fixes before the old ones.
-      const clock = latest.current.track.at(-1)?.timestamp ?? Date.now();
+      const last = latest.current.track.at(-1);
+      const clock = last?.timestamp ?? Date.now();
+      let latitude = last?.latitude ?? 13.7306;
+      let longitude = last?.longitude ?? 100.5418;
       setState((prev) => ({ ...prev, pedometer: 'available' }));
       mockTicker.current = setInterval(() => {
         index += 1;
         const timestamp = clock + index * MOCK_TICK_SECONDS * 1000;
+        // ~2.8 m/s, a believable 6 min/km jog, round a park rather than along a ruler.
+        const heading = index * 0.052 + 0.9 * Math.sin(index * 0.13);
+        latitude += 0.000126 * Math.cos(heading);
+        longitude += 0.00013 * Math.sin(heading);
         addPoint({
-          // ~2.8 m/s — a believable 6 min/km jog.
-          latitude: 13.7563 + index * 0.000125,
-          longitude: 100.5018 + index * 0.00002,
+          latitude,
+          longitude,
           timestamp,
           accuracy: 6,
         });
@@ -358,9 +366,14 @@ export function useRunSession() {
       return;
     }
 
+    // Read off the clock, not counted in ticks: a phone stops timers while its screen is locked.
+    countedUntil.current = Date.now();
     timer.current = setInterval(() => {
+      const seconds = Math.floor((Date.now() - countedUntil.current) / 1000);
+      if (seconds <= 0) return;
+      countedUntil.current += seconds * 1000;
       setState((prev) =>
-        prev.status === 'running' ? { ...prev, elapsedSeconds: prev.elapsedSeconds + 1 } : prev,
+        prev.status === 'running' ? { ...prev, elapsedSeconds: prev.elapsedSeconds + seconds } : prev,
       );
     }, 1000);
 

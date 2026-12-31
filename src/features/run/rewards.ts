@@ -1,4 +1,5 @@
 import { shoeMultiplier, type ShoeTier } from './shoes';
+import { DAILY_STEP_GOAL } from './stepGoal';
 import type { RewardBreakdown, RewardFlag, RunSession } from './types';
 
 /**
@@ -22,7 +23,7 @@ import type { RewardBreakdown, RewardFlag, RunSession } from './types';
  */
 export const REWARD_RULES = {
   /** Steps a day needs before the quest pays. */
-  dailyStepGoal: 6_000,
+  dailyStepGoal: DAILY_STEP_GOAL,
   /** Stars the quest pays, before the shoe multiplier. */
   starsPerQuest: 1,
   /** ALLI one star exchanges for. */

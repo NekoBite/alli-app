@@ -8,4 +8,9 @@ const { getDefaultConfig } = require('expo/metro-config');
 const config = getDefaultConfig(__dirname);
 config.resolver.assetExts.push('wasm');
 
+// ALLI Walk, the store edition with no accounts and no money: see walk/README.md.
+if (process.env.EXPO_PUBLIC_EDITION === 'walk') {
+  config.resolver.resolveRequest = require('./walk/metro-resolver').walkResolver;
+}
+
 module.exports = config;

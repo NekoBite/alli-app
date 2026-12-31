@@ -1,0 +1,55 @@
+import { useRouter } from 'expo-router';
+import { View } from 'react-native';
+
+import { THEME_OPTIONS, useSettingsStore } from '@/features/settings/store';
+import { colors, spacing, themed, useTheme } from '@/theme';
+import { showAlert } from '@/utils/alert';
+
+import { useWalkStore } from '../src/store';
+import { Button, Card, Chips, Screen, ScreenHeader, Text } from '../src/ui';
+
+export default function SettingsScreen() {
+  useTheme();
+  const router = useRouter();
+  const { themePreference, setThemePreference, load } = useSettingsStore();
+  const eraseAll = useWalkStore((s) => s.eraseAll);
+  const count = useWalkStore((s) => s.walks.length);
+
+  const erase = () =>
+    showAlert('Erase everything?', 'Every walk, route and setting is removed from this phone. There is no copy anywhere else, so they cannot be brought back.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Erase',
+        style: 'destructive',
+        onPress: () => {
+          // The settings are read again afterwards, which leads back to the first screen.
+          void eraseAll().then(load, () => showAlert('Could not erase', 'Please try again.'));
+        },
+      },
+    ]);
+
+  return (
+    <Screen>
+      <ScreenHeader title="Settings" back />
+      <View style={styles.stack}>
+        <Card style={styles.card}>
+          <Text variant="heading">Appearance</Text>
+          <Chips options={THEME_OPTIONS} value={themePreference} onChange={setThemePreference} />
+        </Card>
+        <Card style={styles.card}>
+          <Text variant="heading">Your data</Text>
+          <Text variant="caption" color={colors.textDim}>
+            {count === 1 ? '1 walk is' : `${count} walks are`} kept on this phone, and nowhere else.
+          </Text>
+          <Button label="Privacy" variant="secondary" onPress={() => router.push('/privacy')} />
+          <Button label="Erase everything" variant="danger" onPress={erase} />
+        </Card>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = themed(() => ({
+  stack: { gap: spacing.lg },
+  card: { gap: spacing.md },
+}));

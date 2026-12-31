@@ -20,6 +20,7 @@
     "node_modules",
     "server",
     "contracts",
-    "tools"
+    "tools",
+    "walk"
   ]
 }

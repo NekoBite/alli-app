@@ -1,0 +1,23 @@
+/** The shared components ALLI Walk may use. In its build `@/components` is this file (walk/metro-resolver.js). */
+export { Avatar } from '@/components/Avatar';
+export { BarChart, type Bar } from '@/components/BarChart';
+export { BottomSheet } from '@/components/BottomSheet';
+export { Burst } from '@/components/Burst';
+export { Button } from '@/components/Button';
+export { Card } from '@/components/Card';
+export { Chips } from '@/components/Chips';
+export { Dialog } from '@/components/Dialog';
+export { Divider } from '@/components/Divider';
+export { EmptyState } from '@/components/EmptyState';
+export { Icon, type IconName } from '@/components/Icon';
+export { Logo } from '@/components/Logo';
+export { Metrics, type Metric } from '@/components/Metrics';
+export { Pill } from '@/components/Pill';
+export { ProgressBar } from '@/components/ProgressBar';
+export { RoundButton } from '@/components/RoundButton';
+export { Screen } from '@/components/Screen';
+export { BackButton, HeaderMark, ScreenHeader } from '@/components/ScreenHeader';
+export { SectionHeader } from '@/components/SectionHeader';
+export { StatTile } from '@/components/StatTile';
+export { Text } from '@/components/Text';
+export { ToastHost, toast } from '@/components/Toast';

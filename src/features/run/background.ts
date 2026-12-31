@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 
+import { isWalkEdition } from '@/config/env';
 import { kv, KEYS } from '@/services/storage/kv';
 import type { GeoPoint } from './types';
 
@@ -39,7 +40,7 @@ export const BACKGROUND_LOCATION_OPTIONS: Location.LocationTaskOptions = {
   activityType: Location.LocationActivityType.Fitness,
   showsBackgroundLocationIndicator: true,
   foregroundService: {
-    notificationTitle: 'ALLI RUN is recording',
+    notificationTitle: isWalkEdition ? 'ALLI Walk is recording' : 'ALLI RUN is recording',
     notificationBody: 'Your route and steps are being tracked.',
     notificationColor: '#00FF88',
   },
@@ -86,8 +87,12 @@ export type BackgroundStatus = 'unsupported' | 'started' | 'denied';
 export async function startBackgroundLocation(): Promise<BackgroundStatus> {
   if (!SUPPORTED) return 'unsupported';
 
-  const { granted } = await Location.requestBackgroundPermissionsAsync();
-  if (!granted) return 'denied';
+  // Android needs no background permission here: the foreground service is started from the open app,
+  // which the permission to use location while in use covers.
+  if (Platform.OS === 'ios') {
+    const { granted } = await Location.requestBackgroundPermissionsAsync();
+    if (!granted) return 'denied';
+  }
 
   const already = await Location.hasStartedLocationUpdatesAsync(RUN_LOCATION_TASK);
   if (!already) {

@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/components": ["walk/src/ui.ts"],
+      "@/services/api/allirun": ["walk/src/noServer.ts"],
+      "@/*": ["src/*"]
+    }
+  },
+  "include": ["walk/**/*.ts", "walk/**/*.tsx", "expo-env.d.ts"],
+  "exclude": ["node_modules"]
+}

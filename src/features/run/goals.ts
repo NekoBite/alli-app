@@ -1,5 +1,5 @@
 import { dayKey } from '@/utils/time';
-import { REWARD_RULES } from './rewards';
+import { DAILY_STEP_GOAL } from './stepGoal';
 import type { RunSummary } from './types';
 
 /**
@@ -13,7 +13,7 @@ export const GOAL_RULES = {
   /** Days shown in the strip. */
   weekDays: 7,
   /** Steps a day needs for its quest to pay. */
-  dailyStepGoal: REWARD_RULES.dailyStepGoal,
+  dailyStepGoal: DAILY_STEP_GOAL,
   /** Moving minutes a day, the live run's inner ring. A target to show, not a rule that pays. */
   activeMinutesGoal: 30,
 } as const;

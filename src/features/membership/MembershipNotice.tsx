@@ -6,11 +6,14 @@ import { Image, Modal, Pressable, ScrollView, useWindowDimensions, View } from '
 import { membershipArt } from '@/assets/images';
 import { Button, Icon, Text } from '@/components';
 import type { Account } from '@/services/api';
-import { KEYS, kv } from '@/services/storage/kv';
+import { kv } from '@/services/storage/kv';
 import { colors, fonts, palette, radius, spacing, themed, useTheme } from '@/theme';
 import { dayKey } from '@/utils/time';
 
 import { isMuted, MEMBERSHIP_PURCHASE_ROUTE, noticeContent, noticeKind, type NoticeKind, type NoticeMute } from './notice';
+
+/** "Don't show this again today", as stored on the device. */
+const MUTE_KEY = 'alli.membership.notice';
 
 /** Notices closed since the app was opened: each shows once per launch, however often Today is visited. */
 const closed = new Set<string>();
@@ -42,7 +45,7 @@ export function MembershipNotice({ account, who }: Props) {
   useEffect(() => {
     if (!kind || closed.has(`${who}:${kind}`)) return;
     let live = true;
-    kv.get<NoticeMute>(KEYS.membershipNotice)
+    kv.get<NoticeMute>(MUTE_KEY)
       .catch(() => null)
       .then((mute) => {
         if (live && !isMuted(mute, who, kind, new Date())) setOpen(kind);
@@ -70,7 +73,7 @@ export function MembershipNotice({ account, who }: Props) {
     closed.add(`${who}:${kind}`);
     if (notToday) {
       const mute: NoticeMute = { who, kind, day: dayKey() };
-      void kv.set(KEYS.membershipNotice, mute).catch(() => undefined);
+      void kv.set(MUTE_KEY, mute).catch(() => undefined);
     }
     setOpen(null);
   };

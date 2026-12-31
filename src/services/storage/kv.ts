@@ -39,17 +39,10 @@ export const KEYS = {
   runDraft: 'alli.run.draft',
   /** Fixes the background location task collected while the app was away. */
   runBackgroundFixes: 'alli.run.bgfixes',
-  garden: 'alli.garden.plots',
-  /** Taps on each tree today, so closing the app mid-way keeps the count. */
-  gardenTaps: 'alli.garden.taps',
-  cart: 'alli.market.cart',
-  walletAddress: 'alli.wallet.address',
   /** True once the walkthrough has been seen on this device. */
   onboarded: 'alli.onboarded',
   /** system | light | dark, from Account › App appearance. */
   themePreference: 'alli.settings.theme',
-  /** "Don't show this again today" on the membership popup (`features/membership/notice.ts`). */
-  membershipNotice: 'alli.membership.notice',
   /** A crash not yet sent to Error Logs (`services/errorReport.ts`). */
   pendingCrash: 'alli.error.crash',
 } as const;

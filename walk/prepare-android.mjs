@@ -1,0 +1,18 @@
+/**
+ * Generates android/ for ALLI Walk: EXPO_PUBLIC_EDITION=walk node walk/prepare-android.mjs
+ *
+ * Expo reads which native modules to leave out from package.json only, there and again while Gradle builds,
+ * so this writes them into package.json. Do not commit that: `git checkout package.json` afterwards.
+ */
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const UNUSED = ['expo-clipboard', 'expo-crypto', 'expo-image-loader', 'expo-image-picker', 'expo-secure-store', 'expo-web-browser'];
+
+if (process.env.EXPO_PUBLIC_EDITION !== 'walk') throw new Error('Set EXPO_PUBLIC_EDITION=walk first.');
+
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+pkg.expo = { ...pkg.expo, autolinking: { ...pkg.expo?.autolinking, android: { exclude: UNUSED } } };
+writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
+
+execFileSync('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install', '--clean'], { stdio: 'inherit', shell: process.platform === 'win32' });

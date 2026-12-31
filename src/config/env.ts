@@ -70,6 +70,8 @@ export const env = {
 } as const;
 
 export const isMock = env.dataSource === 'mock';
+/** True only in ALLI Walk, the store edition, which has its own version of this file (`walk/src/env.ts`). */
+export const isWalkEdition: boolean = false;
 /**
  * The web build served by the live ALLI APP site. Features that back end does not have yet keep
  * their designed screens behind a "Coming soon" cover (see `src/components/ComingSoon.tsx`).
