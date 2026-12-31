@@ -32,8 +32,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     void load();
-    void loadWalks();
-    void loadDailySteps();
+    void loadWalks().then(() => loadDailySteps(useWalkStore.getState().walks));
     // Android brings the location task back with an app that was closed on a walk. That walk returns paused,
     // and nothing is recorded until Resume.
     void stopBackgroundLocation();

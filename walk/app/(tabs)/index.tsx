@@ -67,7 +67,7 @@ export default function TodayScreen() {
           </Card>
         ) : null}
         <NotCounting />
-        <StepCard steps={stepsOn(all, dayKey())} goal={DAILY_STEP_GOAL} button={counting ? <Pill kind="status" label="Counting" color={colors.ok} /> : null} />
+        <StepCard steps={stepsOn(all, dayKey())} goal={DAILY_STEP_GOAL} button={counting ? <Pill kind="status" label="Counting" color={colors.ok} style={styles.counting} /> : null} />
         <Card style={styles.note}>
           <Button label="Record a route" variant="secondary" onPress={() => router.push('/record')} />
           <Text variant="caption" color={colors.textDim} center>
@@ -95,6 +95,7 @@ const styles = themed(() => ({
   stack: { gap: spacing.lg },
   week: { gap: spacing.lg },
   note: { gap: spacing.md },
+  counting: { alignSelf: 'center', marginBottom: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   chip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 34, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderStrong },
 }));

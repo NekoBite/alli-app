@@ -45,7 +45,8 @@ function spread(steps: number, from: number, to: number): [string, number][] {
 
 const dayOf = (walk: SavedWalk) => dayKey(new Date(walk.startedAt));
 
-function totals(walks: readonly SavedWalk[]): Map<string, number> {
+/** Steps of each day. */
+export function totals(walks: readonly SavedWalk[]): Map<string, number> {
   const sum = new Map<string, number>();
   for (const w of walks) sum.set(dayOf(w), (sum.get(dayOf(w)) ?? 0) + w.steps);
   return sum;

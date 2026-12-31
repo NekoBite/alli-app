@@ -5,7 +5,8 @@ import { create } from 'zustand';
 import { kv } from '@/services/storage/kv';
 
 import { stepCounter } from './stepCounter';
-import { addReading, NO_STEPS, readDailySteps, type DailySteps } from './steps';
+import { addReading, NO_STEPS, readDailySteps, totals, type DailySteps } from './steps';
+import type { SavedWalk } from './walks';
 
 const DAYS = 'alli.walk.days';
 /** The next reading makes up for one that was not saved, so there is no need to write at every step. */
@@ -21,8 +22,10 @@ let listener: { remove: () => void } | null = null;
 let turn = 0;
 let savedAt = 0;
 
-export async function loadDailySteps(): Promise<void> {
-  useDailySteps.setState({ ...readDailySteps(await kv.get<unknown>(DAYS).catch(() => null)), ready: true });
+/** The first time, the days begin with the steps of the walks recorded before ALLI Walk counted by itself. */
+export async function loadDailySteps(walks: readonly SavedWalk[]): Promise<void> {
+  const stored = await kv.get<unknown>(DAYS).catch(() => null);
+  useDailySteps.setState({ ...(stored ? readDailySteps(stored) : { last: null, days: Object.fromEntries(totals(walks)) }), ready: true });
 }
 
 function save(): void {

@@ -29,7 +29,7 @@ beforeEach(async () => {
 });
 
 it('counts by itself, and makes up for the time it was closed', async () => {
-  await loadDailySteps();
+  await loadDailySteps([]);
   await startCounting(true);
   phoneCounts(1_000);
   phoneCounts(1_040);
@@ -39,7 +39,7 @@ it('counts by itself, and makes up for the time it was closed', async () => {
   stopCounting();
   await Promise.resolve();
   useDailySteps.setState({ last: null, days: {}, ready: false });
-  await loadDailySteps();
+  await loadDailySteps([]);
   expect(total()).toBe(40);
   await startCounting(true);
   phoneCounts(1_900);
@@ -80,4 +80,12 @@ it('forgets everything and leaves nothing in storage', async () => {
   phoneCounts(200);
   expect(total()).toBe(0);
   expect(await AsyncStorage.getAllKeys()).toEqual([]);
+});
+
+it('goes on from the walks recorded before it counted by itself', async () => {
+  await loadDailySteps([{ id: 'a', startedAt: Date.now(), endedAt: Date.now(), distanceMetres: 0, movingSeconds: 0, steps: 700 }]);
+  await startCounting(true);
+  phoneCounts(5_000);
+  phoneCounts(5_025);
+  expect(total()).toBe(725);
 });
