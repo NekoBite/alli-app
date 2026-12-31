@@ -6,7 +6,7 @@ name: ALLI Walk
 
 on:
   pull_request:
-    paths: ['walk/**', 'src/**', 'package-lock.json', 'app.config.js', 'metro.config.js', 'react-native.config.js', '.github/workflows/walk-apk.yml']
+    paths: ['walk/**', 'src/**', 'modules/**', 'package-lock.json', 'app.config.js', 'metro.config.js', 'react-native.config.js', '.github/workflows/walk-apk.yml']
   workflow_dispatch:
 
 permissions:
