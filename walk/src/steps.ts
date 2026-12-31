@@ -1,10 +1,9 @@
 import { streakDays } from '@/features/run/streak';
 import { dayKey } from '@/utils/time';
 
-import type { Count } from './stepCounter';
+import type { Reading } from './stepCounter';
 import type { SavedWalk } from './walks';
 
-export type Reading = Count & { at: number };
 /** `days` are local days, YYYY-MM-DD. `last` is the reading they were counted up to. */
 export type DailySteps = { last: Reading | null; days: Record<string, number> };
 

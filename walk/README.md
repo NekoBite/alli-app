@@ -22,12 +22,13 @@ Set `EXPO_PUBLIC_EDITION=walk` and every Expo command works on this edition inst
 
 ## Counting steps
 
-Nothing has to be started. Android phones count steps by themselves from the moment they are switched on, and
-`modules/alli-step-counter` reads that number. `src/steps.ts` adds what was walked since the last reading, so
-steps taken while the app was closed appear when it is opened again. Two limits:
+Nothing has to be started: opening the app starts `modules/alli-step-counter`, a foreground service that keeps the
+phone's step sensor on, also after the app is closed or the phone restarts. It cannot do without the service: Android
+switches the sensor off for an app in the background, and the phone then counts nothing. `src/steps.ts` turns the
+phone's running count into steps for each day. Settings › Count my steps turns the service off.
 
-- A phone may stop counting when no app at all listens to its step sensor. Most have something that always does; try it on real ones.
-- Steps between the last reading of one day and the first of the next are divided over both by time.
+An emulator has no step sensor, so the x86_64 APK in CI is built with `-PalliMadeUpSteps=true`: a made-up walker who
+goes through the same service. The APK for phones is checked not to have it.
 
 A recorded walk's steps are part of the day's count and are not added again. The flame needs 1,000 steps a day.
 
@@ -43,4 +44,5 @@ These need a decision or a person, and cannot be changed later or done in code:
 - The app id, `io.alliapp.walk`, is permanent once published. So is the choice of who owns the developer account.
 - The signing key: made and kept by the owner, never in this repository. An APK built as above uses the public debug key.
 - A public web page with the privacy policy, and a contact address.
+- In the Play Console, both foreground services have to be declared: `health` counts steps, `location` records a route.
 - A walk with a locked screen on two or three real phones. An emulator can check the route, but has no step sensor.

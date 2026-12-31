@@ -1,8 +1,8 @@
 /**
  * Generates android/ for ALLI Walk: EXPO_PUBLIC_EDITION=walk node walk/prepare-android.mjs
  *
- * Expo reads which native modules to leave out from package.json only, there and again while Gradle builds,
- * so this writes them into package.json. Do not commit that: `git checkout package.json` afterwards.
+ * The member app leaves out alli-step-counter, and ALLI Walk the modules listed below. Expo reads that from
+ * package.json only, there and again while Gradle builds, so this writes them into package.json. Do not commit that: `git checkout package.json` afterwards.
  */
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';

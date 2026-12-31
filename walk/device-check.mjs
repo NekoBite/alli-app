@@ -4,8 +4,8 @@
  *   node walk/device-check.mjs <app.apk> <folder for pictures>
  *
  * First run, a recorded walk that goes on with the screen off, its route, the same walk still there after
- * the app was killed, and a walk the app was killed on. Every position is made up. An emulator has no step
- * sensor, so steps are the one thing this cannot check.
+ * the app was killed, and a walk the app was killed on. Steps that count by themselves, also after the app is
+ * closed. Every position is made up, and so are the steps (-PalliMadeUpSteps, see walk/README.md).
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -71,8 +71,28 @@ async function walk(seconds) {
   }
 }
 const position = { latitude: 13.7306, longitude: 100.5418 };
+/** The number in the ring on Today, the first one on that screen. */
+const steps = async () => Number((await find(/^[\d,]+$/)).text.replaceAll(',', ''));
 const km = async () => Number((await find(/^\d+\.\d\d$/)).text);
 const launch = () => shell(`am start -W -n ${APP}/.MainActivity`);
+
+/** Closes it as a swipe does. Android then treats it at once as an app nobody uses, not only after a minute. */
+const close = () => {
+  const task = shell('dumpsys activity recents').match(new RegExp(`#(\\d+) type=standard[^\\n]*${APP.replaceAll('.', '\\.')}`))?.[1];
+  shell('input keyevent KEYCODE_HOME');
+  if (task) shell(`am stack remove ${task}`);
+  shell('input keyevent KEYCODE_SLEEP');
+  shell(`am make-uid-idle ${APP}`);
+};
+const reopen = async () => {
+  shell('input keyevent KEYCODE_WAKEUP');
+  shell('wm dismiss-keyguard');
+  launch();
+  await find('Counting');
+  await sleep(1000);
+  return steps();
+};
+const running = () => /StepCounterService[\s\S]*?isForeground=true/.test(shell(`dumpsys activity services ${APP}`));
 
 async function check() {
   say('Install');
@@ -90,6 +110,45 @@ async function check() {
   await tap('Get started');
   await find('Record a route');
   picture('1b-today');
+
+  say('Steps count with nothing pressed');
+  await find('Counting');
+  const first = await steps();
+  await sleep(10_000);
+  const second = await steps();
+  say(`${first} steps, then ${second}`);
+  if (second <= first) throw new Error('The steps stand still.');
+
+  say('Close the app, screen off');
+  close();
+  await sleep(40_000);
+  const window = shell('dumpsys activity activities').includes(`${APP}/.MainActivity`);
+  const ran = running();
+  const third = await reopen();
+  say(`${third} steps after 40 s closed (window ${window ? 'still there' : 'gone'}, service ${ran ? 'running' : 'gone'})`);
+  picture('1c-after-closed');
+  if (!ran || third - second < 35) throw new Error('The steps did not go on while the app was closed; about 50 were taken.');
+
+  say('The same with "Only while open", which has to stand still');
+  await tap('Settings');
+  await tap('Only while open');
+  await sleep(1000);
+  picture('1d-settings');
+  if (running()) throw new Error('The service goes on although it was turned off.');
+  shell('input keyevent KEYCODE_BACK');
+  await find('Counting');
+  const still = await steps();
+  close();
+  await sleep(30_000);
+  const fourth = await reopen();
+  say(`${still} steps, then ${fourth} after 30 s closed`);
+  if (fourth - still > 20) throw new Error('The steps went on. Then this does not show what keeps them going.');
+  await tap('Settings');
+  await tap('All day');
+  await sleep(1000);
+  if (!running()) throw new Error('The service did not come back.');
+  shell('input keyevent KEYCODE_BACK');
+
   await tap('Record a route');
   await find('Start');
   // Pause, and later Resume, take the place of Back.
@@ -120,7 +179,7 @@ async function check() {
   await find('Resume');
   const after = await km();
   say(`${after} km`);
-  if (!service.includes('isForeground=true')) throw new Error('No foreground service while the screen was off.');
+  if (!/LocationTaskService[\s\S]*?isForeground=true/.test(service)) throw new Error('No foreground service while the screen was off.');
   if (after - before < 0.06) throw new Error(`Only ${(after - before).toFixed(2)} km were added while the screen was off; about 0.12 were walked.`);
 
   say('Finish');
@@ -170,13 +229,57 @@ async function check() {
   adb('pull', '/sdcard/replay.mp4', join(out, '8-replay.mp4'));
 }
 
-try {
-  await check();
-} finally {
-  writeFileSync(join(out, 'logcat.txt'), adb('logcat', '-d'));
+/** Last, because the phone forgets its log. */
+async function checkRestart() {
+  say('After an update and after a restart of the phone');
+  for (const scale of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${scale} 0`);
+  shell(`am force-stop ${APP}`);
+  const before = await reopen();
+  adb('install', '-r', '-g', apk);
+  await sleep(25_000);
+  if (!running()) throw new Error('The service did not start again after an update.');
+  adb('reboot');
+  await sleep(5000);
+  adb('wait-for-device');
+  // While it starts, Android does not answer every question.
+  const isBack = () => {
+    try {
+      return running();
+    } catch {
+      return false;
+    }
+  };
+  for (const until = Date.now() + 180_000; !isBack(); await sleep(2000)) if (Date.now() > until) throw new Error('The service did not start again after a restart.');
+  await sleep(10_000);
+  const after = await reopen();
+  say(`${before} steps, then ${after}`);
+  if (after - before < 25) throw new Error('Steps from before the restart are gone.');
+  picture('9-after-restart');
 }
 
-const log = adb('logcat', '-d');
-const crash = log.split('\n').findIndex((l) => l.includes('FATAL EXCEPTION') || l.includes('ReactNativeJS: Error'));
-if (crash >= 0) throw new Error(`The app logged a crash:\n${log.split('\n').slice(crash, crash + 12).join('\n')}`);
+/** Keeps the phone's log, and fails if the app crashed in it. */
+function readLog(name) {
+  const log = adb('logcat', '-d');
+  writeFileSync(join(out, name), log);
+  const lines = log.split('\n');
+  const crash = lines.findIndex((l) => l.includes('FATAL EXCEPTION') || l.includes('ReactNativeJS: Error'));
+  if (crash >= 0) throw new Error(`The app logged a crash:\n${lines.slice(crash, crash + 12).join('\n')}`);
+}
+
+for (const [part, log] of [
+  [check, 'logcat.txt'],
+  [checkRestart, 'logcat-restart.txt'],
+]) {
+  try {
+    await part();
+  } catch (error) {
+    try {
+      readLog(log);
+    } catch (crash) {
+      say(crash.message);
+    }
+    throw error;
+  }
+  readLog(log);
+}
 say('Everything worked.');

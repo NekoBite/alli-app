@@ -8,8 +8,13 @@ version = '1.0.0'
 
 android {
   namespace "io.alliapp.stepcounter"
+  buildFeatures {
+    buildConfig true
+  }
   defaultConfig {
     versionCode 1
     versionName '1.0.0'
+    // For an emulator, which has no step sensor: -PalliMadeUpSteps=true. Never in an app for people.
+    buildConfigField 'boolean', 'MADE_UP_STEPS', "${findProperty('alliMadeUpSteps') == 'true'}"
   }
 }

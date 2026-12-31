@@ -8,7 +8,7 @@ import { colors, palette, spacing, themed, useTheme } from '@/theme';
 import { Button, Icon, Screen, Text, type IconName } from '../src/ui';
 
 const POINTS: { icon: IconName; tint: string; title: string; body: string }[] = [
-  { icon: 'footprints', tint: palette.leaf, title: 'Your steps', body: 'Counted by themselves from now on, also while the screen is off. There is nothing to start.' },
+  { icon: 'footprints', tint: palette.leaf, title: 'Your steps', body: 'Counted by themselves from now on, also while the screen is off or the app is closed. There is nothing to start.' },
   {
     icon: 'location',
     tint: palette.orange,

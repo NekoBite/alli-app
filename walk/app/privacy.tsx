@@ -7,7 +7,7 @@ import { Screen, ScreenHeader, Text } from '../src/ui';
 const PARTS: { title: string; body: string }[] = [
   {
     title: 'What is recorded',
-    body: 'Your steps: your phone counts them all day, and ALLI Walk reads that count when it is open and keeps a total for each day. Your location: only when you record a route, from the moment you tap Start until you tap Finish or Pause. That goes on while the screen is off, and a notification shows it.',
+    body: 'Your steps: ALLI Walk counts them all day, also while it is closed, and keeps a total for each day. Android shows a notice while it counts, and you can turn that off in Settings. Your location: only when you record a route, from the moment you tap Start until you tap Finish or Pause. That goes on while the screen is off, and a notification shows it.',
   },
   { title: 'What it is for', body: 'To draw your route, and to show your steps, distance, time, pace and streak.' },
   {

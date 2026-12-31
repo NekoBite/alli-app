@@ -75,5 +75,14 @@
   },
   "workspaces": [
     "server"
-  ]
+  ],
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "alli-step-counter"
+        ]
+      }
+    }
+  }
 }

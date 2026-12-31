@@ -66,6 +66,7 @@ jobs:
           # Compressed inside, because people send this file to each other. Google Play does that itself.
           ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ matrix.abi }} \
             -Pexpo.useLegacyPackaging=true -Pandroid.enableBundleCompression=true \
+            -PalliMadeUpSteps=${{ matrix.abi == 'x86_64' }} \
             -Dorg.gradle.jvmargs='-Xmx5g -XX:MaxMetaspaceSize=1g'
           mv app/build/outputs/apk/release/app-release.apk ../alli-walk.apk
 
@@ -78,6 +79,12 @@ jobs:
           if grep -E 'INTERNET|BACKGROUND_LOCATION|CAMERA|RECORD_AUDIO|READ_MEDIA|EXTERNAL_STORAGE|BIOMETRIC|AD_ID|REFERRER' permissions.txt; then
             echo 'ALLI Walk must not ask for these.'; exit 1
           fi
+
+      - name: Only the emulator gets made-up steps
+        run: |
+          found="$(unzip -p alli-walk.apk 'classes*.dex' | grep -a -c 'Made-up steps' || true)"
+          echo "${{ matrix.abi }}: $found"
+          if [ '${{ matrix.abi }}' = 'x86_64' ]; then [ "$found" -gt 0 ]; else [ "$found" -eq 0 ]; fi
 
       - uses: actions/upload-artifact@v4
         with:

@@ -5,8 +5,14 @@ import { THEME_OPTIONS, useSettingsStore } from '@/features/settings/store';
 import { colors, spacing, themed, useTheme } from '@/theme';
 import { showAlert } from '@/utils/alert';
 
+import { setAllDay, useDailySteps } from '../src/daily';
 import { useWalkStore } from '../src/store';
 import { Button, Card, Chips, Screen, ScreenHeader, Text } from '../src/ui';
+
+const COUNTING = [
+  { value: 'all-day', label: 'All day' },
+  { value: 'open', label: 'Only while open' },
+] as const;
 
 export default function SettingsScreen() {
   useTheme();
@@ -14,6 +20,7 @@ export default function SettingsScreen() {
   const { themePreference, setThemePreference, load } = useSettingsStore();
   const eraseAll = useWalkStore((s) => s.eraseAll);
   const count = useWalkStore((s) => s.walks.length);
+  const { allDay, last } = useDailySteps();
 
   const erase = () =>
     showAlert('Erase everything?', 'Every step, walk, route and setting is removed from this phone. There is no copy anywhere else, so they cannot be brought back.', [
@@ -35,6 +42,14 @@ export default function SettingsScreen() {
         <Card style={styles.card}>
           <Text variant="heading">Appearance</Text>
           <Chips options={THEME_OPTIONS} value={themePreference} onChange={setThemePreference} />
+        </Card>
+        <Card style={styles.card}>
+          <Text variant="heading">Count my steps</Text>
+          <Chips options={COUNTING} value={allDay ? 'all-day' : 'open'} onChange={(v) => void setAllDay(v === 'all-day')} />
+          <Text variant="caption" color={colors.textDim}>
+            {allDay ? 'Also while the screen is off or the app is closed. Android shows a small notice.' : 'Steps you take while ALLI Walk is closed may be missed.'}
+            {last ? ` Last heard from your phone at ${new Date(last.at).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}.` : ''}
+          </Text>
         </Card>
         <Card style={styles.card}>
           <Text variant="heading">Your data</Text>
