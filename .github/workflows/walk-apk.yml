@@ -63,7 +63,10 @@ jobs:
           NODE_ENV: production
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ matrix.abi }}
+          # Compressed inside, because people send this file to each other. Google Play does that itself.
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ matrix.abi }} \
+            -Pexpo.useLegacyPackaging=true -Pandroid.enableBundleCompression=true \
+            -Dorg.gradle.jvmargs='-Xmx5g -XX:MaxMetaspaceSize=1g'
           mv app/build/outputs/apk/release/app-release.apk ../alli-walk.apk
 
       - name: Permissions

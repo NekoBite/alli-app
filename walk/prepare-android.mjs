@@ -5,7 +5,7 @@
  * so this writes them into package.json. Do not commit that: `git checkout package.json` afterwards.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
 const UNUSED = ['expo-clipboard', 'expo-crypto', 'expo-image-loader', 'expo-image-picker', 'expo-secure-store', 'expo-web-browser'];
 
@@ -16,3 +16,14 @@ pkg.expo = { ...pkg.expo, autolinking: { ...pkg.expo?.autolinking, android: { ex
 writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
 
 execFileSync('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install', '--clean'], { stdio: 'inherit', shell: process.platform === 'win32' });
+
+// Leave out the code and pictures nothing uses. The last value of a property counts.
+appendFileSync(
+  'android/gradle.properties',
+  `
+android.enableMinifyInReleaseBuilds=true
+android.enableShrinkResourcesInReleaseBuilds=true
+expo.gif.enabled=false
+expo.webp.enabled=false
+`,
+);
