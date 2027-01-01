@@ -6,7 +6,7 @@
  * First run, steps that count by themselves, and a recorded route that goes on while the app is in the background
  * and is still there after it was closed. The way walked and the steps are made up (EXPO_PUBLIC_MOCK_SENSORS=steps).
  */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -95,14 +95,29 @@ function measureIdle(name) {
   return Math.round((100 * waiting) / count(part[0]));
 }
 
-/** About 3 m a second, bending like a park path. */
-const way = Array.from({ length: 200 }, (_, i) => i * 0.09).reduce(
+/** About 6 m apart, bending like a park path. */
+const way = Array.from({ length: 600 }, (_, i) => i * 0.09).reduce(
   (path, heading) => {
     const [lat, lng] = path.at(-1);
     return [...path, [lat + 0.000054 * Math.cos(heading / 2), lng + 0.000056 * Math.sin(heading / 2)]];
   },
   [[13.7306, 100.5418]],
 );
+
+/** What went wrong, told at the end: the rest is looked at too. */
+const problems = [];
+const problem = (text) => {
+  say(`PROBLEM: ${text}`);
+  problems.push(text);
+};
+
+const tryFlow = (name, steps) => {
+  try {
+    flow(name, steps);
+  } catch (error) {
+    problem(error.message);
+  }
+};
 
 const firstRun = `
 - launchApp:
@@ -123,10 +138,13 @@ ${hear('[0-9,]+')}
 - extendedWaitUntil: { visible: 'never', timeout: 6000, optional: true }
 ${hear('[0-9,]+')}`);
 say(`${first} steps, then ${second}`);
-if (!(number(second) > number(first))) throw new Error('The steps stand still.');
+if (!(number(second) > number(first))) problem('The steps stand still.');
 
 say('Record a route');
-simctl('location', phone.udid, 'start', '--speed=3', '--interval=1', ...way.map((p) => p.map((n) => n.toFixed(6)).join(',')));
+// Place by place, from a process of its own: `simctl location start` stops when Maestro leaves.
+writeFileSync(join(out, 'way.txt'), `${way.map((p) => p.map((n) => n.toFixed(6)).join(',')).join('\n')}\n`);
+const walker = spawn('sh', ['-c', `while read -r place; do xcrun simctl location ${phone.udid} set "$place"; sleep 1.5; done < way.txt`], { cwd: out, stdio: 'ignore' });
+process.on('exit', () => walker.kill());
 flow('record', `
 - tapOn: 'Record a route'
 - tapOn: 'Start'
@@ -146,10 +164,10 @@ ${hear('[0-9]+[.][0-9][0-9]')}`);
 picture('5-back');
 say(`${before} km, then ${after} km`);
 say(`Positions ${positions()}`);
-if (number(after) - number(before) < 0.1) throw new Error('The route stood still in the background; about 0.15 km were walked.');
+if (number(after) - number(before) < 0.1) problem('The route stood still in the background; about 0.15 km were walked.');
 
 say('Finish, close, open again, and look around');
-flow('finish', `
+tryFlow('finish', `
 - tapOn: 'Finish'
 - extendedWaitUntil: { visible: 'Nice walk', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 4000 }
@@ -178,10 +196,11 @@ try {
   flow('moving-tap', start);
   say('Get started works.');
 } catch (error) {
-  if (Number.parseInt(free, 10) >= 10) throw error;
-  say('This simulator is too busy drawing to hear a tap. Not a finding about the app; try it on a real iPhone.');
+  if (Number.parseInt(free, 10) >= 10) problem(error.message);
+  else say('This simulator is too busy drawing to hear a tap. Not a finding about the app; try it on a real iPhone.');
 }
 
 const crashes = execFileSync('sh', ['-c', 'ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i alli || true'], { encoding: 'utf8' }).trim();
-if (crashes) throw new Error(`The app crashed: ${crashes}`);
+if (crashes) problem(`The app crashed: ${crashes}`);
+if (problems.length) throw new Error(problems.join('\n'));
 say('Everything worked.');
