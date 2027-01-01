@@ -57,6 +57,43 @@ describe('summarizeTrack', () => {
     expect(stats.rejectedPoints).toBe(1);
   });
 
+  /** The jog of `steadyTrack`, going on `metres` further up and `seconds` later. */
+  const after = (track: GeoPoint[], metres: number, seconds: number) =>
+    track.map((p) => ({ ...p, latitude: p.latitude + metres / 111_195, timestamp: p.timestamp + seconds * 1000 }));
+
+  it('goes on after a stretch without a signal, and counts it in a straight line', () => {
+    // 44 m in 20 s, then 300 m in 100 s unseen (from the last fix), then 44 m in 20 s.
+    const track = [...steadyTrack(5), ...after(steadyTrack(5), 44.5 + 300, 120)];
+
+    const stats = summarizeTrack(track);
+    expect(stats.distanceMetres).toBeGreaterThan(380);
+    expect(stats.distanceMetres).toBeLessThan(396);
+    expect(stats.movingSeconds).toBe(140);
+    expect(stats.rejectedPoints).toBe(0);
+  });
+
+  it('goes on after a ride, without counting it', () => {
+    const stats = summarizeTrack([...steadyTrack(5), ...after(steadyTrack(5), 2000, 120)]);
+    expect(stats.distanceMetres).toBeGreaterThan(85);
+    expect(stats.distanceMetres).toBeLessThan(93);
+    expect(stats.movingSeconds).toBe(40);
+  });
+
+  it('is not held up by a first fix in the wrong place', () => {
+    const stats = summarizeTrack([{ ...base, latitude: 13.9, timestamp: -3000 }, ...steadyTrack(11)]);
+    expect(stats.distanceMetres).toBeGreaterThan(105);
+    expect(stats.distanceMetres).toBeLessThan(118);
+  });
+
+  it('counts nothing for one fix that jumps away and back', () => {
+    const track = steadyTrack(11);
+    track[5] = { ...track[5]!, longitude: 100.52 };
+    const stats = summarizeTrack(track);
+    expect(stats.distanceMetres).toBeGreaterThan(105);
+    expect(stats.distanceMetres).toBeLessThan(118);
+    expect(stats.rejectedPoints).toBe(1);
+  });
+
   it('does not count time spent standing still', () => {
     const points: GeoPoint[] = [
       { ...base, timestamp: 0 },

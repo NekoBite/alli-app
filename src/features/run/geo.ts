@@ -21,6 +21,9 @@ export const MAX_ACCURACY_METRES = 30;
 /** A single hop longer than this between consecutive fixes is GPS drift, not running. */
 export const MAX_HOP_METRES = 120;
 
+/** Faster than this over a stretch without a signal is a ride, not running. */
+export const MAX_GAP_SPEED_MPS = 7;
+
 /** Below this the runner is standing still; the time counts as a pause. */
 export const MIN_MOVING_SPEED_MPS = 0.5;
 
@@ -41,6 +44,8 @@ export function summarizeTrack(track: GeoPoint[]): TrackStats {
   let movingSeconds = 0;
   let rejectedPoints = 0;
   let previous: GeoPoint | undefined;
+  /** The last fix that was too far away: drift, or the far end of a stretch without a signal. */
+  let stray: GeoPoint | undefined;
 
   for (const point of track) {
     if (point.accuracy !== undefined && point.accuracy > MAX_ACCURACY_METRES) {
@@ -53,13 +58,33 @@ export function summarizeTrack(track: GeoPoint[]): TrackStats {
       continue;
     }
 
-    const metres = haversine(previous, point);
-    const seconds = (point.timestamp - previous.timestamp) / 1000;
+    let metres = haversine(previous, point);
+    let seconds = (point.timestamp - previous.timestamp) / 1000;
 
-    if (seconds <= 0 || metres > MAX_HOP_METRES) {
+    if (seconds <= 0) {
       rejectedPoints += 1;
       continue;
     }
+
+    if (metres > MAX_HOP_METRES) {
+      if (!stray || point.timestamp <= stray.timestamp || haversine(stray, point) > MAX_HOP_METRES) {
+        stray = point;
+        rejectedPoints += 1;
+        continue;
+      }
+      // Two fixes in a row agree on the new place, so the runner is there: after a tunnel, or after a first
+      // fix that was wrong. Measuring goes on from there; the way between counts if it can have been run.
+      const gapMetres = haversine(previous, stray);
+      const gapSeconds = (stray.timestamp - previous.timestamp) / 1000;
+      if (gapMetres / gapSeconds <= MAX_GAP_SPEED_MPS) {
+        distanceMetres += gapMetres;
+        movingSeconds += gapSeconds;
+      }
+      rejectedPoints -= 1;
+      metres = haversine(stray, point);
+      seconds = (point.timestamp - stray.timestamp) / 1000;
+    }
+    stray = undefined;
 
     if (metres / seconds >= MIN_MOVING_SPEED_MPS) {
       distanceMetres += metres;
