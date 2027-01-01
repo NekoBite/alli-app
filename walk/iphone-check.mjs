@@ -61,7 +61,7 @@ function flow(name, steps, minutes = 7) {
   const log = files.find((f) => /(^|[\\/])maestro\.log$/.test(f));
   const told = readFileSync(join(debug, log), 'utf8');
   const heard = [...told.matchAll(/JsConsole: HEARD ([^\n]*)/g)].map((m) => m[1].trim());
-  for (const [, button, times] of told.matchAll(/JsConsole: PRESSED (.*): (\d+)/g)) {
+  for (const [, times, button] of told.matchAll(/JsConsole: PRESSED (\d+) ([^\n]*)/g)) {
     if (times !== '1') say(`"${button}" was pressed ${times} times`);
     pressedAgain += Number(times) - 1;
   }
@@ -124,7 +124,7 @@ const press = (button, then) => `
       - tapOn: { text: '${button}', retryTapIfNoChange: false }
       - evalScript: \${output.presses += 1}
       - extendedWaitUntil: { visible: '${then}', timeout: 15000, optional: true }
-- evalScript: \${console.log('PRESSED ${button}: ' + output.presses)}
+- evalScript: \${console.log('PRESSED ' + output.presses + ' ${button}')}
 - assertVisible: '${then}'`;
 
 const firstRun = `
