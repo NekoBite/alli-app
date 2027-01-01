@@ -4,6 +4,7 @@ import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
+import com.google.android.gms.tasks.Task
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
@@ -117,7 +118,8 @@ class StepCounterModule : Module(), SensorEventListener {
 
   override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
-  private fun <T> com.google.android.gms.tasks.Task<T>.settle(promise: Promise, answer: (T) -> Any?) {
+  /** `T?`, because a task without a result succeeds with null. */
+  private fun <T> Task<T>.settle(promise: Promise, answer: (T?) -> Any?) {
     addOnSuccessListener { promise.resolve(answer(it)) }
     addOnFailureListener { promise.reject(CodedException("ERR_STEP_RECORD", it.message, it)) }
   }

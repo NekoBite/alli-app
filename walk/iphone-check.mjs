@@ -28,6 +28,10 @@ simctl('boot', phone.udid);
 simctl('bootstatus', phone.udid, '-b');
 simctl('install', phone.udid, app);
 
+process.on('exit', () => {
+  const log = spawnSync('xcrun', ['simctl', 'spawn', phone.udid, 'log', 'show', '--last', '25m', '--style', 'compact', '--predicate', 'processImagePath CONTAINS "ALLIWalk" AND (messageType == error OR messageType == fault OR subsystem CONTAINS "react")'], { encoding: 'utf8', maxBuffer: 1e9 });
+  writeFileSync(join(out, 'app.log'), log.stdout ?? '');
+});
 const picture = (name) => simctl('io', phone.udid, 'screenshot', join(out, `${name}.png`));
 /** Does the steps of a Maestro flow and returns the lines they logged. */
 function flow(name, steps) {
@@ -45,6 +49,16 @@ function flow(name, steps) {
 const hear = (text) => `
 - copyTextFrom: '${text}'
 - evalScript: \${console.log('HEARD ' + maestro.copiedText)}`;
+/** Whether the flow got to its end. */
+function works(name, steps) {
+  try {
+    flow(name, steps);
+    return true;
+  } catch (error) {
+    say(error.message.split('\n').filter((l) => /FAILED|COMPLETED/.test(l)).join(' / '));
+    return false;
+  }
+}
 const number = (text) => Number(String(text).replaceAll(',', ''));
 
 /** About 3 m a second, bending like a park path. */
@@ -63,10 +77,24 @@ flow('first-run', `
     permissions: { all: deny, location: inuse }
 - extendedWaitUntil: { visible: 'Get started', timeout: 90000 }`);
 picture('1-intro');
-const [first] = flow('today', `
-- tapOn: 'Get started'
-- extendedWaitUntil: { visible: 'Counting', timeout: 30000 }
-${hear('[0-9,]+')}`);
+const shown = "- extendedWaitUntil: { visible: 'Counting', timeout: 15000 }";
+let stuck = '';
+if (!works('get-started', `- tapOn: 'Get started'\n${shown}`)) {
+  // Was the tap not heard, or did the screen not change? Opened again, the app knows.
+  writeFileSync(join(out, 'hierarchy.json'), spawnSync('maestro', ['--device', phone.udid, 'hierarchy'], { encoding: 'utf8', timeout: 120_000, maxBuffer: 1e8 }).stdout ?? '');
+  if (works('open-again', `- launchApp: { stopApp: true }\n${shown}`)) stuck = 'Get started was heard, but the first screen stayed.';
+  else {
+    say('The tap was not heard. Once more, without moving pictures.');
+    simctl('spawn', phone.udid, 'defaults', 'write', 'com.apple.Accessibility', 'ReduceMotionEnabled', '-bool', 'true');
+    picture('1b-opened-again');
+    if (!works('tap-again', `- launchApp: { stopApp: true }\n- waitForAnimationToEnd: { timeout: 5000 }\n- tapOn: 'Get started'\n${shown}`)) {
+      const privacy = works('privacy', "- tapOn: 'Privacy'\n- extendedWaitUntil: { visible: 'What is recorded', timeout: 15000 }");
+      picture('1c-privacy');
+      throw new Error(`Get started does nothing. Privacy ${privacy ? 'works' : 'neither'}.`);
+    }
+  }
+}
+const [first] = flow('today', hear('[0-9,]+'));
 await sleep(4000);
 picture('2-today');
 const [second] = flow('today-again', hear('[0-9,]+'));
@@ -117,6 +145,7 @@ flow('check', `
 - extendedWaitUntil: { visible: 'Today in ALLI Walk', timeout: 20000 }`);
 picture('9-step-check');
 
+if (stuck) throw new Error(stuck);
 const crashes = execFileSync('sh', ['-c', 'ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i alli || true'], { encoding: 'utf8' }).trim();
 if (crashes) throw new Error(`The app crashed: ${crashes}`);
 say('Everything worked.');

@@ -115,3 +115,4 @@ jobs:
         with:
           name: alli-walk-iphone-pictures
           path: pictures
+          include-hidden-files: true
