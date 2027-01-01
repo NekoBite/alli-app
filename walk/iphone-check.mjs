@@ -119,6 +119,23 @@ const tryFlow = (name, steps) => {
   }
 };
 
+/** Presses a button until `then` shows. Once has to be enough; the further ones are for the touch diary in app.log. */
+function press(name, then) {
+  const [times] = flow(`press-${name.toLowerCase().replaceAll(' ', '-')}`, `
+- evalScript: \${output.presses = 0}
+- repeat:
+    times: 6
+    while: { notVisible: '${then}' }
+    commands:
+      - tapOn: { text: '${name}', retryTapIfNoChange: false }
+      - evalScript: \${output.presses += 1}
+      - extendedWaitUntil: { visible: '${then}', timeout: 5000, optional: true }
+- evalScript: \${console.log('HEARD ' + output.presses)}
+- assertVisible: '${then}'`);
+  say(`"${name}" pressed ${times}x`);
+  if (times !== '1') problem(`"${name}" had to be pressed ${times} times.`);
+}
+
 const firstRun = `
 - launchApp:
     clearState: true
@@ -146,8 +163,8 @@ ${hear('[0-9,]+')}`);
   const walker = spawn('sh', ['-c', `while read -r place; do xcrun simctl location ${phone.udid} set "$place"; sleep 1.5; done < way.txt`], { cwd: out, stdio: 'ignore' });
   walker.unref();
   process.on('exit', () => walker.kill());
+  press('Record a route', 'Start');
   flow('record', `
-- tapOn: 'Record a route'
 - tapOn: 'Start'
 - extendedWaitUntil: { visible: 'Recording your route', timeout: 60000 }`);
   await sleep(15_000);
@@ -195,12 +212,10 @@ async function movingPictures() {
   say(`First screen: ${idle('busy-first-screen')}`);
   const film = spawn('xcrun', ['simctl', 'io', phone.udid, 'recordVideo', '--codec=h264', '--force', join(out, 'tap.mp4')], { stdio: 'ignore' });
   await sleep(2000);
-  tryFlow('tap', start);
-  say(`After the tap: ${idle('busy-after-tap')}`);
-  if (problems.length) {
-    tryFlow('tap-again', `- longPressOn: 'Get started'${start}`);
-    tryFlow('privacy', "- tapOn: 'Privacy'\n- extendedWaitUntil: { visible: 'What is recorded', timeout: 10000 }");
-  }
+  press('Get started', 'Counting');
+  press('Record a route', 'Start');
+  press('Back', 'Counting');
+  press('Settings', 'Only while open');
   film.kill('SIGINT');
   await sleep(4000);
 }

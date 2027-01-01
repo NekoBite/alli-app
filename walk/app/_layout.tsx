@@ -15,6 +15,7 @@ import { colors, setScheme, useTheme } from '@/theme';
 
 import { loadDailySteps, useDailySteps, useStepCounting } from '../src/daily';
 import { useWalkStore } from '../src/store';
+import { TouchDiary } from '../src/TouchDiary';
 import { ToastHost } from '../src/ui';
 
 export { ErrorBoundary } from 'expo-router';
@@ -48,6 +49,7 @@ export default function RootLayout() {
   }
   return (
     <SafeAreaProvider>
+      <TouchDiary>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
         <Stack.Protected guard={walkthroughSeen}>
@@ -64,6 +66,7 @@ export default function RootLayout() {
         <Stack.Screen name="privacy" />
       </Stack>
       <ToastHost />
+      </TouchDiary>
     </SafeAreaProvider>
   );
 }
