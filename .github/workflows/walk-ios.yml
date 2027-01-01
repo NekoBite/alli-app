@@ -57,7 +57,6 @@ jobs:
         if: steps.built.outputs.cache-hit != 'true'
         env:
           EXPO_PUBLIC_MOCK_SENSORS: ${{ matrix.steps }}
-          EXPO_PUBLIC_TOUCH_DIARY: ${{ matrix.steps && 'on' }}
         run: |
           workspace="$(ls -d ios/*.xcworkspace)"
           scheme="$(basename "$workspace" .xcworkspace)"

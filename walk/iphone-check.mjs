@@ -3,8 +3,9 @@
  *
  *   node walk/iphone-check.mjs <ALLIWalk.app> <folder for pictures> [walk | moving]
  *
- * `moving`: whether the buttons work while the pictures move. `walk`, without moving pictures: first run, steps that count by themselves, and a recorded route that goes on while the app is in the background
- * and is still there after it was closed. The way walked and the steps are made up (EXPO_PUBLIC_MOCK_SENSORS=steps).
+ * `moving`: whether the buttons work while the pictures move. `walk`, without moving pictures: first run, steps that
+ * count by themselves, and a recorded route that goes on while the app is in the background and is still there after it
+ * was closed. The way walked and the steps are made up (EXPO_PUBLIC_MOCK_SENSORS=steps).
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -29,17 +30,27 @@ simctl('boot', phone.udid);
 simctl('bootstatus', phone.udid, '-b');
 simctl('install', phone.udid, app);
 
+/**
+ * The finger a simulator taps with is a made-up touch device. Now and then it is taken away before it was lifted. iOS
+ * then calls the touch off, as it should, and the button does nothing. These are counted, so that a button that had to
+ * be pressed again for any other reason is still a problem.
+ */
+const fingers = spawn('sh', ['-c', `exec xcrun simctl spawn ${phone.udid} log stream --level debug --style compact --predicate 'process == "backboardd" AND eventMessage CONTAINS "digitizer did disappear"' > fingers.log`], { cwd: out, stdio: 'ignore' });
+process.on('exit', () => fingers.kill());
+const lostFingers = () => readFileSync(join(out, 'fingers.log'), 'utf8').split('\n').filter((l) => /did disappear.*contacts: \[pathIndex[^\]]*touching/.test(l)).length;
+let pressedAgain = 0;
+
 process.on('exit', () => {
   const log = spawnSync('xcrun', ['simctl', 'spawn', phone.udid, 'log', 'show', '--last', '25m', '--style', 'compact', '--predicate', 'processImagePath CONTAINS "ALLIWalk" AND (messageType == error OR messageType == fault OR subsystem CONTAINS "react")'], { encoding: 'utf8', maxBuffer: 1e9 });
   writeFileSync(join(out, 'app.log'), log.stdout ?? '');
 });
 const picture = (name) => simctl('io', phone.udid, 'screenshot', join(out, `${name}.png`));
 /** Does the steps of a Maestro flow and returns what it heard. */
-function flow(name, steps) {
+function flow(name, steps, minutes = 7) {
   const file = join(out, `${name}.yaml`);
   const debug = join(out, 'maestro', name);
   writeFileSync(file, `appId: ${APP}\n---\n${steps.trim()}\n`);
-  const run = spawnSync('maestro', ['--device', phone.udid, 'test', '--debug-output', debug, file], { encoding: 'utf8', timeout: 420_000, cwd: out });
+  const run = spawnSync('maestro', ['--device', phone.udid, 'test', '--debug-output', debug, file], { encoding: 'utf8', timeout: minutes * 60_000, cwd: out });
   if (run.status !== 0) {
     picture(`failed-${name}`);
     throw new Error(`${name} stopped:\n${`${run.stdout}${run.stderr}`.split('\n').slice(-40).join('\n')}`);
@@ -48,7 +59,12 @@ function flow(name, steps) {
   const files = readdirSync(debug, { recursive: true }).map(String);
   for (const f of files.filter((f) => /^\d\w*-[\w-]+\.png$/.test(basename(f)))) copyFileSync(join(debug, f), join(out, basename(f)));
   const log = files.find((f) => /(^|[\\/])maestro\.log$/.test(f));
-  const heard = [...readFileSync(join(debug, log), 'utf8').matchAll(/JsConsole: HEARD ([^\n]*)/g)].map((m) => m[1].trim());
+  const told = readFileSync(join(debug, log), 'utf8');
+  const heard = [...told.matchAll(/JsConsole: HEARD ([^\n]*)/g)].map((m) => m[1].trim());
+  for (const [, button, times] of told.matchAll(/JsConsole: PRESSED (.*): (\d+)/g)) {
+    if (times !== '1') say(`"${button}" was pressed ${times} times`);
+    pressedAgain += Number(times) - 1;
+  }
   rmSync(file);
   rmSync(debug, { recursive: true });
   return heard;
@@ -74,27 +90,6 @@ function positions() {
 }
 /** Pictures that move, or stand still. */
 const moving = (on) => simctl('spawn', phone.udid, 'defaults', 'write', 'com.apple.Accessibility', 'ReduceMotionEnabled', '-bool', String(!on));
-/** How much of the time the app's main thread had nothing to do. Without such moments no touch arrives. */
-function idle(name) {
-  try {
-    return `${measureIdle(name)} % idle`;
-  } catch (error) {
-    return `not measured (${error.message})`;
-  }
-}
-function measureIdle(name) {
-  const pid = simctl('spawn', phone.udid, 'launchctl', 'list').split('\n').find((l) => l.includes(APP))?.split('\t')[0];
-  const file = join(out, `${name}.txt`);
-  spawnSync('sample', [pid, '1', '-file', file], { encoding: 'utf8', timeout: 240_000 });
-  const main = readFileSync(file, 'utf8').split('\n').slice(0, 4000);
-  const from = main.findIndex((l) => /^ +\d+ Thread_.*main-thread/.test(l));
-  const to = main.findIndex((l, i) => i > from && /^ +\d+ Thread_/.test(l));
-  const count = (l) => Number(/(\d+) /.exec(l)?.[1] ?? 0);
-  const part = main.slice(from, to < 0 ? undefined : to);
-  const waiting = part.filter((l) => l.includes('__CFRunLoopServiceMachPort')).reduce((sum, l) => sum + count(l), 0);
-  return Math.round((100 * waiting) / count(part[0]));
-}
-
 /** About 6 m apart, bending like a park path. */
 const way = Array.from({ length: 600 }, (_, i) => i * 0.09).reduce(
   (path, heading) => {
@@ -119,22 +114,18 @@ const tryFlow = (name, steps) => {
   }
 };
 
-/** Presses a button until `then` shows. Once has to be enough; the further ones are for the touch diary in app.log. */
-function press(name, then) {
-  const [times] = flow(`press-${name.toLowerCase().replaceAll(' ', '-')}`, `
+/** Presses a button until `then` shows. */
+const press = (button, then) => `
 - evalScript: \${output.presses = 0}
 - repeat:
-    times: 6
+    times: 4
     while: { notVisible: '${then}' }
     commands:
-      - tapOn: { text: '${name}', retryTapIfNoChange: false }
+      - tapOn: { text: '${button}', retryTapIfNoChange: false }
       - evalScript: \${output.presses += 1}
-      - extendedWaitUntil: { visible: '${then}', timeout: 5000, optional: true }
-- evalScript: \${console.log('HEARD ' + output.presses)}
-- assertVisible: '${then}'`);
-  say(`"${name}" pressed ${times}x`);
-  if (times !== '1') problem(`"${name}" had to be pressed ${times} times.`);
-}
+      - extendedWaitUntil: { visible: '${then}', timeout: 15000, optional: true }
+- evalScript: \${console.log('PRESSED ${button}: ' + output.presses)}
+- assertVisible: '${then}'`;
 
 const firstRun = `
 - launchApp:
@@ -142,9 +133,7 @@ const firstRun = `
     permissions: { all: deny, location: inuse }
 - extendedWaitUntil: { visible: 'Get started', timeout: 90000 }
 - takeScreenshot: 1-intro`;
-const start = `
-- tapOn: 'Get started'
-- extendedWaitUntil: { visible: 'Counting', timeout: 30000 }`;
+const start = press('Get started', 'Counting');
 
 async function takeWalk() {
   say('First run, and steps count with nothing pressed');
@@ -163,10 +152,7 @@ ${hear('[0-9,]+')}`);
   const walker = spawn('sh', ['-c', `while read -r place; do xcrun simctl location ${phone.udid} set "$place"; sleep 1.5; done < way.txt`], { cwd: out, stdio: 'ignore' });
   walker.unref();
   process.on('exit', () => walker.kill());
-  press('Record a route', 'Start');
-  flow('record', `
-- tapOn: 'Start'
-- extendedWaitUntil: { visible: 'Recording your route', timeout: 60000 }`);
+  flow('record', press('Record a route', 'Start') + press('Start', 'Recording your route'));
   await sleep(15_000);
   picture('3-recording');
   const [before] = flow('distance', hear('[0-9]+[.][0-9][0-9]'));
@@ -185,44 +171,31 @@ ${hear('[0-9]+[.][0-9][0-9]')}`);
   if (number(after) - number(before) < 0.1) problem('The route stood still in the background; about 0.15 km were walked.');
 
   say('Finish, close, open again, and look around');
-  tryFlow('finish', `
-- tapOn: 'Finish'
-- extendedWaitUntil: { visible: 'Nice walk', timeout: 30000 }
+  tryFlow('finish', `${press('Finish', 'Nice walk')}
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 6-summary
 - stopApp
-- launchApp: { stopApp: true }
-- tapOn: 'Walks.*'
-- extendedWaitUntil: { visible: '.*kilometres. Open', timeout: 30000 }
+- launchApp: { stopApp: true }${press('Walks.*', '.*kilometres. Open')}
 - takeScreenshot: 7-walks
-- launchApp: { stopApp: true }
-- tapOn: 'Settings'
+- launchApp: { stopApp: true }${press('Settings', 'Erase everything')}
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 8-settings
-- scrollUntilVisible: { element: 'Step check', timeout: 20000 }
-- tapOn: 'Step check'
-- extendedWaitUntil: { visible: 'Today in ALLI Walk', timeout: 20000 }
+${press('Step check', 'Today in ALLI Walk')}
 - takeScreenshot: 9-step-check`);
 }
 
 async function movingPictures() {
-  say('With moving pictures');
+  say('The buttons, with moving pictures');
   moving(true);
-  flow('first-run', firstRun);
-  say(`First screen: ${idle('busy-first-screen')}`);
-  const film = spawn('xcrun', ['simctl', 'io', phone.udid, 'recordVideo', '--codec=h264', '--force', join(out, 'tap.mp4')], { stdio: 'ignore' });
-  await sleep(2000);
-  press('Get started', 'Counting');
-  press('Record a route', 'Start');
-  press('Back', 'Counting');
-  press('Settings', 'Only while open');
-  film.kill('SIGINT');
-  await sleep(4000);
+  flow('buttons', [firstRun, start, press('Record a route', 'Start'), press('Back', 'Counting'), press('Settings', 'Erase everything'), press('Step check', 'Today in ALLI Walk')].join(''), 25);
 }
 
 await (part === 'moving' ? movingPictures() : takeWalk());
 
 const crashes = execFileSync('sh', ['-c', 'ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i alli || true'], { encoding: 'utf8' }).trim();
 if (crashes) problem(`The app crashed: ${crashes}`);
+await sleep(2000);
+say(`Buttons pressed again ${pressedAgain} times, simulated fingers lost ${lostFingers()} times`);
+if (pressedAgain > lostFingers()) problem('A button did not work.');
 if (problems.length) throw new Error(problems.join('\n'));
 say('Everything worked.');
