@@ -7,8 +7,8 @@
  * and is still there after it was closed. The way walked and the steps are made up (EXPO_PUBLIC_MOCK_SENSORS=steps).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const [app, folder] = process.argv.slice(2);
@@ -33,33 +33,53 @@ process.on('exit', () => {
   writeFileSync(join(out, 'app.log'), log.stdout ?? '');
 });
 const picture = (name) => simctl('io', phone.udid, 'screenshot', join(out, `${name}.png`));
-/** Does the steps of a Maestro flow and returns the lines they logged. */
+/** Does the steps of a Maestro flow and returns what it heard. */
 function flow(name, steps) {
   const file = join(out, `${name}.yaml`);
+  const debug = join(out, 'maestro', name);
   writeFileSync(file, `appId: ${APP}\n---\n${steps.trim()}\n`);
-  const run = spawnSync('maestro', ['--device', phone.udid, 'test', '--debug-output', join(out, 'maestro'), file], { encoding: 'utf8', timeout: 420_000 });
-  const said = `${run.stdout}${run.stderr}`;
+  const run = spawnSync('maestro', ['--device', phone.udid, 'test', '--debug-output', debug, file], { encoding: 'utf8', timeout: 420_000, cwd: out });
   if (run.status !== 0) {
-    picture('failed');
-    throw new Error(`${name} stopped:\n${said.split('\n').slice(-40).join('\n')}`);
+    picture(`failed-${name}`);
+    throw new Error(`${name} stopped:\n${`${run.stdout}${run.stderr}`.split('\n').slice(-40).join('\n')}`);
   }
+  // Only the log has the text itself.
+  const files = readdirSync(debug, { recursive: true }).map(String);
+  for (const f of files.filter((f) => /^\d\w*-[\w-]+\.png$/.test(basename(f)))) copyFileSync(join(debug, f), join(out, basename(f)));
+  const log = files.find((f) => /(^|[\\/])maestro\.log$/.test(f));
+  const heard = [...readFileSync(join(debug, log), 'utf8').matchAll(/JsConsole: HEARD ([^\n]*)/g)].map((m) => m[1].trim());
   rmSync(file);
-  return [...said.matchAll(/HEARD ([^\n]*)/g)].map((m) => m[1].trim());
+  rmSync(debug, { recursive: true });
+  return heard;
 }
 const hear = (text) => `
 - copyTextFrom: '${text}'
 - evalScript: \${console.log('HEARD ' + maestro.copiedText)}`;
-/** Whether the flow got to its end. */
-function works(name, steps) {
+const number = (text) => {
+  const n = Number(String(text).replaceAll(',', ''));
+  if (!Number.isFinite(n)) throw new Error(`Not a number: ${text}`);
+  return n;
+};
+/** How much of the time the app's main thread had nothing to do. Without such moments no touch arrives. */
+function idle(name) {
   try {
-    flow(name, steps);
-    return true;
+    return `${measureIdle(name)} % idle`;
   } catch (error) {
-    say(error.message.split('\n').filter((l) => /FAILED|COMPLETED/.test(l)).join(' / '));
-    return false;
+    return `not measured (${error.message})`;
   }
 }
-const number = (text) => Number(String(text).replaceAll(',', ''));
+function measureIdle(name) {
+  const pid = simctl('spawn', phone.udid, 'launchctl', 'list').split('\n').find((l) => l.includes(APP))?.split('\t')[0];
+  const file = join(out, `${name}.txt`);
+  spawnSync('sample', [pid, '4', '-file', file], { encoding: 'utf8', timeout: 90_000 });
+  const main = readFileSync(file, 'utf8').split('\n').slice(0, 4000);
+  const from = main.findIndex((l) => /^ +\d+ Thread_.*main-thread/.test(l));
+  const to = main.findIndex((l, i) => i > from && /^ +\d+ Thread_/.test(l));
+  const count = (l) => Number(/(\d+) /.exec(l)?.[1] ?? 0);
+  const part = main.slice(from, to < 0 ? undefined : to);
+  const waiting = part.filter((l) => l.includes('__CFRunLoopServiceMachPort')).reduce((sum, l) => sum + count(l), 0);
+  return Math.round((100 * waiting) / count(part[0]));
+}
 
 /** About 3 m a second, bending like a park path. */
 const way = Array.from({ length: 200 }, (_, i) => i * 0.09).reduce(
@@ -77,29 +97,27 @@ flow('first-run', `
     permissions: { all: deny, location: inuse }
 - extendedWaitUntil: { visible: 'Get started', timeout: 90000 }`);
 picture('1-intro');
-const shown = "- extendedWaitUntil: { visible: 'Counting', timeout: 15000 }";
+say(`First screen: ${idle('busy-first-screen')}`);
+const today = (more) => `${more}
+- extendedWaitUntil: { visible: 'Counting', timeout: 30000 }
+${hear('[0-9,]+')}
+- takeScreenshot: 2-today
+- extendedWaitUntil: { visible: 'never', timeout: 6000, optional: true }
+${hear('[0-9,]+')}`;
 let stuck = '';
-if (!works('get-started', `- tapOn: 'Get started'\n${shown}`)) {
-  // Was the tap not heard, or did the screen not change? Opened again, the app knows.
-  writeFileSync(join(out, 'hierarchy.json'), spawnSync('maestro', ['--device', phone.udid, 'hierarchy'], { encoding: 'utf8', timeout: 120_000, maxBuffer: 1e8 }).stdout ?? '');
-  if (works('open-again', `- launchApp: { stopApp: true }\n${shown}`)) stuck = 'Get started was heard, but the first screen stayed.';
-  else {
-    say('The tap was not heard. Once more, without moving pictures.');
-    simctl('spawn', phone.udid, 'defaults', 'write', 'com.apple.Accessibility', 'ReduceMotionEnabled', '-bool', 'true');
-    picture('1b-opened-again');
-    if (!works('tap-again', `- launchApp: { stopApp: true }\n- waitForAnimationToEnd: { timeout: 5000 }\n- tapOn: 'Get started'\n${shown}`)) {
-      const privacy = works('privacy', "- tapOn: 'Privacy'\n- extendedWaitUntil: { visible: 'What is recorded', timeout: 15000 }");
-      picture('1c-privacy');
-      throw new Error(`Get started does nothing. Privacy ${privacy ? 'works' : 'neither'}.`);
-    }
-  }
+let steps;
+try {
+  steps = flow('get-started', today("- tapOn: 'Get started'"));
+} catch (error) {
+  // Go on without moving pictures, so that the rest is looked at too.
+  stuck = error.message;
+  say('Get started does nothing while the picture moves.');
+  simctl('spawn', phone.udid, 'defaults', 'write', 'com.apple.Accessibility', 'ReduceMotionEnabled', '-bool', 'true');
+  steps = flow('get-started-still', today("- launchApp: { stopApp: true }\n- tapOn: 'Get started'"));
 }
-const [first] = flow('today', hear('[0-9,]+'));
-await sleep(4000);
-picture('2-today');
-const [second] = flow('today-again', hear('[0-9,]+'));
-say(`${first} steps, then ${second}`);
-if (!(number(second) > number(first))) throw new Error('The steps stand still.');
+say(`${steps[0]} steps, then ${steps[1]}`);
+if (!(number(steps[1]) > number(steps[0]))) throw new Error('The steps stand still.');
+say(`Today: ${idle('busy-today')}`);
 
 say('Record a route');
 simctl('location', phone.udid, 'start', '--speed=3', '--interval=1', ...way.map((p) => p.map((n) => n.toFixed(6)).join(',')));
@@ -123,27 +141,25 @@ picture('5-back');
 say(`${before} km, then ${after} km`);
 if (number(after) - number(before) < 0.1) throw new Error('The route stood still in the background; about 0.15 km were walked.');
 
-say('Finish, close, open again');
+say('Finish, close, open again, and look around');
 flow('finish', `
 - tapOn: 'Finish'
-- extendedWaitUntil: { visible: 'Nice walk', timeout: 30000 }`);
-await sleep(3000);
-picture('6-summary');
-flow('again', `
+- extendedWaitUntil: { visible: 'Nice walk', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 6-summary
 - stopApp
 - launchApp: { stopApp: true }
 - tapOn: 'Walks.*'
-- extendedWaitUntil: { visible: '.*kilometres. Open', timeout: 30000 }`);
-picture('7-walks');
-flow('settings', `
+- extendedWaitUntil: { visible: '.*kilometres. Open', timeout: 30000 }
+- takeScreenshot: 7-walks
 - tapOn: 'Today.*'
 - tapOn: 'Settings'
-- extendedWaitUntil: { visible: 'Step check', timeout: 20000 }`);
-picture('8-settings');
-flow('check', `
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 8-settings
+- scrollUntilVisible: { element: 'Step check', timeout: 20000 }
 - tapOn: 'Step check'
-- extendedWaitUntil: { visible: 'Today in ALLI Walk', timeout: 20000 }`);
-picture('9-step-check');
+- extendedWaitUntil: { visible: 'Today in ALLI Walk', timeout: 20000 }
+- takeScreenshot: 9-step-check`);
 
 if (stuck) throw new Error(stuck);
 const crashes = execFileSync('sh', ['-c', 'ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i alli || true'], { encoding: 'utf8' }).trim();
