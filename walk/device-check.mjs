@@ -156,8 +156,11 @@ async function check() {
     return Number(seen[seen.indexOf('Felt') + 1]);
   };
   const still = await felt();
-  // Up and down with each step, as fast as adb can.
-  for (const until = Date.now() + 15_000; Date.now() < until; ) for (const g of [14, 6]) adb('emu', 'sensor', 'set', 'acceleration', `0:${g}:0`);
+  // A gentle stroll, up and down with each step: two steps a second, by the clock, because steps are felt by their rhythm.
+  for (let half = 0, from = Date.now(); half < 60; half += 1) {
+    adb('emu', 'sensor', 'set', 'acceleration', `0:${half % 2 ? 8.9 : 10.7}:0`);
+    await sleep(Math.max(0, from + (half + 1) * 250 - Date.now()));
+  }
   adb('emu', 'sensor', 'set', 'acceleration', '0:9.8:0');
   await sleep(3500);
   const moved = await felt();

@@ -12,7 +12,7 @@ module.exports = (config) => ({
   experiments: { ...config.experiments, typedRoutes: false },
   icon: './walk/assets/icon.png',
   splash: { image: './walk/assets/splash.png', resizeMode: 'contain', backgroundColor: '#22C55E' },
-  version: '0.4.0',
+  version: '0.5.0',
   ios: {
     ...config.ios,
     bundleIdentifier: 'io.alliapp.walk',
@@ -28,7 +28,7 @@ module.exports = (config) => ({
   },
   android: {
     package: 'io.alliapp.walk',
-    versionCode: 4,
+    versionCode: 5,
     allowBackup: false,
     adaptiveIcon: { foregroundImage: './walk/assets/adaptive.png', backgroundColor: '#22C55E' },
     permissions: [

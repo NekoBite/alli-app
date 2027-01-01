@@ -5,6 +5,7 @@ import { dayKey } from '@/utils/time';
 
 import { batteryAdvice, closedBy, mayBeStopped, useCondition } from '../src/condition';
 import { useDailySteps, useSources } from '../src/daily';
+import { ENOUGH_BOUNCE } from '../src/feel';
 import { useHistory } from '../src/store';
 import { Button, Card, Divider, Screen, ScreenHeader, Text } from '../src/ui';
 import { stepsOn } from '../src/walks';
@@ -32,7 +33,7 @@ const STATUS = { starting: 'Not yet', counting: 'Yes', refused: 'No, not allowed
 export default function CheckScreen() {
   useTheme();
   const { status, allDay } = useDailySteps();
-  const { phone, phoneAt, felt, record } = useSources();
+  const { phone, phoneAt, felt, bounce, record } = useSources();
   const today = stepsOn(useHistory(), dayKey());
   const c = useCondition();
   const atRisk = c !== null && mayBeStopped(c);
@@ -42,6 +43,7 @@ export default function CheckScreen() {
       <View style={styles.stack}>
         <Card style={styles.card}>
           <Text variant="heading">Walk 30 steps with this open</Text>
+          {c ? <Line name="Movement now" value={`${bounce.toFixed(1)}, ${bounce >= ENOUGH_BOUNCE ? 'enough' : 'too still'}`} /> : null}
           <Line name="Felt" value={c ? number(felt) : 'Not needed'} />
           <Line name="Counted by the phone" value={`${number(phone)}${phoneAt ? `, ${time(phoneAt)}` : ''}`} />
           <Line name="Phone’s record today" value={record === null ? '…' : typeof record === 'number' ? number(record) : 'None'} wrong={typeof record === 'string'} />

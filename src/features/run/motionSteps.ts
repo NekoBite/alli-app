@@ -41,6 +41,11 @@ export type StepDetectorConfig = {
   gravityMs: number;
   /** Time constant of the jitter smoothing, ms. */
   smoothMs: number;
+  /**
+   * With it, both thresholds come down to half the bounce seen lately, but `riseThreshold` no lower than this: for a
+   * phone held still in both hands. It lets in more that is not walking, so the caller has to look at the rhythm.
+   */
+  gentleRise?: number;
 };
 
 export const STEP_DETECTOR: StepDetectorConfig = {
@@ -56,13 +61,17 @@ export type StepDetector = {
   /** Feeds one reading. Returns the running total of counted steps. */
   push(reading: MotionReading): number;
   readonly steps: number;
+  /** The strongest bounce of the last seconds, m/s². */
+  readonly bounce: number;
 };
 
 const GRAVITY = 9.80665;
+const BOUNCE_FADES_MS = 2500;
 
 export function createStepDetector(config: StepDetectorConfig = STEP_DETECTOR): StepDetector {
   let gravity = GRAVITY;
   let smooth = 0;
+  let bounce = 0;
   let lastTime: number | null = null;
   let armed = true;
   let lastStepAt = -Infinity;
@@ -77,6 +86,9 @@ export function createStepDetector(config: StepDetectorConfig = STEP_DETECTOR): 
   return {
     get steps() {
       return steps;
+    },
+    get bounce() {
+      return bounce;
     },
     push({ timestamp, x, y, z }) {
       if (![timestamp, x, y, z].every(Number.isFinite)) return steps;
@@ -94,8 +106,11 @@ export function createStepDetector(config: StepDetectorConfig = STEP_DETECTOR): 
       gravity += weight(dt, config.gravityMs) * (magnitude - gravity);
       smooth += weight(dt, config.smoothMs) * (magnitude - gravity - smooth);
 
-      if (smooth < config.fallThreshold) armed = true;
-      if (!armed || smooth < config.riseThreshold || timestamp - lastStepAt < config.minStepMs) return steps;
+      bounce = Math.max(smooth, bounce * Math.exp(-dt / BOUNCE_FADES_MS));
+      const rise = config.gentleRise === undefined ? config.riseThreshold : Math.min(config.riseThreshold, Math.max(config.gentleRise, bounce / 2));
+
+      if (smooth < (config.fallThreshold * rise) / config.riseThreshold) armed = true;
+      if (!armed || smooth < rise || timestamp - lastStepAt < config.minStepMs) return steps;
 
       armed = false;
       const rhythm = timestamp - lastStepAt <= config.confirmWithinMs;

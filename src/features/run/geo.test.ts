@@ -106,6 +106,38 @@ describe('summarizeTrack', () => {
     expect(stats.distanceMetres).toBe(0);
   });
 
+  /** Fixes `every` seconds, at metres north and east of the start. */
+  const fixes = (places: [number, number][], accuracy: number, every = 1): GeoPoint[] =>
+    places.map(([north, east], i) => ({
+      latitude: base.latitude + north / 111_195,
+      longitude: base.longitude + east / (111_195 * Math.cos((base.latitude * Math.PI) / 180)),
+      timestamp: i * every * 1000,
+      accuracy,
+    }));
+
+  it('measures next to nothing indoors, where the GPS jumps about', () => {
+    // 14 seconds in a flat: the fixes wander, and twice they leap to the other side of the street and back.
+    const wandering = fixes([[0, 0], [9, 4], [3, 12], [45, 60], [48, 52], [6, 9], [2, 3], [11, 1], [-60, 20], [-52, 24], [4, 5], [0, 8], [7, 2], [3, 3], [1, 6]], 22);
+    expect(summarizeTrack(wandering).distanceMetres).toBeLessThan(25);
+  });
+
+  it('measures a walk in full when the signal is only fair', () => {
+    // 200 m north at 1.25 m/s, each fix up to 4 m off.
+    const walk = fixes(Array.from({ length: 161 }, (_, i) => [i * 1.25 + 4 * Math.sin(i * 2.1), 4 * Math.cos(i * 1.7)] as [number, number]), 18);
+    const stats = summarizeTrack(walk);
+    expect(stats.distanceMetres).toBeGreaterThan(175);
+    expect(stats.distanceMetres).toBeLessThan(225);
+    expect(stats.movingSeconds).toBeGreaterThan(140);
+  });
+
+  it('measures a run of 4 m/s whose fixes are a few metres off', () => {
+    const run = fixes(Array.from({ length: 101 }, (_, i) => [i * 4 + 2 * Math.sin(i * 2.1), 2 * Math.cos(i * 1.7)] as [number, number]), 6);
+    const stats = summarizeTrack(run);
+    // Sharp fixes are taken as they are, so their scatter makes the way longer. None of it may be lost.
+    expect(stats.distanceMetres).toBeGreaterThan(395);
+    expect(stats.distanceMetres).toBeLessThan(480);
+  });
+
   it('handles an empty track', () => {
     expect(summarizeTrack([])).toEqual({
       distanceMetres: 0,

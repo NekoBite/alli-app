@@ -20,8 +20,11 @@ type Status = 'starting' | 'counting' | 'refused' | 'no-sensor';
 /** The steps of each day, counted whenever the app is open and made up for when it was not. */
 export const useDailySteps = create<DailySteps & { ready: boolean; status: Status; allDay: boolean }>(() => ({ ...NO_STEPS, ready: false, status: 'starting', allDay: true }));
 
-/** What each source said since the app was opened, for the Step check. `record` is today, or why there is none. */
-export const useSources = create<{ phone: number; phoneAt: number | null; felt: number; record: number | string | null }>(() => ({ phone: 0, phoneAt: null, felt: 0, record: null }));
+/**
+ * What each source said since the app was opened, for the Step check. `bounce` is how strongly the phone moves now,
+ * in tenths of a m/s². `record` is today, or why there is none.
+ */
+export const useSources = create<{ phone: number; phoneAt: number | null; felt: number; bounce: number; record: number | string | null }>(() => ({ phone: 0, phoneAt: null, felt: 0, bounce: 0, record: null }));
 
 let listener: { remove: () => void } | null = null;
 let feeler: { remove: () => void } | null = null;
@@ -76,7 +79,10 @@ function feelSteps(on: boolean): void {
   feeler = null;
   if (!on || !listener) return;
   feeler =
-    stepCounter.feel?.((steps) => {
+    stepCounter.feel?.((steps, strength) => {
+      const bounce = Math.round(strength * 10) / 10;
+      if (bounce !== useSources.getState().bounce) useSources.setState({ bounce });
+      if (steps === 0) return;
       useDailySteps.setState((s) => addFelt(s, steps, Date.now()));
       useSources.setState((s) => ({ felt: s.felt + steps }));
     }) ?? null;

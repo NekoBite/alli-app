@@ -35,8 +35,8 @@ type Counter = {
   takeMissed?: () => Reading[];
   /** Stops counting on, and drops what was kept. */
   forget?: () => void;
-  /** Steps felt in the movement of the phone, long before `listen` hears of them. */
-  feel?: (onSteps: (steps: number) => void) => { remove: () => void };
+  /** Steps felt in the movement of the phone, long before `listen` hears of them, and how strongly it bounces (m/s²). */
+  feel?: (onMotion: (steps: number, bounce: number) => void) => { remove: () => void };
   /** The phone's own record of steps, which does not depend on this app. `beginRecord` is called once. */
   beginRecord?: () => Promise<unknown>;
   /** The steps in each period: from, to, from, to. */
@@ -63,12 +63,9 @@ const phone = (n: Native): Counter => ({
   keepCounting: (on) => n.keepCounting(on),
   takeMissed: () => n.takeMissed(),
   forget: () => n.forget(),
-  feel: (onSteps) => {
-    const feel = createFeeler();
-    return n.addListener('onMotion', ({ readings }) => {
-      const steps = feel(readings);
-      if (steps > 0) onSteps(steps);
-    });
+  feel: (onMotion) => {
+    const feeler = createFeeler();
+    return n.addListener('onMotion', ({ readings }) => onMotion(feeler.feel(readings), feeler.bounce()));
   },
   beginRecord: () => n.beginRecord(),
   readRecord: (periods) => n.readRecord(periods),

@@ -5,7 +5,7 @@ import type { Count, Reading } from './stepCounter';
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
-const mockPhone = { available: true, allowed: true, answer: null as null | Promise<void>, listeners: new Set<(count: Count) => void>(), allDay: null as null | boolean, missed: [] as Reading[], begun: 0, record: 0 as number | Error, feel: null as null | ((steps: number) => void) };
+const mockPhone = { available: true, allowed: true, answer: null as null | Promise<void>, listeners: new Set<(count: Count) => void>(), allDay: null as null | boolean, missed: [] as Reading[], begun: 0, record: 0 as number | Error, feel: null as null | ((steps: number, bounce: number) => void) };
 jest.mock('./stepCounter', () => ({
   stepCounter: {
     isAvailable: async () => mockPhone.available,
@@ -19,7 +19,7 @@ jest.mock('./stepCounter', () => ({
     },
     keepCounting: (on: boolean) => void (mockPhone.allDay = on),
     takeMissed: () => mockPhone.missed.splice(0),
-    feel: (fn: (steps: number) => void) => {
+    feel: (fn: (steps: number, bounce: number) => void) => {
       mockPhone.feel = fn;
       return { remove: () => (mockPhone.feel = null) };
     },
@@ -153,7 +153,10 @@ it('shows steps as they are felt, and takes what it missed from the phone’s ow
   await settle();
   expect(mockPhone.begun).toBe(1);
   phoneCounts(1_000);
-  mockPhone.feel!(6);
+  mockPhone.feel!(0, 0.24);
+  expect(total()).toBe(0);
+  expect(useSources.getState().bounce).toBe(0.2);
+  mockPhone.feel!(6, 1.5);
   expect(total()).toBe(6);
   phoneCounts(1_006);
   expect(total()).toBe(6);
