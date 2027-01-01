@@ -33,17 +33,28 @@ jobs:
           - { for: simulator, sdk: iphonesimulator, destination: 'generic/platform=iOS Simulator', steps: steps }
     steps:
       - uses: actions/checkout@v4
+      # Nothing of the app changed since the last build: take that one.
+      - uses: actions/cache@v4
+        id: built
+        with:
+          path: alli-walk.zip
+          key: alli-walk-${{ matrix.sdk }}-${{ hashFiles('src/**', 'walk/**', '!walk/*-check.mjs', '!walk/README.md', 'modules/**', 'assets/**', 'package.json', 'package-lock.json', '*.config.js', '.github/workflows/walk-ios.yml') }}
       - uses: actions/setup-node@v4
+        if: steps.built.outputs.cache-hit != 'true'
         with:
           node-version: 22
           cache: npm
       # Not with NODE_ENV=production, which would leave out the build tools.
       - run: npm ci --include=dev
+        if: steps.built.outputs.cache-hit != 'true'
       - run: node walk/prepare.mjs ios
+        if: steps.built.outputs.cache-hit != 'true'
       - run: pod install
+        if: steps.built.outputs.cache-hit != 'true'
         working-directory: ios
 
       - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
         env:
           EXPO_PUBLIC_MOCK_SENSORS: ${{ matrix.steps }}
         run: |
@@ -59,6 +70,7 @@ jobs:
           du -sh out/Payload/*.app
 
       - name: What Apple will read
+        if: steps.built.outputs.cache-hit != 'true'
         run: |
           app="$(ls -d out/Payload/*.app)"
           plutil -convert json -o plist.json "$app/Info.plist"
@@ -80,10 +92,14 @@ jobs:
           compression-level: 0
 
   walk:
-    name: A walk on an iPhone simulator
+    name: ${{ matrix.part == 'walk' && 'A walk' || 'Moving pictures' }} on an iPhone simulator
     needs: build
     runs-on: macos-26
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [walk, moving]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -108,11 +124,11 @@ jobs:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000'
         run: |
           unzip -q alli-walk.zip
-          node walk/iphone-check.mjs Payload/*.app pictures
+          node walk/iphone-check.mjs Payload/*.app pictures ${{ matrix.part }}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: alli-walk-iphone-pictures
+          name: alli-walk-iphone-${{ matrix.part }}
           path: pictures
           include-hidden-files: true

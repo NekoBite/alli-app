@@ -1,9 +1,9 @@
 /**
  * Takes a walk with ALLI Walk on an iPhone simulator, on a Mac with Maestro (maestro.mobile.dev):
  *
- *   node walk/iphone-check.mjs <ALLIWalk.app> <folder for pictures>
+ *   node walk/iphone-check.mjs <ALLIWalk.app> <folder for pictures> [walk | moving]
  *
- * First run, steps that count by themselves, and a recorded route that goes on while the app is in the background
+ * `moving`: whether the buttons work while the pictures move. `walk`, without moving pictures: first run, steps that count by themselves, and a recorded route that goes on while the app is in the background
  * and is still there after it was closed. The way walked and the steps are made up (EXPO_PUBLIC_MOCK_SENSORS=steps).
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -12,7 +12,7 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { basename, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const [app, folder] = process.argv.slice(2);
+const [app, folder, part = 'walk'] = process.argv.slice(2);
 const APP = 'io.alliapp.walk';
 const out = resolve(folder);
 mkdirSync(out, { recursive: true });
@@ -129,45 +129,46 @@ const start = `
 - tapOn: 'Get started'
 - extendedWaitUntil: { visible: 'Counting', timeout: 30000 }`;
 
-say('First run, and steps count with nothing pressed');
-// A simulator draws without a graphics chip, so moving pictures leave it little time for anything else. They come last.
-moving(false);
-const [first, second] = flow('first-run', `${firstRun}${start}
+async function takeWalk() {
+  say('First run, and steps count with nothing pressed');
+  moving(false);
+  const [first, second] = flow('first-run', `${firstRun}${start}
 ${hear('[0-9,]+')}
 - takeScreenshot: 2-today
 - extendedWaitUntil: { visible: 'never', timeout: 6000, optional: true }
 ${hear('[0-9,]+')}`);
-say(`${first} steps, then ${second}`);
-if (!(number(second) > number(first))) problem('The steps stand still.');
+  say(`${first} steps, then ${second}`);
+  if (!(number(second) > number(first))) problem('The steps stand still.');
 
-say('Record a route');
-// Place by place, from a process of its own: `simctl location start` stops when Maestro leaves.
-writeFileSync(join(out, 'way.txt'), `${way.map((p) => p.map((n) => n.toFixed(6)).join(',')).join('\n')}\n`);
-const walker = spawn('sh', ['-c', `while read -r place; do xcrun simctl location ${phone.udid} set "$place"; sleep 1.5; done < way.txt`], { cwd: out, stdio: 'ignore' });
-process.on('exit', () => walker.kill());
-flow('record', `
+  say('Record a route');
+  // Place by place, from a process of its own: `simctl location start` stops when Maestro leaves.
+  writeFileSync(join(out, 'way.txt'), `${way.map((p) => p.map((n) => n.toFixed(6)).join(',')).join('\n')}\n`);
+  const walker = spawn('sh', ['-c', `while read -r place; do xcrun simctl location ${phone.udid} set "$place"; sleep 1.5; done < way.txt`], { cwd: out, stdio: 'ignore' });
+  walker.unref();
+  process.on('exit', () => walker.kill());
+  flow('record', `
 - tapOn: 'Record a route'
 - tapOn: 'Start'
 - extendedWaitUntil: { visible: 'Recording your route', timeout: 60000 }`);
-await sleep(15_000);
-picture('3-recording');
-const [before] = flow('distance', hear('[0-9]+[.][0-9][0-9]'));
+  await sleep(15_000);
+  picture('3-recording');
+  const [before] = flow('distance', hear('[0-9]+[.][0-9][0-9]'));
 
-say('In the background');
-flow('leave', '- pressKey: Home');
-await sleep(45_000);
-picture('4-in-the-background');
-const [after] = flow('return', `
+  say('In the background');
+  flow('leave', '- pressKey: Home');
+  await sleep(45_000);
+  picture('4-in-the-background');
+  const [after] = flow('return', `
 - launchApp: { stopApp: false }
 - extendedWaitUntil: { visible: 'Recording your route', timeout: 30000 }
 ${hear('[0-9]+[.][0-9][0-9]')}`);
-picture('5-back');
-say(`${before} km, then ${after} km`);
-say(`Positions ${positions()}`);
-if (number(after) - number(before) < 0.1) problem('The route stood still in the background; about 0.15 km were walked.');
+  picture('5-back');
+  say(`${before} km, then ${after} km`);
+  say(`Positions ${positions()}`);
+  if (number(after) - number(before) < 0.1) problem('The route stood still in the background; about 0.15 km were walked.');
 
-say('Finish, close, open again, and look around');
-tryFlow('finish', `
+  say('Finish, close, open again, and look around');
+  tryFlow('finish', `
 - tapOn: 'Finish'
 - extendedWaitUntil: { visible: 'Nice walk', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 4000 }
@@ -177,7 +178,7 @@ tryFlow('finish', `
 - tapOn: 'Walks.*'
 - extendedWaitUntil: { visible: '.*kilometres. Open', timeout: 30000 }
 - takeScreenshot: 7-walks
-- tapOn: 'Today.*'
+- launchApp: { stopApp: true }
 - tapOn: 'Settings'
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 8-settings
@@ -185,20 +186,26 @@ tryFlow('finish', `
 - tapOn: 'Step check'
 - extendedWaitUntil: { visible: 'Today in ALLI Walk', timeout: 20000 }
 - takeScreenshot: 9-step-check`);
-
-say('With moving pictures');
-moving(true);
-flow('moving', firstRun.replace('1-intro', '10-moving'));
-const free = idle('busy-first-screen');
-say(`First screen: ${free}`);
-say(`Who is busy: ${execFileSync('top', ['-l', '2', '-s', '3', '-n', '7', '-o', 'cpu', '-stats', 'cpu,command'], { encoding: 'utf8' }).split('%CPU').at(-1).trim().replace(/ *\n */g, ', ')}`);
-try {
-  flow('moving-tap', start);
-  say('Get started works.');
-} catch (error) {
-  if (Number.parseInt(free, 10) >= 10) problem(error.message);
-  else say('This simulator is too busy drawing to hear a tap. Not a finding about the app; try it on a real iPhone.');
 }
+
+async function movingPictures() {
+  say('With moving pictures');
+  moving(true);
+  flow('first-run', firstRun);
+  say(`First screen: ${idle('busy-first-screen')}`);
+  const film = spawn('xcrun', ['simctl', 'io', phone.udid, 'recordVideo', '--codec=h264', '--force', join(out, 'tap.mp4')], { stdio: 'ignore' });
+  await sleep(2000);
+  tryFlow('tap', start);
+  say(`After the tap: ${idle('busy-after-tap')}`);
+  if (problems.length) {
+    tryFlow('tap-again', `- longPressOn: 'Get started'${start}`);
+    tryFlow('privacy', "- tapOn: 'Privacy'\n- extendedWaitUntil: { visible: 'What is recorded', timeout: 10000 }");
+  }
+  film.kill('SIGINT');
+  await sleep(4000);
+}
+
+await (part === 'moving' ? movingPictures() : takeWalk());
 
 const crashes = execFileSync('sh', ['-c', 'ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i alli || true'], { encoding: 'utf8' }).trim();
 if (crashes) problem(`The app crashed: ${crashes}`);
