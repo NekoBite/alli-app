@@ -37,6 +37,8 @@ simctl('install', phone.udid, app);
  */
 const fingers = spawn('sh', ['-c', `exec xcrun simctl spawn ${phone.udid} log stream --level debug --style compact --predicate 'process == "backboardd" AND eventMessage CONTAINS "digitizer did disappear"' > fingers.log`], { cwd: out, stdio: 'ignore' });
 process.on('exit', () => fingers.kill());
+// Or this script would wait for it.
+fingers.unref();
 const lostFingers = () => readFileSync(join(out, 'fingers.log'), 'utf8').split('\n').filter((l) => /did disappear.*contacts: \[pathIndex[^\]]*touching/.test(l)).length;
 let pressedAgain = 0;
 
